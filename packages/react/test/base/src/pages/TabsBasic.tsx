@@ -6,7 +6,6 @@ interface TabsProps {}
 const TabSwitcher: React.FC = () => {
   const tabsContext = useContext(IonTabsContext);
   const [selectResult, setSelectResult] = useState('');
-  const [activeTab, setActiveTab] = useState('');
 
   return (
     <div>
@@ -16,14 +15,11 @@ const TabSwitcher: React.FC = () => {
       <button id="select-missing-tab" onClick={() => setSelectResult(String(tabsContext.selectTab('missing')))}>
         Select Missing Tab
       </button>
-      <button id="read-active-tab" onClick={() => setActiveTab(String(tabsContext.activeTab))}>
-        Read Active Tab
-      </button>
       <p>
         selectTab result: <span id="select-result">{selectResult}</span>
       </p>
       <p>
-        activeTab: <span id="active-tab">{activeTab}</span>
+        activeTab: <span id="active-tab">{tabsContext.activeTab}</span>
       </p>
     </div>
   );

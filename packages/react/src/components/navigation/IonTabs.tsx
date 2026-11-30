@@ -118,7 +118,12 @@ export class IonTabs extends React.Component<Props> {
   };
 
   onTabsDidChangeWithoutRouter = (event: CustomEvent<{ tab: string }>) => {
-    this.ionTabContextState.activeTab = event.detail.tab;
+    /**
+     * A tab change without a router does not re-render anything, so the
+     * context needs a new value and a re-render to update its consumers.
+     */
+    this.ionTabContextState = { ...this.ionTabContextState, activeTab: event.detail.tab };
+    this.forceUpdate();
     this.props.onIonTabsDidChange?.(event);
   };
 

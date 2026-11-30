@@ -118,15 +118,14 @@ describe('IonTabs', () => {
       cy.get('ion-tab').eq(0).should('not.have.class', 'tab-hidden');
     });
 
-    it('should keep activeTab on IonTabsContext in sync with the selected tab', () => {
-      cy.get('#read-active-tab').click();
+    it('should update activeTab on IonTabsContext when the selected tab changes', () => {
       cy.get('#active-tab').should('have.text', 'tab1');
 
-      cy.get('ion-tab-button[tab="tab2"]').click();
-      cy.get('ion-tab').eq(1).should('not.have.class', 'tab-hidden');
-
-      cy.get('#read-active-tab').click();
+      cy.get('#select-tab2').click();
       cy.get('#active-tab').should('have.text', 'tab2');
+
+      cy.get('ion-tab-button[tab="tab1"]').click();
+      cy.get('#active-tab').should('have.text', 'tab1');
     });
   });
 
