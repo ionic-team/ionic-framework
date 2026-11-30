@@ -709,11 +709,13 @@ describe('Tabs', () => {
         expect(consoleLog.withArgs('ionTabsDidChange', 'tab3')).to.have.been.calledOnce;
       });
 
-      cy.get('ion-tab-button#tab-button-tab2').click();
+      cy.get('ion-tab-button#tab-button-tab1').click();
 
-      cy.get('#did-change-active-tab').should('have.text', 'tab2');
+      cy.get('#did-change-active-tab').should('have.text', 'tab1');
       cy.get('@consoleLog').should((consoleLog) => {
-        expect(consoleLog.withArgs('ionTabsDidChange', 'tab2')).to.have.been.calledOnce;
+        // Once on load and once for the click back to tab1
+        expect(consoleLog.withArgs('ionTabsWillChange', 'tab1')).to.have.been.calledTwice;
+        expect(consoleLog.withArgs('ionTabsDidChange', 'tab1')).to.have.been.calledTwice;
       });
     });
   })
