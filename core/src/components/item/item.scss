@@ -194,12 +194,13 @@
   @include padding(var(--padding-top), null, var(--padding-bottom));
   @include text-inherit();
 
-  /* stylelint-disable */
-  @include ltr() {
-    padding-right: var(--padding-end);
-    padding-left: calc(var(--padding-start) + var(--ion-safe-area-left, 0px));
-  }
+  /** 
+   * Use logical properties for LTR padding so that browsers without `:dir()`
+   * support (Safari < 16.4) still get the correct sides in RTL.
+   */
+  @include padding-horizontal(calc(var(--padding-start) + var(--ion-safe-area-left, 0px)), var(--padding-end));
 
+  /* stylelint-disable */
   @include rtl() {
     padding-right: calc(var(--padding-start) + var(--ion-safe-area-right, 0px));
     padding-left: var(--padding-end);
@@ -259,12 +260,16 @@ a {
   @include margin(0);
   @include padding(var(--inner-padding-top), null, var(--inner-padding-bottom));
 
-  /* stylelint-disable */
-  @include ltr() {
-    padding-right: calc(var(--ion-safe-area-right, 0px) + var(--inner-padding-end));
-    padding-left: var(--inner-padding-start);
-  }
+  /** 
+   * Use logical properties for LTR padding so that browsers without `:dir()`
+   * support (Safari < 16.4) still get the correct sides in RTL.
+   */
+  @include padding-horizontal(
+    var(--inner-padding-start),
+    calc(var(--ion-safe-area-right, 0px) + var(--inner-padding-end))
+  );
 
+  /* stylelint-disable */
   @include rtl() {
     padding-right: var(--inner-padding-start);
     padding-left: calc(var(--ion-safe-area-left, 0px) + var(--inner-padding-end));
