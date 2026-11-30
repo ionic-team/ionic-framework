@@ -1,9 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-/**
- * Ionic builds its status classes from the control state, so they must be
- * the same whether or not the app opts into Angular's `ng-*` classes.
- */
+// The classes come from the control state, so opting into Angular's `ng-*` classes must not change them.
 const pages = [
   { title: 'without NG_STATUS_CLASSES', path: '/standalone/version-test/signal-forms' },
   { title: 'with NG_STATUS_CLASSES', path: '/standalone/version-test/signal-forms-status-classes' },

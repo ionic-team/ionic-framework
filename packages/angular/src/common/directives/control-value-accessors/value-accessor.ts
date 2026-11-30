@@ -2,7 +2,6 @@ import {
   AfterViewInit,
   DoCheck,
   ElementRef,
-  EffectRef,
   Injector,
   OnDestroy,
   Directive,
@@ -25,22 +24,21 @@ export class ValueAccessor implements ControlValueAccessor, AfterViewInit, DoChe
     /**/
   };
   protected lastValue: any;
-  /**
-   * The signal forms control bound to this element, if any. Pass it to
-   * `setIonicClasses` so the classes come from its state.
-   */
-  protected signalControl?: NgControl;
+  private signalControl?: NgControl;
   private statusChanges?: Subscription;
-  private signalControlEffect?: EffectRef;
-  /** The reactive or template-driven control bound to this element, if any. */
   private reactiveControl?: NgControl;
   private lastReactiveState?: string;
 
   constructor(protected injector: Injector, protected elementRef: ElementRef) {}
 
+  /** Falls back to copying the `ng-*` classes until a control is set. */
+  protected updateIonicClasses(): void {
+    setIonicClasses(this.elementRef, this.signalControl ?? this.reactiveControl);
+  }
+
   writeValue(value: any): void {
     this.elementRef.nativeElement.value = this.lastValue = value;
-    setIonicClasses(this.elementRef, this.signalControl);
+    this.updateIonicClasses();
   }
 
   /**
@@ -62,7 +60,7 @@ export class ValueAccessor implements ControlValueAccessor, AfterViewInit, DoChe
         this.lastValue = value;
         this.onChange(value);
       }
-      setIonicClasses(this.elementRef, this.signalControl);
+      this.updateIonicClasses();
     }
   }
 
@@ -70,7 +68,7 @@ export class ValueAccessor implements ControlValueAccessor, AfterViewInit, DoChe
   _handleBlurEvent(el: any): void {
     if (el === this.elementRef.nativeElement) {
       this.onTouched();
-      setIonicClasses(this.elementRef, this.signalControl);
+      this.updateIonicClasses();
 
       // When ion-radio is blurred, el and this.elementRef.nativeElement are
       // different so we need to check if the closest ion-radio-group is the same
@@ -94,11 +92,8 @@ export class ValueAccessor implements ControlValueAccessor, AfterViewInit, DoChe
   }
 
   /**
-   * Angular re-runs validation with `emitEvent: false` in places such as
-   * directive setup, so an async validator can settle without emitting
-   * `statusChanges`. Checking the control state on every change detection
-   * run catches those updates, the same way Angular updates its `ng-*`
-   * classes.
+   * Angular validates with `emitEvent: false` during setup, so an async
+   * validator can settle without emitting `statusChanges`.
    */
   ngDoCheck(): void {
     if (!this.reactiveControl) {
@@ -107,7 +102,7 @@ export class ValueAccessor implements ControlValueAccessor, AfterViewInit, DoChe
     const state = getStateClasses(this.reactiveControl).join(' ');
     if (state !== this.lastReactiveState) {
       this.lastReactiveState = state;
-      setIonicClasses(this.elementRef, this.reactiveControl);
+      this.updateIonicClasses();
     }
   }
 
@@ -115,30 +110,22 @@ export class ValueAccessor implements ControlValueAccessor, AfterViewInit, DoChe
     if (this.statusChanges) {
       this.statusChanges.unsubscribe();
     }
-    this.signalControlEffect?.destroy();
   }
 
   ngAfterViewInit(): void {
-    let ngControl;
-    try {
-      ngControl = this.injector.get<NgControl>(NgControl);
-    } catch {
-      /* No FormControl or ngModel binding */
-    }
-
+    // A control bound to an ancestor, like a wrapper component, can cover several inputs.
+    const ngControl = this.injector.get(NgControl, null, { self: true });
     if (!ngControl) {
       return;
     }
 
     /**
-     * Signal forms (`[formField]`) provide an NgControl without
-     * `statusChanges` or `markAs*` methods, so there is nothing to
-     * subscribe to or patch. Its state getters read signals instead,
-     * so an effect re-runs whenever that state changes.
+     * Signal forms provide an NgControl with no `statusChanges` or `markAs*`
+     * methods, but its getters read signals, so an effect tracks them.
      */
     if (!ngControl.statusChanges) {
-      const control = (this.signalControl = ngControl);
-      this.signalControlEffect = effect(() => setIonicClasses(this.elementRef, control), { injector: this.injector });
+      this.signalControl = ngControl;
+      effect(() => this.updateIonicClasses(), { injector: this.injector });
       return;
     }
 
@@ -146,7 +133,7 @@ export class ValueAccessor implements ControlValueAccessor, AfterViewInit, DoChe
     this.lastReactiveState = getStateClasses(ngControl).join(' ');
 
     // Listen for changes in validity, disabled, or pending states
-    this.statusChanges = ngControl.statusChanges.subscribe(() => setIonicClasses(this.elementRef));
+    this.statusChanges = ngControl.statusChanges.subscribe(() => this.updateIonicClasses());
 
     /**
      * TODO FW-2787: Remove this in favor of https://github.com/angular/angular/issues/10887
@@ -160,7 +147,7 @@ export class ValueAccessor implements ControlValueAccessor, AfterViewInit, DoChe
           const oldFn = formControl[method].bind(formControl);
           formControl[method] = (...params: any[]) => {
             oldFn(...params);
-            setIonicClasses(this.elementRef);
+            this.updateIonicClasses();
           };
         }
       });
@@ -169,18 +156,11 @@ export class ValueAccessor implements ControlValueAccessor, AfterViewInit, DoChe
 }
 
 /**
- * Sets the Ionic form status classes (`ion-touched`, `ion-invalid`, etc.)
- * on the element and its parent item.
- *
- * @param element The component element.
- * @param control The bound form control. When passed, the classes are built
- * from its state instead of copied from the `ng-*` classes on the element.
+ * Sets the Ionic form status classes on the element and its parent item. When
+ * `control` is passed, they come from its state instead of the `ng-*` classes.
  */
 export const setIonicClasses = (element: ElementRef, control?: NgControl): void => {
-  /**
-   * Read the control state before the raf so an effect calling this
-   * tracks the signals behind these getters.
-   */
+  // Read the state outside the raf so a calling effect tracks its signals.
   const stateClasses = control ? getStateClasses(control) : undefined;
   raf(() => {
     const input = element.nativeElement as HTMLInputElement;
@@ -200,7 +180,6 @@ export const setIonicClasses = (element: ElementRef, control?: NgControl): void 
 
 const getStateClasses = (control: NgControl): string[] => {
   const classes = [control.touched ? 'ion-touched' : 'ion-untouched', control.dirty ? 'ion-dirty' : 'ion-pristine'];
-  // A pending control is neither valid nor invalid.
   if (control.valid) {
     classes.push('ion-valid');
   } else if (control.invalid) {

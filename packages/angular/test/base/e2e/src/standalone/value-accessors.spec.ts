@@ -68,6 +68,20 @@ test.describe('Value Accessors', () => {
       await expect(asyncInput).toHaveClass(/\bion-valid\b/);
       await expect(asyncInput).not.toHaveClass(/\bion-pending\b/);
     });
+
+    test('should not apply the wrapper status classes to an input inside it', async ({ page }) => {
+      const wrapper = page.locator('app-input-wrapper#wrapper');
+      const input = wrapper.locator('ion-input');
+
+      await input.locator('input').fill('a');
+      await input.locator('input').fill('');
+      await input.locator('input').blur();
+
+      await expect(wrapper).toHaveClass(/\bng-touched\b/);
+      await expect(wrapper).toHaveClass(/\bng-invalid\b/);
+      await expect(input).not.toHaveClass(/\bion-touched\b/);
+      await expect(input).not.toHaveClass(/\bion-invalid\b/);
+    });
   });
 
   test.describe('Radio Group', () => {
@@ -77,13 +91,25 @@ test.describe('Value Accessors', () => {
 
     test('should update the form value', async ({ page }) => {
       await expect(page.locator('#formValue')).toHaveText(JSON.stringify({ radioGroup: '1' }, null, 2));
-      await expect(page.locator('ion-radio-group')).toHaveClass(/ion-pristine/);
+      await expect(page.locator('ion-radio-group[formControlName="radioGroup"]')).toHaveClass(/ion-pristine/);
 
       await page.locator('ion-radio').filter({ hasText: 'Two' }).click();
 
       await expect(page.locator('#formValue')).toHaveText(JSON.stringify({ radioGroup: '2' }, null, 2));
-      await expect(page.locator('ion-radio-group')).toHaveClass(/ion-dirty/);
-      await expect(page.locator('ion-radio-group')).toHaveClass(/ion-valid/);
+      await expect(page.locator('ion-radio-group[formControlName="radioGroup"]')).toHaveClass(/ion-dirty/);
+      await expect(page.locator('ion-radio-group[formControlName="radioGroup"]')).toHaveClass(/ion-valid/);
+    });
+
+    test('should not apply the radio group status classes to an unbound input inside it', async ({ page }) => {
+      const group = page.locator('ion-radio-group#other-group');
+      const input = page.locator('ion-input#other-input');
+
+      await page.locator('ion-radio').filter({ hasText: 'Other' }).click();
+
+      await expect(group).toHaveClass(/\bion-dirty\b/);
+      await expect(group).toHaveClass(/\bion-valid\b/);
+      await expect(input).not.toHaveClass(/\bion-dirty\b/);
+      await expect(input).not.toHaveClass(/\bion-valid\b/);
     });
   });
 

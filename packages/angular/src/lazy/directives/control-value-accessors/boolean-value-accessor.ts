@@ -1,6 +1,6 @@
 import { Directive, HostListener, ElementRef, Injector } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
-import { ValueAccessor, setIonicClasses } from '@ionic/angular/common';
+import { ValueAccessor } from '@ionic/angular/common';
 
 @Directive({
   standalone: false,
@@ -20,7 +20,7 @@ export class BooleanValueAccessorDirective extends ValueAccessor {
 
   writeValue(value: boolean): void {
     this.elementRef.nativeElement.checked = this.lastValue = value;
-    setIonicClasses(this.elementRef, this.signalControl);
+    this.updateIonicClasses();
   }
 
   // Bind `$event` and cast `.target` in the body rather than `['$event.target']`:
