@@ -79,6 +79,8 @@ test.describe('Value Accessors', () => {
 
       await expect(wrapper).toHaveClass(/\bng-touched\b/);
       await expect(wrapper).toHaveClass(/\bng-invalid\b/);
+      // The classes are applied in a requestAnimationFrame, so let it run before checking they weren't added.
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       await expect(input).not.toHaveClass(/\bion-touched\b/);
       await expect(input).not.toHaveClass(/\bion-invalid\b/);
     });
@@ -108,6 +110,8 @@ test.describe('Value Accessors', () => {
 
       await expect(group).toHaveClass(/\bion-dirty\b/);
       await expect(group).toHaveClass(/\bion-valid\b/);
+      // The classes are applied in a requestAnimationFrame, so let it run before checking they weren't added.
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       await expect(input).not.toHaveClass(/\bion-dirty\b/);
       await expect(input).not.toHaveClass(/\bion-valid\b/);
     });
