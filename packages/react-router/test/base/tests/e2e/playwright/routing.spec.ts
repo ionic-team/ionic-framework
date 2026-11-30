@@ -324,6 +324,36 @@ test.describe('Routing Tests', () => {
     await ionPageHidden(page, 'favorites-page');
   });
 
+  test('should remove pages that left the history when a menu link opens tabs', async ({ page }) => {
+    // The props test page has no menu button, so open the menu directly
+    const menuNav = async (text: string) => {
+      await page.locator('ion-menu').evaluate((menu: HTMLElement & { open: () => Promise<boolean> }) => menu.open());
+      await ionMenuNav(page, text);
+    };
+
+    await page.goto(withTestingMode('/routing/propstest'));
+    await ionPageVisible(page, 'props-test');
+    await menuNav('Favorites');
+    await ionPageVisible(page, 'favorites-page');
+    await menuNav('Other Page');
+    await ionPageVisible(page, 'other-page');
+
+    // Going back two entries at once leaves both pages mounted but out of history
+    await page.evaluate(() => history.go(-2));
+    await expect(page).toHaveURL(/\/routing\/propstest(\?|$)/);
+    await ionPageVisible(page, 'props-test');
+    await ionPageHidden(page, 'favorites-page');
+    await ionPageHidden(page, 'other-page');
+
+    await menuNav('Tabs');
+    await ionPageVisible(page, 'home-page');
+
+    // Wait past the deferred unmount so a pending cleanup has run.
+    await page.waitForTimeout(500);
+    await ionPageDoesNotExist(page, 'favorites-page');
+    await ionPageDoesNotExist(page, 'other-page');
+  });
+
   test('should show back button when going back to a pushed page', async ({ page }) => {
     await page.goto(withTestingMode('/routing/tabs/home'));
 

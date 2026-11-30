@@ -15,9 +15,9 @@ import { useParams } from 'react-router-dom';
 import TestDescription from '../../components/TestDescription';
 
 /**
- * Flat routes with a shared parent (/replace-sibling), registered directly in
- * the root outlet. A replace to one of these routes must only unmount the page
- * it replaces, not the siblings that are still in the back history.
+ * Flat routes in the root outlet. Most share the /replace-sibling parent, but
+ * the redirect and gate routes sit outside it. A replace should only unmount
+ * the page it replaces, not pages that are still in the back history.
  */
 
 let homeMounts = 0;

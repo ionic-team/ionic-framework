@@ -158,6 +158,7 @@ const App: React.FC = () => {
           <Route path="/replace-sibling-redirect" element={<Navigate to="/replace-sibling/list" replace />} />
           <Route path="/replace-sibling/hop1" element={<ReplaceSiblingHop to="/replace-sibling/hop2" />} />
           <Route path="/replace-sibling/hop2" element={<ReplaceSiblingHop to="/replace-sibling/list" />} />
+          {/* Outside /replace-sibling so Home isn't a sibling of the target and only the page-less view cleanup can unmount it */}
           <Route path="/replace-sibling-gate" element={<ReplaceSiblingHop to="/replace-sibling-gate/target" />} />
           <Route path="/replace-sibling-gate/target" element={<ReplaceSiblingGateTarget />} />
           <Route path="/replace-sibling/lesson/:lessonId/content" element={<ReplaceSiblingLessonContent />} />

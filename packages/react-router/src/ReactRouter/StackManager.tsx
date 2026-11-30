@@ -630,9 +630,9 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
     this.lastTransition = currentTransition;
 
     // A page-less leaving view (e.g. a redirect) has nothing to animate out,
-    // so transition the page shown before it instead.
-    // Resolved once: the skip-animation path below hides it, which would make a
-    // second visible-page lookup miss it.
+    // so transition the page shown before it instead. Look it up once and reuse
+    // it for cleanup: applySkipAnimationIfNeeded may hide it, and the fallback
+    // lookup only matches visible pages.
     const pageBehindPagelessView = this.findPageBehindPagelessView(routeInfo, enteringViewItem, leavingViewItem);
     const pageBehindIsVisible =
       pageBehindPagelessView?.ionPageElement && isViewVisible(pageBehindPagelessView.ionPageElement);
@@ -663,10 +663,9 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
       this.handleLeavingViewUnmount(routeInfo, enteringViewItem, leavingViewItem);
     }
 
-    // A redirect replaces the page shown before it, not just the page-less redirect view
-    this.cleanupPageBehindRedirect(routeInfo, pageBehindPagelessView);
+    this.cleanupPageBehindPagelessView(routeInfo, pageBehindPagelessView);
 
-    // Clean up orphaned sibling views after replace actions
+    // Clean up orphaned sibling views after replace actions or push-to-container navigations
     this.cleanupOrphanedSiblingViews(routeInfo, enteringViewItem, leavingViewItem);
 
     // On a fresh push, browser forward history is invalidated. Any views we
@@ -703,17 +702,8 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
         this.preservedViewItems.delete(viewItem);
         continue;
       }
-      viewItem.mount = false;
       this.preservedViewItems.delete(viewItem);
-      const viewToUnmount = viewItem;
-      setTimeout(() => {
-        // Skip if a follow-up transition re-entered the view (mount flipped back to true).
-        if (viewToUnmount.mount) {
-          return;
-        }
-        this.context.unMountViewItem(viewToUnmount);
-        this.forceUpdate();
-      }, VIEW_UNMOUNT_DELAY_MS);
+      this.scheduleViewUnmount(viewItem);
     }
   }
 
@@ -727,16 +717,7 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
     }
 
     if (!leavingViewItem.ionPageElement) {
-      leavingViewItem.mount = false;
-      const viewToUnmount = leavingViewItem;
-      setTimeout(() => {
-        // Skip if a follow-up transition re-entered the view (mount flipped back to true).
-        if (viewToUnmount.mount) {
-          return;
-        }
-        this.context.unMountViewItem(viewToUnmount);
-        this.forceUpdate();
-      }, VIEW_UNMOUNT_DELAY_MS);
+      this.scheduleViewUnmount(leavingViewItem);
       return;
     }
 
@@ -756,17 +737,7 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
       return;
     }
 
-    leavingViewItem.mount = false;
-
-    const viewToUnmount = leavingViewItem;
-    setTimeout(() => {
-      // Skip if a follow-up transition re-entered the view (mount flipped back to true).
-      if (viewToUnmount.mount) {
-        return;
-      }
-      this.context.unMountViewItem(viewToUnmount);
-      this.forceUpdate();
-    }, VIEW_UNMOUNT_DELAY_MS);
+    this.scheduleViewUnmount(leavingViewItem);
   }
 
   /**
@@ -843,45 +814,50 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
   }
 
   /**
-   * Unmounts the page a redirect replaced, unless back can still reach it. A
-   * redirect renders no IonPage, so the replace's leaving view is the
-   * page-less redirect, not the page the user was on.
+   * Unmounts the page shown before a page-less view (a redirect, or a component
+   * that navigates on mount) unless back can still reach it, since the replace
+   * only unmounts the page-less view itself.
    */
-  private cleanupPageBehindRedirect(routeInfo: RouteInfo, pageBehindRedirect: ViewItem | undefined): void {
+  private cleanupPageBehindPagelessView(routeInfo: RouteInfo, pageBehindPagelessView: ViewItem | undefined): void {
     if (routeInfo.routeAction !== 'replace') {
       return;
     }
 
-    if (!pageBehindRedirect || this.getViewIdsInHistory().has(pageBehindRedirect.id)) {
+    if (!pageBehindPagelessView || this.getViewIdsInHistory().has(pageBehindPagelessView.id)) {
       return;
     }
 
     // Container views (e.g. /tabs/*) host their own nested outlets; leave them alone.
-    const pageBehindRedirectPath = pageBehindRedirect.reactElement?.props?.path as string | undefined;
-    if (pageBehindRedirectPath?.endsWith('/*')) {
+    const pageBehindPagelessViewPath = pageBehindPagelessView.reactElement?.props?.path as string | undefined;
+    if (pageBehindPagelessViewPath?.endsWith('/*')) {
       return;
     }
 
     // No explicit hide: the transition already animates this page out, and
     // hiding it now would cut that animation short.
-    this.scheduleViewUnmount(pageBehindRedirect);
+    this.scheduleViewUnmount(pageBehindPagelessView);
   }
 
   /**
-   * Cleans up orphaned sibling views after replace actions. A view that the
-   * location history still resolves to is reachable with back, so it is kept.
+   * Cleans up orphaned sibling views after replace actions or push-to-container
+   * navigations. A view that the location history still resolves to is
+   * reachable with back, so it is kept.
    */
   private cleanupOrphanedSiblingViews(
     routeInfo: RouteInfo,
     enteringViewItem: ViewItem,
     leavingViewItem: ViewItem | undefined
   ): void {
-    if (routeInfo.routeAction !== 'replace') {
+    const enteringRoutePath = enteringViewItem.reactElement?.props?.path as string | undefined;
+    if (!enteringRoutePath) {
       return;
     }
 
-    const enteringRoutePath = enteringViewItem.reactElement?.props?.path as string | undefined;
-    if (!enteringRoutePath) {
+    // A push into a container (e.g. a menu link to /tabs/*) can leave behind
+    // siblings that an earlier pop already took out of history
+    const isPushToContainer =
+      routeInfo.routeAction === 'push' && routeInfo.routeDirection === 'none' && enteringRoutePath.endsWith('/*');
+    if (routeInfo.routeAction !== 'replace' && !isPushToContainer) {
       return;
     }
 
@@ -890,8 +866,12 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
     // Skip cleanup for tab switches
     const isSameView = enteringViewItem === leavingViewItem;
     const isSameContainerRoute = enteringRoutePath.endsWith('/*') && leavingRoutePath === enteringRoutePath;
+    const isNavigatingWithinContainer =
+      isPushToContainer &&
+      !leavingViewItem &&
+      routeInfo.prevRouteLastPathname?.startsWith(enteringRoutePath.replace(/\/\*$/, ''));
 
-    if (isSameView || isSameContainerRoute) {
+    if (isSameView || isSameContainerRoute || isNavigatingWithinContainer) {
       return;
     }
 
