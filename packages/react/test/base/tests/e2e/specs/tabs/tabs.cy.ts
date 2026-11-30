@@ -112,10 +112,15 @@ describe('IonTabs', () => {
     });
 
     it('should return false from selectTab for a tab that does not exist', () => {
+      cy.get('#select-tab2').click();
+      cy.get('#select-result').should('have.text', 'true');
+      cy.get('ion-tab').eq(1).should('not.have.class', 'tab-hidden');
+
       cy.get('#select-missing-tab').click();
 
       cy.get('#select-result').should('have.text', 'false');
-      cy.get('ion-tab').eq(0).should('not.have.class', 'tab-hidden');
+      cy.get('ion-tab').eq(1).should('not.have.class', 'tab-hidden');
+      cy.get('ion-tab-button[tab="tab2"]').should('have.class', 'tab-selected');
     });
 
     it('should update activeTab on IonTabsContext when the selected tab changes', () => {
