@@ -7,7 +7,12 @@ import { configs, test } from '@utils/test/playwright';
  */
 configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ config, title }) => {
   test.describe(title('accordion: heading level'), () => {
-    test('should expose the header as a heading containing the toggle button', async ({ page }) => {
+    test('should expose the header as a heading containing the toggle button', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/31621',
+      });
+
       await page.setContent(
         `
         <ion-accordion-group heading-level="3">
@@ -333,6 +338,40 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ config, title }) => {
       await page.waitForChanges();
 
       await expect(page.getByRole('heading', { level: 4, name: 'First' })).toBeVisible();
+    });
+
+    test('should use the current heading level when an accordion is reattached to the same group', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-accordion-group heading-level="3">
+          <ion-accordion>
+            <ion-item slot="header">
+              <ion-label>First</ion-label>
+            </ion-item>
+            <div slot="content">Content</div>
+          </ion-accordion>
+        </ion-accordion-group>
+      `,
+        config
+      );
+
+      await expect(page.getByRole('heading', { level: 3, name: 'First' })).toBeVisible();
+
+      /**
+       * The heading level changes while the accordion is detached,
+       * so the accordion only picks it up when it is reattached.
+       */
+      await page.evaluate(() => {
+        const group = document.querySelector('ion-accordion-group')!;
+        const accordion = group.querySelector('ion-accordion')!;
+        accordion.remove();
+        group.headingLevel = 4;
+        group.appendChild(accordion);
+      });
+      await page.waitForChanges();
+
+      await expect(page.getByRole('heading', { level: 4, name: 'First' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 3 })).toHaveCount(0);
     });
 
     test('should apply the heading level to accordions added after the group loads', async ({ page }) => {

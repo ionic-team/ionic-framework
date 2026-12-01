@@ -149,7 +149,6 @@ export class Accordion implements ComponentInterface {
   @Prop() toggleIconSlot: 'start' | 'end' = 'end';
 
   connectedCallback() {
-    const previousGroupEl = this.accordionGroupEl;
     const accordionGroupEl = (this.accordionGroupEl = this.el?.closest('ion-accordion-group'));
     if (accordionGroupEl) {
       this.updateState();
@@ -158,12 +157,12 @@ export class Accordion implements ComponentInterface {
     }
 
     /**
-     * An accordion moved into a different group, or out of a group,
-     * re-renders so its header uses the heading level of its new group.
+     * The accordion does not receive heading level changes while it is
+     * disconnected. Re-rendering on every connect ensures its header uses
+     * the current heading level of its group, or no heading level when
+     * it is no longer in a group.
      */
-    if (previousGroupEl !== accordionGroupEl) {
-      forceUpdate(this);
-    }
+    forceUpdate(this);
   }
 
   disconnectedCallback() {
