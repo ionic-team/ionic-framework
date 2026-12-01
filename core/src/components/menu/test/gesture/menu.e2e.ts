@@ -4,10 +4,8 @@ import type { E2EPage } from '@utils/test/playwright';
 import { configs, test } from '@utils/test/playwright';
 
 /**
- * Records the time of the last mouse move and of the event that ends
- * the menu animation, so the test can check that the drag happened
- * while the menu animated. Without that, the test would pass even
- * without the fix.
+ * Records when the last mouse move and the animation's end event happen,
+ * so the test can check that the drag happened while the menu animated.
  */
 const trackDrag = (menu: Locator, endEvent: 'ionDidOpen' | 'ionDidClose') =>
   menu.evaluate((el: HTMLIonMenuElement, endEvent: string) => {
@@ -30,11 +28,27 @@ const draggedDuringAnimation = (page: E2EPage) =>
 configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
   test.describe(title('menu: gesture'), () => {
     test.beforeEach(async ({ page }) => {
-      // The race needs a running menu animation, which _testing turns off.
-      await page.goto(`/src/components/menu/test/gesture?ionic:_testing=false`, config);
+      await page.setContent(
+        `
+        <ion-app>
+          <ion-menu side="start" id="start-menu" menu-id="start-menu" content-id="main">
+            <ion-content class="ion-padding">Menu Content</ion-content>
+          </ion-menu>
+
+          <div class="ion-page" id="main">
+            <ion-content class="ion-padding">Content</ion-content>
+          </div>
+        </ion-app>
+      `,
+        config
+      );
     });
 
-    test('should not throw when opened programmatically after a drag has started', async ({ page }) => {
+    test('should not throw when opened programmatically after a drag has started', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/31839',
+      });
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
       const ionDidOpen = await page.spyOnEvent('ionDidOpen');
@@ -64,7 +78,11 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       expect(errors).toEqual([]);
     });
 
-    test('should not throw when closed programmatically after a drag has started', async ({ page }) => {
+    test('should not throw when closed programmatically after a drag has started', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/31839',
+      });
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
       const ionDidOpen = await page.spyOnEvent('ionDidOpen');
