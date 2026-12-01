@@ -471,15 +471,16 @@ export class Menu implements ComponentInterface, MenuI {
     }
 
     /**
-     * A pointer that went down before this animation may already have
-     * passed canStart. Reset the swipe gesture so that the pointer cannot
-     * start a swipe while the menu animates, which would call
-     * beforeAnimation a second time.
+     * A pointer that went down before this call may already have passed
+     * `canStart`. Disabling the gesture drops that pointer, so it cannot
+     * start a swipe while the menu animates and call `beforeAnimation`
+     * a second time. `updateState` turns the gesture back on.
      */
     if (this.gesture) {
       this.gesture.enable(false);
-      this.gesture.enable(this._isActive() && this.swipeGesture);
     }
+
+    this.updateState();
 
     this.beforeAnimation(shouldOpen, role);
 
