@@ -62,9 +62,10 @@ export class AccordionGroup implements ComponentInterface {
   /**
    * The heading level of each accordion header in the group.
    * When set, each header is exposed to assistive technology as a
-   * heading that contains the button used to expand or collapse
-   * the accordion. This lets screen reader users navigate between
-   * accordions using heading navigation.
+   * heading. When the header is an `ion-item`, the heading contains
+   * the button used to expand or collapse the accordion. This lets
+   * screen reader users navigate between accordions using heading
+   * navigation.
    */
   @Prop() headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
 

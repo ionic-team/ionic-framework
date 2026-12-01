@@ -129,7 +129,7 @@ export namespace Components {
         "expand": 'compact' | 'inset';
         "getAccordions": () => Promise<HTMLIonAccordionElement[]>;
         /**
-          * The heading level of each accordion header in the group. When set, each header is exposed to assistive technology as a heading that contains the button used to expand or collapse the accordion. This lets screen reader users navigate between accordions using heading navigation.
+          * The heading level of each accordion header in the group. When set, each header is exposed to assistive technology as a heading. When the header is an `ion-item`, the heading contains the button used to expand or collapse the accordion. This lets screen reader users navigate between accordions using heading navigation.
          */
         "headingLevel"?: 1 | 2 | 3 | 4 | 5 | 6;
         /**
@@ -5252,7 +5252,7 @@ declare namespace LocalJSX {
          */
         "expand"?: 'compact' | 'inset';
         /**
-          * The heading level of each accordion header in the group. When set, each header is exposed to assistive technology as a heading that contains the button used to expand or collapse the accordion. This lets screen reader users navigate between accordions using heading navigation.
+          * The heading level of each accordion header in the group. When set, each header is exposed to assistive technology as a heading. When the header is an `ion-item`, the heading contains the button used to expand or collapse the accordion. This lets screen reader users navigate between accordions using heading navigation.
          */
         "headingLevel"?: 1 | 2 | 3 | 4 | 5 | 6;
         /**
