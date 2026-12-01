@@ -102,11 +102,14 @@ export const IonAccordionGroup: StencilVueComponent<JSX.IonAccordionGroup, JSX.I
   'disabled',
   'readonly',
   'expand',
+  'headingLevel',
   'ionChange',
-  'ionValueChange'
+  'ionValueChange',
+  'ionHeadingLevelChange'
 ], [
   'ionChange',
-  'ionValueChange'
+  'ionValueChange',
+  'ionHeadingLevelChange'
 ],
 'value', 'ionChange', undefined);
 
