@@ -148,11 +148,8 @@
         "packages/vue/**",
         "packages/vue-router/**"
       ],
-      /**
-       * Every update type except lockFileMaintenance. This rule disables all
-       * of them, majors included, so these packages only get lock file maintenance.
-       */
-      matchUpdateTypes: ["major", "minor", "patch", "pin", "pinDigest", "digest", "lockfileUpdate", "rollback", "bump", "replacement"],
+      // Only lock file maintenance runs for the Ionic packages and their test apps.
+      matchUpdateTypes: ["!lockFileMaintenance"],
       enabled: false
     },
     {
