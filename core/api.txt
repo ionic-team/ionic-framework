@@ -14,6 +14,7 @@ ion-accordion-group,shadow
 ion-accordion-group,prop,animated,boolean,true,false,false
 ion-accordion-group,prop,disabled,boolean,false,false,false
 ion-accordion-group,prop,expand,"compact" | "inset",'compact',false,false
+ion-accordion-group,prop,headingLevel,1 | 2 | 3 | 4 | 5 | 6 | undefined,undefined,false,false
 ion-accordion-group,prop,mode,"ios" | "md",undefined,false,false
 ion-accordion-group,prop,multiple,boolean | undefined,undefined,false,false
 ion-accordion-group,prop,readonly,boolean,false,false,false
