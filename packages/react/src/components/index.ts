@@ -13,6 +13,7 @@ export {
   getMode,
   componentOnReady,
   menuController,
+  setNonce,
   openURL,
   LogLevel,
 

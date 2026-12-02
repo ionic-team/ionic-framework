@@ -53,6 +53,7 @@ export {
   isPlatform,
   getTimeGivenProgression,
   componentOnReady,
+  setNonce,
 } from '@ionic/core/components';
 export type {
   Animation,

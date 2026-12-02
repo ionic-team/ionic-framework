@@ -49,6 +49,7 @@ export {
   getIonPageElement,
   getMode,
   componentOnReady,
+  setNonce,
   openURL,
 
   // TYPES

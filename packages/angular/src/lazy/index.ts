@@ -153,3 +153,4 @@ export {
   TransitionOptions,
   openURL,
 } from '@ionic/core';
+export { setNonce } from '@ionic/core/loader';
