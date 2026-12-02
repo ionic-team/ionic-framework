@@ -25,6 +25,7 @@ This is a comprehensive list of the breaking changes introduced in the major ver
   - [Grid](#version-10x-grid)
   - [Input Otp](#version-10x-input-otp)
   - [Label](#version-10x-label)
+  - [Nav Link](#version-10x-nav-link)
   - [Radio Group](#version-10x-radio-group)
   - [Route](#version-10x-route)
   - [Route Redirect](#version-10x-route-redirect)
@@ -307,6 +308,12 @@ Converted `ion-label` to use [Shadow DOM](https://developer.mozilla.org/en-US/do
     color: var(--highlight-color-invalid);
   }
   ```
+
+<h4 id="version-10x-nav-link">Nav Link</h4>
+
+Converted `ion-nav-link` to use [Shadow DOM](https://developer.mozilla.org/en-US/docs/Web/Web_Components/Using_shadow_DOM).
+
+`ion-nav-link` does not render any internal elements, so there are no Shadow Parts to target. Content placed inside of `ion-nav-link` is rendered through a default slot and stays in the light DOM, so existing markup, click behavior and styles targeting that content do not need to change.
 
 <h4 id="version-10x-radio-group">Radio Group</h4>
 
