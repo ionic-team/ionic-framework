@@ -13,6 +13,7 @@ import { navLink } from './nav-link-utils';
  */
 @Component({
   tag: 'ion-nav-link',
+  shadow: true,
 })
 export class NavLink implements ComponentInterface {
   @Element() el!: HTMLElement;
@@ -42,6 +43,10 @@ export class NavLink implements ComponentInterface {
   };
 
   render() {
-    return <Host onClick={this.onClick}></Host>;
+    return (
+      <Host onClick={this.onClick}>
+        <slot></slot>
+      </Host>
+    );
   }
 }
