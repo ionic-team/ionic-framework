@@ -218,8 +218,13 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
        */
       await expect(popover).toBeFocused();
 
-      // Tab should focus the native textarea inside ion-textarea
-      await pageUtils.pressKeys('Tab');
+      /**
+       * Focus the textarea directly instead of tabbing to it. In Firefox,
+       * Tab from the focused popover content stops on the scrollable
+       * ion-textarea first, the same as it does for a native dialog.
+       */
+      await innerNativeTextarea.focus();
+
       await expect(innerNativeTextarea).toBeFocused();
 
       // Arrow keys should work on the ion-textarea

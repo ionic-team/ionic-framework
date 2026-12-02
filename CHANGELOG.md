@@ -3,6 +3,28 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [9.0.15](https://github.com/ionic-team/ionic-framework/compare/v9.0.14...v9.0.15) (2026-12-02)
+
+### Bug Fixes
+
+* **alert, toast:** run the handler of the pressed cancel button ([#31821](https://github.com/ionic-team/ionic-framework/issues/31821)) ([e890307](https://github.com/ionic-team/ionic-framework/commit/e890307945dcdb427fa88ab1e573412dd5e24d4b)), closes [#23037](https://github.com/ionic-team/ionic-framework/issues/23037)
+* **menu:** cancel pending swipe when animating ([#31840](https://github.com/ionic-team/ionic-framework/issues/31840)) ([945d9ba](https://github.com/ionic-team/ionic-framework/commit/945d9ba645e195f9e71d743f7edc2e953662dfb9)), closes [#31839](https://github.com/ionic-team/ionic-framework/issues/31839)
+* **popover:** expose the popover as a dialog to assistive technology ([#31824](https://github.com/ionic-team/ionic-framework/issues/31824)) ([774f130](https://github.com/ionic-team/ionic-framework/commit/774f1300eb1d2d2384bb6fc3c70ec4159e757e88)), closes [#31823](https://github.com/ionic-team/ionic-framework/issues/31823)
+* **react-router:** keep pages in back history mounted after a replace ([#31827](https://github.com/ionic-team/ionic-framework/issues/31827)) ([35281e5](https://github.com/ionic-team/ionic-framework/commit/35281e5720eb2ec6850bd50a97ecf78e7eeee79c)), closes [#31815](https://github.com/ionic-team/ionic-framework/issues/31815)
+* **react:** select tabs from IonTabsContext without a router outlet ([#31830](https://github.com/ionic-team/ionic-framework/issues/31830)) ([33b8c7e](https://github.com/ionic-team/ionic-framework/commit/33b8c7e42087c4def7808466ec64f6bd439441eb)), closes [#30037](https://github.com/ionic-team/ionic-framework/issues/30037)
+* **tab-button:** restore keyboard focus ([#31568](https://github.com/ionic-team/ionic-framework/issues/31568)) ([5a3edc3](https://github.com/ionic-team/ionic-framework/commit/5a3edc359bd8df184a5e59ed4ec8dd87d96f176d)), closes [#30648](https://github.com/ionic-team/ionic-framework/issues/30648)
+* **tabs:** name the missing tab in the getTab error ([#31832](https://github.com/ionic-team/ionic-framework/issues/31832)) ([d7cc89e](https://github.com/ionic-team/ionic-framework/commit/d7cc89e09b64d7ef9b205ad7a62cc490a29edab5))
+* **vue:** emit tab change events after the tab switches without a router outlet ([#31831](https://github.com/ionic-team/ionic-framework/issues/31831)) ([bc77534](https://github.com/ionic-team/ionic-framework/commit/bc775347579f97ea8bc4d24464d3e0fb04735148))
+* **vue:** prevent tab buttons from navigating without a router outlet ([#31834](https://github.com/ionic-team/ionic-framework/issues/31834)) ([3bdc3de](https://github.com/ionic-team/ionic-framework/commit/3bdc3dec8244e8682439d4163970940217a9be6e))
+
+
+## [9.0.14](https://github.com/ionic-team/ionic-framework/compare/v9.0.13...v9.0.14) (2026-11-25)
+
+### Bug Fixes
+
+* **popover:** respect rtl for start and end alignment ([#31775](https://github.com/ionic-team/ionic-framework/issues/31775)) ([8f46fea](https://github.com/ionic-team/ionic-framework/commit/8f46feadd4fb93f1bf0442d83389f33dde3caab3))
+
+
 ## [9.0.13](https://github.com/ionic-team/ionic-framework/compare/v9.0.12...v9.0.13) (2026-11-20)
 
 ### Bug Fixes
