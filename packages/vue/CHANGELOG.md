@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [9.0.15](https://github.com/ionic-team/ionic-framework/compare/v9.0.14...v9.0.15) (2026-12-02)
+
+### Bug Fixes
+
+* **vue:** emit tab change events after the tab switches without a router outlet ([#31831](https://github.com/ionic-team/ionic-framework/issues/31831)) ([bc77534](https://github.com/ionic-team/ionic-framework/commit/bc775347579f97ea8bc4d24464d3e0fb04735148))
+* **vue:** prevent tab buttons from navigating without a router outlet ([#31834](https://github.com/ionic-team/ionic-framework/issues/31834)) ([3bdc3de](https://github.com/ionic-team/ionic-framework/commit/3bdc3dec8244e8682439d4163970940217a9be6e))
+
+
 ## [9.0.14](https://github.com/ionic-team/ionic-framework/compare/v9.0.13...v9.0.14) (2026-11-25)
 
 **Note:** Version bump only for package @ionic/vue
