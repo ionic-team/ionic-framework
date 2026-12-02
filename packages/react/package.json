@@ -42,7 +42,7 @@
   ],
   "dependencies": {
     "@ionic/core": "^9.0.14",
-    "@stencil/react-output-target": "^1.7.0",
+    "@stencil/react-output-target": "^1.8.2",
     "ionicons": "^8.1.1",
     "tslib": "*"
   },
