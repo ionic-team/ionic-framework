@@ -188,6 +188,7 @@
    */
   lockFileMaintenance: {
     enabled: true,
+    rebaseWhen: "behind-base-branch",
     schedule: ["before 11am on the first day of the month"]
   },
   rebaseWhen: "never",
