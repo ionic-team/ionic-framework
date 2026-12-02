@@ -52,6 +52,7 @@ export {
   getPlatforms,
   isPlatform,
   getTimeGivenProgression,
+  componentOnReady,
 } from '@ionic/core/components';
 export type {
   Animation,
@@ -97,6 +98,7 @@ export type {
   MenuCustomEvent,
   ModalDragEventDetail,
   NavCustomEvent,
+  OverlayEventDetail,
   PlatformConfig,
   RadioGroupCustomEvent,
   RadioGroupChangeEventDetail,
@@ -108,6 +110,7 @@ export type {
   RangeKnobMoveEndCustomEvent,
   RangeKnobName,
   RangeKnobPosition,
+  RangeValue,
   RefresherCustomEvent,
   RefresherEventDetail,
   RefresherPullEndCustomEvent,
@@ -130,6 +133,7 @@ export type {
   SegmentValue,
   SelectChangeEventDetail,
   SelectCustomEvent,
+  SelectInterface,
   TabsCustomEvent,
   TextareaChangeEventDetail,
   TextareaCustomEvent,
