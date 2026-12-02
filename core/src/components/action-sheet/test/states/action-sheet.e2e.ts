@@ -36,5 +36,18 @@ configs({ directions: ['ltr'], modes: ['ios', 'md'] }).forEach(({ config, screen
 
       await actionSheetFixture.screenshot('states');
     });
+
+    test('should render all destructive button states', async ({ page }) => {
+      await page.goto(`/src/components/action-sheet/test/states`, config);
+
+      const actionSheetFixture = new ActionSheetFixture(page, screenshot);
+
+      await actionSheetFixture.open('#destructive');
+
+      const destructiveButton = page.locator('ion-action-sheet button.action-sheet-destructive').first();
+      await destructiveButton.hover();
+
+      await actionSheetFixture.screenshot('states-destructive');
+    });
   });
 });
