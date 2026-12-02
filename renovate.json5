@@ -140,6 +140,22 @@
       enabled: false
     },
     {
+      matchFileNames: [
+        "packages/angular/**",
+        "packages/angular-server/**",
+        "packages/react/**",
+        "packages/react-router/**",
+        "packages/vue/**",
+        "packages/vue-router/**"
+      ],
+      /**
+       * Every update type except lockFileMaintenance. This rule disables all
+       * of them, majors included, so these packages only get lock file maintenance.
+       */
+      matchUpdateTypes: ["major", "minor", "patch", "pin", "pinDigest", "digest", "lockfileUpdate", "rollback", "bump", "replacement"],
+      enabled: false
+    },
+    {
       /**
        * Group Node version updates into a single PR to update 
        * the workflows and core package.json simultaneously.
@@ -166,17 +182,18 @@
     }
   ],
   dependencyDashboard: false,
+  /**
+   * Refresh every lock file within its existing ranges once a month,
+   * in a single PR.
+   */
+  lockFileMaintenance: {
+    enabled: true,
+    schedule: ["before 11am on the first day of the month"]
+  },
   rebaseWhen: "never",
   schedule: ["every weekday before 11am"],
   semanticCommits: "enabled",
   ignorePaths: [
-    // Ionic Packages
-    "packages/angular",
-    "packages/angular-server",
-    "packages/react",
-    "packages/react-router",
-    "packages/vue",
-    "packages/vue-router",
     "docs",
     // Local Development Scripts
     "core/custom-rules",
