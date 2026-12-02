@@ -37,3 +37,49 @@ test.describe('Tabs', () => {
     await ionPageVisible(page, 'tab1');
   });
 });
+
+test.describe('Tabs: without IonRouterOutlet', () => {
+  let logs: string[];
+
+  const logCount = (text: string) => logs.filter((log) => log === text).length;
+
+  test.beforeEach(async ({ page }) => {
+    logs = [];
+    page.on('console', (msg) => logs.push(msg.text()));
+
+    await page.goto('/tabs-basic');
+  });
+
+  test('should fire tab change events for the first tab on load', async ({ page }) => {
+    await expect(page.locator('#did-change-active-tab')).toHaveText('tab1');
+    await expect.poll(() => logCount('ionTabsWillChange tab1')).toBe(1);
+    await expect.poll(() => logCount('ionTabsDidChange tab1')).toBe(1);
+  });
+
+  test('should fire tab change events once after the tab switches', async ({ page }) => {
+    await expect(page.locator('ion-tab-button#tab-button-tab1')).toHaveClass(/tab-selected/);
+
+    await tabClick(page, 'tab2');
+
+    await expect(page.locator('#did-change-active-tab')).toHaveText('tab2');
+    await expect.poll(() => logCount('ionTabsWillChange tab2')).toBe(1);
+    await expect.poll(() => logCount('ionTabsDidChange tab2')).toBe(1);
+  });
+
+  test('should fire tab change events when a tab is selected from code', async ({ page }) => {
+    await expect(page.locator('ion-tab-button#tab-button-tab1')).toHaveClass(/tab-selected/);
+
+    await page.locator('#select-tab3').click();
+
+    await expect(page.locator('#did-change-active-tab')).toHaveText('tab3');
+    await expect.poll(() => logCount('ionTabsWillChange tab3')).toBe(1);
+    await expect.poll(() => logCount('ionTabsDidChange tab3')).toBe(1);
+
+    await tabClick(page, 'tab1');
+
+    await expect(page.locator('#did-change-active-tab')).toHaveText('tab1');
+    // Once on load and once for the click back to tab1
+    await expect.poll(() => logCount('ionTabsWillChange tab1')).toBe(2);
+    await expect.poll(() => logCount('ionTabsDidChange tab1')).toBe(2);
+  });
+});
