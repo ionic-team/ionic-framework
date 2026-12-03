@@ -129,6 +129,10 @@ export namespace Components {
         "expand": 'compact' | 'inset';
         "getAccordions": () => Promise<HTMLIonAccordionElement[]>;
         /**
+          * The heading level of each accordion header in the group. When set, each header is exposed to assistive technology as a heading. When the header is an `ion-item`, the heading contains the button used to expand or collapse the accordion. This lets screen reader users navigate between accordions using heading navigation.
+         */
+        "headingLevel"?: 1 | 2 | 3 | 4 | 5 | 6;
+        /**
           * The mode determines which platform styles to use.
          */
         "mode"?: "ios" | "md";
@@ -3900,6 +3904,7 @@ declare global {
     interface HTMLIonAccordionGroupElementEventMap {
         "ionChange": AccordionGroupChangeEventDetail;
         "ionValueChange": AccordionGroupChangeEventDetail;
+        "ionHeadingLevelChange": void;
     }
     interface HTMLIonAccordionGroupElement extends Components.IonAccordionGroup, HTMLStencilElement {
         addEventListener<K extends keyof HTMLIonAccordionGroupElementEventMap>(type: K, listener: (this: HTMLIonAccordionGroupElement, ev: IonAccordionGroupCustomEvent<HTMLIonAccordionGroupElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
@@ -5247,6 +5252,10 @@ declare namespace LocalJSX {
          */
         "expand"?: 'compact' | 'inset';
         /**
+          * The heading level of each accordion header in the group. When set, each header is exposed to assistive technology as a heading. When the header is an `ion-item`, the heading contains the button used to expand or collapse the accordion. This lets screen reader users navigate between accordions using heading navigation.
+         */
+        "headingLevel"?: 1 | 2 | 3 | 4 | 5 | 6;
+        /**
           * The mode determines which platform styles to use.
          */
         "mode"?: "ios" | "md";
@@ -5258,6 +5267,10 @@ declare namespace LocalJSX {
           * Emitted when the value property has changed as a result of a user action such as a click.  This event will not emit when programmatically setting the `value` property.
          */
         "onIonChange"?: (event: IonAccordionGroupCustomEvent<AccordionGroupChangeEventDetail>) => void;
+        /**
+          * Emitted when the heading level property has changed. This is used to ensure that ion-accordion re-renders its header with the new heading level. It does not bubble so that accordions in an outer group do not respond to a change in a nested group.
+         */
+        "onIonHeadingLevelChange"?: (event: IonAccordionGroupCustomEvent<void>) => void;
         /**
           * Emitted when the value property has changed. This is used to ensure that ion-accordion can respond to any value property changes.
          */
@@ -9012,6 +9025,7 @@ declare namespace LocalJSX {
         "disabled": boolean;
         "readonly": boolean;
         "expand": 'compact' | 'inset';
+        "headingLevel": 1 | 2 | 3 | 4 | 5 | 6;
     }
     interface IonActionSheetAttributes {
         "overlayIndex": number;
