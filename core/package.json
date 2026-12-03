@@ -1,6 +1,6 @@
 {
   "name": "@ionic/core",
-  "version": "9.0.12",
+  "version": "9.0.15",
   "description": "Base components for Ionic",
   "engines": {
     "node": ">= 16"
@@ -66,12 +66,12 @@
     "loader/"
   ],
   "dependencies": {
-    "@stencil/core": "^4.45.4",
-    "ionicons": "^8.1.0",
+    "@stencil/core": "^4.45.5",
+    "ionicons": "^8.1.1",
     "tslib": "^2.1.0"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
+    "@axe-core/playwright": "^4.14.1",
     "@capacitor/core": "^8.0.0",
     "@capacitor/haptics": "^8.0.0",
     "@capacitor/keyboard": "^8.0.0",
@@ -84,7 +84,7 @@
     "@rollup/plugin-node-resolve": "^8.4.0",
     "@rollup/plugin-virtual": "^2.0.3",
     "@stencil/angular-output-target": "^1.5.3",
-    "@stencil/react-output-target": "^1.7.0",
+    "@stencil/react-output-target": "^1.8.2",
     "@stencil/sass": "^3.0.9",
     "@stencil/vue-output-target": "0.14.7",
     "@types/jest": "^29.5.6",
