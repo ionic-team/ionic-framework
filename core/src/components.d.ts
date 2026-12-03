@@ -2786,7 +2786,7 @@ export namespace Components {
     }
     interface IonPopover {
         /**
-          * Describes how to align the popover content with the `reference` point. Defaults to `"center"` for `"ios"` theme, and `"start"` for `"md"` theme.
+          * Describes how to align the popover content with the `reference` point. Defaults to `"center"` for `"ios"` theme, and `"start"` for `"md"` theme. The `"start"` and `"end"` values are RTL-aware.
          */
         "alignment"?: PositionAlign;
         /**
@@ -3999,12 +3999,12 @@ export namespace Components {
     interface IonTabs {
         "getRouteId": () => Promise<RouteID | undefined>;
         /**
-          * Get the currently selected tab. This method is only available for vanilla JavaScript projects. The Angular, React, and Vue implementations of tabs are coupled to each framework's router.
+          * Get the currently selected tab.  In React and Vue, this method only works when tabs are used without a router outlet.
          */
         "getSelected": () => Promise<string | undefined>;
         /**
-          * Get a specific tab by the value of its `tab` property or an element reference. This method is only available for vanilla JavaScript projects. The Angular, React, and Vue implementations of tabs are coupled to each framework's router.
-          * @param tab The tab instance to select. If passed a string, it should be the value of the tab's `tab` property.
+          * Get a specific tab by the value of its `tab` property or an element reference.  In React and Vue, this method only works when tabs are used without a router outlet.
+          * @param tab The tab instance to get. If passed a string, it should be the value of the tab's `tab` property.
          */
         "getTab": (tab: string | HTMLIonTabElement) => Promise<HTMLIonTabElement | undefined>;
         /**
@@ -4012,7 +4012,7 @@ export namespace Components {
          */
         "mode"?: "ios" | "md";
         /**
-          * Select a tab by the value of its `tab` property or an element reference. This method is only available for vanilla JavaScript projects. The Angular, React, and Vue implementations of tabs are coupled to each framework's router.
+          * Select a tab by the value of its `tab` property or an element reference.  In React and Vue, this method only works when tabs are used without a router outlet. With a router outlet, tabs are coupled to the framework's router, so navigate with the router instead.
           * @param tab The tab instance to select. If passed a string, it should be the value of the tab's `tab` property.
          */
         "select": (tab: string | HTMLIonTabElement) => Promise<boolean>;
@@ -8638,7 +8638,7 @@ declare namespace LocalJSX {
     }
     interface IonPopover {
         /**
-          * Describes how to align the popover content with the `reference` point. Defaults to `"center"` for `"ios"` theme, and `"start"` for `"md"` theme.
+          * Describes how to align the popover content with the `reference` point. Defaults to `"center"` for `"ios"` theme, and `"start"` for `"md"` theme. The `"start"` and `"end"` values are RTL-aware.
          */
         "alignment"?: PositionAlign;
         /**

@@ -49,6 +49,48 @@ test.describe('Replace Params', () => {
     expect(secondMountId).not.toBe(firstMountId);
   });
 
+  test('should keep the old view mounted and show a fresh one when the old params are still in history', async ({
+    page,
+  }, testInfo) => {
+    testInfo.annotations.push({
+      type: 'issue',
+      description: 'https://github.com/ionic-team/ionic-framework/issues/31815',
+    });
+
+    await page.goto(withTestingMode('/replace-params/step1'));
+    await ionPageVisible(page, 'replace-params-step1');
+
+    await page.locator('#go-step2-first').click();
+    await ionPageVisible(page, 'replace-params-step2');
+    await page.locator('#go-step3').click();
+    await ionPageVisible(page, 'replace-params-step3');
+    const firstMountId = await page.locator('[data-testid="step3-mount-id"]').textContent();
+
+    await page.locator('#go-step4').click();
+    await ionPageVisible(page, 'replace-params-step4');
+
+    // A plain push keeps step3/first in the back history
+    await page.locator('#push-to-step1').click();
+    await ionPageVisible(page, 'replace-params-step1');
+
+    await page.locator('[data-pageid="replace-params-step1"] #go-step2-second').click();
+    const visibleStep2 = page.locator('[data-pageid="replace-params-step2"]:not(.ion-page-hidden)');
+    await expect(visibleStep2.locator('[data-testid="step2-param"]')).toHaveText('second');
+    await visibleStep2.locator('#go-step3').click();
+
+    const step3Pages = page.locator('[data-pageid="replace-params-step3"]');
+    const visibleStep3 = page.locator('[data-pageid="replace-params-step3"]:not(.ion-page-hidden)');
+    await expect(visibleStep3.locator('[data-testid="step3-param"]')).toHaveText('second');
+    await expect(visibleStep3.locator('[data-testid="step3-mount-id"]')).not.toHaveText(firstMountId!);
+
+    // Wait past the deferred unmount so a pending cleanup has run.
+    await page.waitForTimeout(500);
+    await expect(step3Pages).toHaveCount(2);
+    const hiddenStep3 = page.locator('[data-pageid="replace-params-step3"].ion-page-hidden');
+    await expect(hiddenStep3.locator('[data-testid="step3-param"]')).toHaveText('first');
+    await expect(hiddenStep3).toHaveAttribute('aria-hidden', 'true');
+  });
+
   test('simple replace chain should clean up replaced views', async ({ page }, testInfo) => {
     testInfo.annotations.push({
       type: 'issue',

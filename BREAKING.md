@@ -32,6 +32,7 @@ This is a comprehensive list of the breaking changes introduced in the major ver
   - [Item Divider](#version-10x-item-divider)
   - [Label](#version-10x-label)
   - [Menu Toggle](#version-10x-menu-toggle)
+  - [Nav Link](#version-10x-nav-link)
   - [Note](#version-10x-note)
   - [Radio Group](#version-10x-radio-group)
   - [Ripple Effect](#version-10x-ripple-effect)
@@ -738,6 +739,12 @@ The following breaking changes apply to `ion-menu-toggle`:
 <h5>Mode classes</h5>
 
 Remove any instances that target the mode classes: `ion-menu-toggle.md`, `ion-menu-toggle.ios`.
+
+<h4 id="version-10x-nav-link">Nav Link</h4>
+
+Converted `ion-nav-link` to use [Shadow DOM](https://developer.mozilla.org/en-US/docs/Web/Web_Components/Using_shadow_DOM).
+
+`ion-nav-link` does not render any internal elements, so there are no Shadow Parts to target. Content placed inside of `ion-nav-link` is rendered through a default slot and stays in the light DOM, so existing markup, click behavior and styles targeting that content do not need to change.
 
 <h4 id="version-10x-note">Note</h4>
 
