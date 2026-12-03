@@ -32,6 +32,19 @@ configs({ directions: ['ltr'], modes: ['ios', 'md'] }).forEach(({ config, screen
 
       await actionSheetFixture.screenshot('states');
     });
+  });
+});
+
+/**
+ * Only iOS has a destructive button color.
+ */
+configs({ directions: ['ltr'], modes: ['ios'] }).forEach(({ config, screenshot, title }) => {
+  test.describe(title('action sheet: destructive states'), () => {
+    // Turn off touch emulation so the hover styles apply in Mobile Chrome and Mobile Safari.
+    test.use({
+      hasTouch: false,
+      isMobile: false,
+    });
 
     test('should render all destructive button states', async ({ page }) => {
       await page.goto(`/src/components/action-sheet/test/states`, config);
