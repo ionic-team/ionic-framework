@@ -254,7 +254,7 @@ export class StackController {
       const customAnimation = enteringView.animationBuilder;
 
       return this.wait(() => {
-        // Reattach the entering view so the page revealed by the swipe is up to date
+        // The revealed page was detached when it was hidden, so reattach it before the swipe shows it
         enteringView.ref.changeDetectorRef.reattach();
 
         return this.transition(

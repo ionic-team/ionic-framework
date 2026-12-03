@@ -1,17 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { holdSwipeBackHalfway } from '../../utils/drag-utils';
 import { ionPageVisible, ionPageHidden } from '../../utils/test-utils';
-
-/**
- * Starts a swipe to go back and holds it halfway across the screen.
- */
-const holdSwipeBackHalfway = async (page: Page) => {
-  const viewport = page.viewportSize()!;
-  const y = viewport.height / 2;
-
-  await page.mouse.move(5, y);
-  await page.mouse.down();
-  await page.mouse.move(viewport.width / 2, y, { steps: 10 });
-};
 
 test.describe('Swipe Back Change Detection', () => {
   test.beforeEach(async ({ page }) => {
@@ -43,6 +32,17 @@ test.describe('Swipe Back Change Detection', () => {
     // The main page is revealed behind the swipe and should already show the new state.
     await expect(main.locator('#count')).toHaveText('2');
     await expect(main.locator('#ionViewWillEnter')).toHaveText('2');
+
+    // Drag back toward the edge so the swipe is abandoned.
+    await page.mouse.move(5, page.viewportSize()!.height / 2, { steps: 10 });
+    await page.mouse.up();
+    await ionPageVisible(page, 'app-swipe-back-change-detection-details');
+    await ionPageHidden(page, 'app-swipe-back-change-detection-main');
+
+    // A later swipe still reveals the latest state.
+    await page.locator('#increment').click();
+    await holdSwipeBackHalfway(page);
+    await expect(main.locator('#count')).toHaveText('3');
 
     await page.mouse.up();
   });
