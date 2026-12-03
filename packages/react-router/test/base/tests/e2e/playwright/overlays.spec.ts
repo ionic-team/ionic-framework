@@ -61,8 +61,8 @@ test.describe('Overlays', () => {
   });
 
   /**
-   * Only the ionPage outlet was broken: it kept ion-page-invisible because
-   * nothing in the modal transitions it. The plain outlet is a guard.
+   * An ionPage outlet inside a modal has no parent transition to remove
+   * ion-page-invisible. The plain outlet is a guard.
    */
   for (const { name, trigger } of [
     { name: 'an IonRouterOutlet', trigger: '#openModal' },
