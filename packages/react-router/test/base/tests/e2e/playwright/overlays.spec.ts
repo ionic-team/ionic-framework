@@ -59,4 +59,37 @@ test.describe('Overlays', () => {
     await ionPageVisible(page, 'home');
     await ionPageHidden(page, 'modal-ionpage');
   });
+
+  /**
+   * Only the ionPage outlet was broken: it kept ion-page-invisible because
+   * nothing in the modal transitions it. The plain outlet is a guard.
+   */
+  for (const { name, trigger } of [
+    { name: 'an IonRouterOutlet', trigger: '#openModal' },
+    { name: 'an IonRouterOutlet with ionPage', trigger: '#openIonPageModal' },
+  ]) {
+    test(`should navigate within ${name} inside a modal`, async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-6444',
+      });
+
+      await page.goto(withTestingMode('/overlays/modal-outlet'));
+      await ionPageVisible(page, 'modal-outlet');
+
+      await page.locator(trigger).click();
+      await expect(page.locator('ion-modal.show-modal')).toBeVisible();
+      await expect(page.locator('ion-modal ion-router-outlet')).not.toHaveClass(/ion-page-invisible/);
+      await ionPageVisible(page, 'modal-outlet-one');
+
+      await page.locator('#goToTwo').click();
+      await ionPageVisible(page, 'modal-outlet-two');
+      await ionPageHidden(page, 'modal-outlet-one');
+      await ionPageVisible(page, 'modal-outlet');
+
+      await page.locator('#goBackToOne').click();
+      await ionPageVisible(page, 'modal-outlet-one');
+      await ionPageVisible(page, 'modal-outlet');
+    });
+  }
 });

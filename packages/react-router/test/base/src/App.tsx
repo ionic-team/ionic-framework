@@ -30,6 +30,7 @@ import TabsSecondary from './pages/tabs/TabsSecondary';
 import TabHistoryIsolation from './pages/tab-history-isolation/TabHistoryIsolation';
 import Overlays from './pages/overlays/Overlays';
 import ModalIonPage from './pages/overlays/ModalIonPage';
+import ModalRouterOutlet from './pages/overlays/ModalRouterOutlet';
 import NestedTabsRelativeLinks from './pages/nested-tabs-relative-links/NestedTabsRelativeLinks';
 import RootSplatTabs from './pages/root-splat-tabs/RootSplatTabs';
 import ContentChangeNavigation from './pages/content-change-navigation/ContentChangeNavigation';
@@ -105,6 +106,7 @@ const App: React.FC = () => {
           <Route path="/refs/*" element={<Refs />} />
           <Route path="/overlays" element={<Overlays />} />
           <Route path="/overlays/modal-ionpage" element={<ModalIonPage />} />
+          <Route path="/overlays/modal-outlet/*" element={<ModalRouterOutlet />} />
           <Route path="/params/:id" element={<Params />} />
           <Route path="/nested-params/*" element={<NestedParams />} />
           {/* Test root-level relative path - no leading slash */}
