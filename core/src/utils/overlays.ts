@@ -45,6 +45,7 @@ export const activeAnimations = new WeakMap<OverlayInterface, Animation[]>();
 
 type OverlayWithFocusTrapProps = HTMLIonOverlayElement & {
   focusTrap?: boolean;
+  keyboardClose?: boolean;
   showBackdrop?: boolean;
   backdropBreakpoint?: number;
 };
@@ -527,10 +528,16 @@ export const cleanupRootFocusTrapAccessibility = () => {
  * below, which have to stay in lockstep.
  */
 const applyRootLock = (el: OverlayWithFocusTrapProps) => {
+  const viewContainer = getViewContainer();
   // Hiding the container the overlay now sits in would hide the overlay too.
-  if (!getViewContainer()?.contains(el)) {
+  const containsOverlay = !!viewContainer?.contains(el);
+  // With keyboardClose false, focus stays in the page, so the page stays visible.
+  const keepsPageFocus = el.keyboardClose === false && !!viewContainer?.contains(document.activeElement);
+
+  if (!containsOverlay && !keepsPageFocus) {
     setRootAriaHidden(true);
   }
+
   document.body.classList.add(BACKDROP_NO_SCROLL);
 };
 

@@ -652,7 +652,7 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await expect(page.locator('#last')).toBeFocused();
     });
 
-    test('popover with keyboardClose false should keep focus on the input while presented', async ({ page }) => {
+    test('should keep focus on the input while presenting a popover with keyboardClose false', async ({ page }) => {
       test.info().annotations.push({
         type: 'issue',
         description: 'https://github.com/ionic-team/ionic-framework/issues/31199',
@@ -684,13 +684,14 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
 
       // The input keeps focus while the popover is presented
       await expect(input).toBeFocused();
+      await expect(page.locator('#ion-view-container-root')).not.toHaveAttribute('aria-hidden', 'true');
 
       // Typing still goes into the input
       await page.keyboard.press('a');
       await expect(input).toHaveValue('a');
     });
 
-    test('popover with default keyboardClose should remove focus from the input', async ({ page }) => {
+    test('should blur the input when presenting a popover with the default keyboardClose', async ({ page }) => {
       test.info().annotations.push({
         type: 'issue',
         description: 'https://github.com/ionic-team/ionic-framework/issues/31199',
@@ -719,7 +720,7 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await expect(input).not.toBeFocused();
     });
 
-    test('popover with keyboardClose false should return focus to the input on dismiss', async ({ page }) => {
+    test('should return focus to the input when dismissing a popover with keyboardClose false', async ({ page }) => {
       test.info().annotations.push({
         type: 'issue',
         description: 'https://github.com/ionic-team/ionic-framework/issues/31199',
