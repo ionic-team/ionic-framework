@@ -16,6 +16,6 @@
 }
 
 // The last accordion's header has no lines (refer to core.scss), so it has no top line either
-:host(.accordion-next:not(.accordion-last)) .accordion-next-line {
+:host(.accordion-next.accordion-has-header-item:not(.accordion-last)) .accordion-next-line {
   display: block;
 }

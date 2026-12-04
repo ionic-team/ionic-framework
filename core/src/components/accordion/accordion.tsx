@@ -90,6 +90,11 @@ export class Accordion implements ComponentInterface {
   @State() isPrevious = false;
   @State() isLast = false;
   /**
+   * Whether an `ion-item` is slotted as the header. Only an item header has
+   * lines, so the top line is only drawn for one.
+   */
+  @State() hasHeaderItem = false;
+  /**
    * Tracks whether a user-initiated interaction has occurred.
    * Animations are disabled until the first interaction happens.
    * This prevents the accordion from animating when it's programmatically
@@ -168,6 +173,7 @@ export class Accordion implements ComponentInterface {
   componentDidLoad() {
     this.setItemDefaults();
     this.slotToggleIcon();
+    this.hasHeaderItem = this.getSlottedHeaderIonItem() !== undefined;
     this.updateNextLineColor();
     this.watchHeaderItemColor();
 
@@ -570,6 +576,7 @@ export class Accordion implements ComponentInterface {
           'accordion-next': this.isNext,
           'accordion-previous': this.isPrevious,
           'accordion-last': this.isLast,
+          'accordion-has-header-item': this.hasHeaderItem,
 
           'accordion-disabled': disabled,
           'accordion-readonly': readonly,
