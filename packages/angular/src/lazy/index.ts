@@ -60,6 +60,7 @@ export {
   isPlatform,
   getTimeGivenProgression,
   getIonPageElement,
+  componentOnReady,
   // TYPES
   Animation,
   AnimationBuilder,
@@ -105,6 +106,7 @@ export {
   MenuCustomEvent,
   ModalDragEventDetail,
   NavCustomEvent,
+  OverlayEventDetail,
   PlatformConfig,
   RadioGroupCustomEvent,
   RadioGroupChangeEventDetail,
@@ -116,6 +118,7 @@ export {
   RangeKnobMoveEndCustomEvent,
   RangeKnobName,
   RangeKnobPosition,
+  RangeValue,
   RefresherCustomEvent,
   RefresherEventDetail,
   RefresherPullEndCustomEvent,
@@ -138,6 +141,7 @@ export {
   SegmentValue,
   SelectChangeEventDetail,
   SelectCustomEvent,
+  SelectInterface,
   TabsCustomEvent,
   TextareaChangeEventDetail,
   TextareaCustomEvent,
@@ -149,3 +153,4 @@ export {
   TransitionOptions,
   openURL,
 } from '@ionic/core';
+export { setNonce } from '@ionic/core/loader';

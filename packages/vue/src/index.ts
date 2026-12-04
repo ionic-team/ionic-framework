@@ -47,6 +47,9 @@ export {
   menuController,
   getTimeGivenProgression,
   getIonPageElement,
+  getMode,
+  componentOnReady,
+  setNonce,
   openURL,
 
   // TYPES
@@ -95,6 +98,7 @@ export {
   ModalDragEventDetail,
   ModalOptions,
   NavCustomEvent,
+  OverlayEventDetail,
   Platforms,
   PlatformConfig,
   PopoverOptions,
@@ -108,6 +112,7 @@ export {
   RangeKnobMoveEndCustomEvent,
   RangeKnobName,
   RangeKnobPosition,
+  RangeValue,
   RefresherCustomEvent,
   RefresherEventDetail,
   ReorderMoveCustomEvent,
@@ -128,6 +133,7 @@ export {
   SegmentValue,
   SelectChangeEventDetail,
   SelectCustomEvent,
+  SelectInterface,
   TabsCustomEvent,
   TextareaChangeEventDetail,
   TextareaCustomEvent,
