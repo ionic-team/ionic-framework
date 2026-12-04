@@ -646,10 +646,17 @@ export class Popover implements ComponentInterface, PopoverInterface {
     this.headerResizeObserver.observe(header);
   }
 
-  // Inline popovers are moved to the app root on present, so watch the original parent instead.
+  /**
+   * Inline popovers are moved to the app root on present, so removing the
+   * element they were declared in does not disconnect them. The observer
+   * watches the body, since an observer on the parent never fires when the
+   * parent itself is removed.
+   */
   private initParentRemovalObserver() {
     const { cachedOriginalParent } = this;
 
+    // Controller popovers and app-root parents are never removed, and a
+    // subtree observer on the body slows Angular change detection.
     if (
       typeof MutationObserver === 'undefined' ||
       !cachedOriginalParent ||
@@ -666,7 +673,7 @@ export class Popover implements ComponentInterface, PopoverInterface {
     this.parentRemovalObserver = new MutationObserver(() => {
       if (!cachedOriginalParent.isConnected) {
         this.cleanupParentRemovalObserver();
-        this.dismiss(undefined, 'parent-removed');
+        this.dismiss(undefined, 'parent-removed', false);
       }
     });
 

@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import type { E2EPage } from '@utils/test/playwright';
-import { configs, test } from '@utils/test/playwright';
+import { configs, detachAndReattach, test } from '@utils/test/playwright';
 
 import { closePopover, openPopover } from '../test.utils';
 
@@ -56,6 +56,74 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       expect(dismissEvent.detail.role).toBe('parent-removed');
       await expect(popover).toBeHidden();
       await expect(page.locator('body')).not.toHaveClass(/backdrop-no-scroll/);
+    });
+
+    test('should still dismiss on parent removal after the popover was moved', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-app>
+          <div id="container">
+            <button id="trigger">Open</button>
+            <ion-popover trigger="trigger">
+              <ion-content>Popover content</ion-content>
+            </ion-popover>
+          </div>
+        </ion-app>
+      `,
+        config
+      );
+
+      const ionPopoverDidPresent = await page.spyOnEvent('ionPopoverDidPresent');
+      const ionPopoverDidDismiss = await page.spyOnEvent('ionPopoverDidDismiss');
+      const popover = page.locator('ion-popover');
+
+      await page.click('#trigger');
+      await ionPopoverDidPresent.next();
+
+      await detachAndReattach(popover);
+      await page.locator('#container').evaluate((el: HTMLElement) => el.remove());
+
+      const dismissEvent = await ionPopoverDidDismiss.next();
+      expect(dismissEvent.detail.role).toBe('parent-removed');
+      await expect(popover).toBeHidden();
+    });
+
+    test('should not dismiss the parent popover when a nested popover is removed', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-app>
+          <button id="parent-trigger">Open</button>
+          <ion-popover trigger="parent-trigger" class="parent-popover">
+            <ion-content>
+              <div id="submenu">
+                <ion-item button id="child-trigger">Open submenu</ion-item>
+                <ion-popover trigger="child-trigger" class="child-popover">
+                  <ion-content>Submenu content</ion-content>
+                </ion-popover>
+              </div>
+            </ion-content>
+          </ion-popover>
+        </ion-app>
+      `,
+        config
+      );
+
+      const ionPopoverDidPresent = await page.spyOnEvent('ionPopoverDidPresent');
+      const ionPopoverDidDismiss = await page.spyOnEvent('ionPopoverDidDismiss');
+      const parentPopover = page.locator('.parent-popover');
+      const childPopover = page.locator('.child-popover');
+
+      await page.click('#parent-trigger');
+      await ionPopoverDidPresent.next();
+      await page.click('#child-trigger');
+      await ionPopoverDidPresent.next();
+
+      await page.locator('#submenu').evaluate((el: HTMLElement) => el.remove());
+
+      const dismissEvent = await ionPopoverDidDismiss.next();
+      expect(dismissEvent.detail.role).toBe('parent-removed');
+      await expect(childPopover).toBeHidden();
+      await expect(parentPopover).toBeVisible();
     });
   });
 });
