@@ -32,20 +32,28 @@ const Home = {
 
 const Detail = {
   components: { IonPage },
-  template: '<ion-page class="detail">Detail</ion-page>',
+  props: ['id'],
+  template: '<ion-page class="detail">Detail {{ id }}</ion-page>',
 };
+
+const createGuardedDetail = (leftPages: string[]) => ({
+  ...Detail,
+  beforeRouteLeave(this: { id: string }) {
+    leftPages.push(this.id);
+  },
+});
 
 const Settings = {
   components: { IonPage },
   template: '<ion-page>Settings</ion-page>',
 };
 
-const createAppRouter = () =>
+const createAppRouter = (detail = Detail) =>
   createRouter({
     history: createWebHistory(process.env.BASE_URL),
     routes: [
       { path: '/', component: Home },
-      { path: '/message/:id', component: Detail },
+      { path: '/message/:id', component: detail, props: true },
       { path: '/settings', component: Settings },
     ],
   });
@@ -114,22 +122,7 @@ describe('Detached pages', () => {
 
   it('should run the leave guard of the page navigated back to', async () => {
     const leftPages: string[] = [];
-    const GuardedDetail = {
-      components: { IonPage },
-      props: ['id'],
-      template: '<ion-page>Detail {{ id }}</ion-page>',
-      beforeRouteLeave(this: { id: string }) {
-        leftPages.push(this.id);
-      },
-    };
-    const router = createRouter({
-      history: createWebHistory(process.env.BASE_URL),
-      routes: [
-        { path: '/', component: Home },
-        { path: '/message/:id', component: GuardedDetail, props: true },
-        { path: '/settings', component: Settings },
-      ],
-    });
+    const router = createAppRouter(createGuardedDetail(leftPages));
     await mountApp(router);
 
     router.push('/message/1');
@@ -149,22 +142,7 @@ describe('Detached pages', () => {
 
   it('should run the leave guard of the page navigated back to with router.go()', async () => {
     const leftPages: string[] = [];
-    const GuardedDetail = {
-      components: { IonPage },
-      props: ['id'],
-      template: '<ion-page>Detail {{ id }}</ion-page>',
-      beforeRouteLeave(this: { id: string }) {
-        leftPages.push(this.id);
-      },
-    };
-    const router = createRouter({
-      history: createWebHistory(process.env.BASE_URL),
-      routes: [
-        { path: '/', component: Home },
-        { path: '/message/:id', component: GuardedDetail, props: true },
-        { path: '/settings', component: Settings },
-      ],
-    });
+    const router = createAppRouter(createGuardedDetail(leftPages));
     await mountApp(router);
 
     router.push('/message/1');
@@ -182,5 +160,29 @@ describe('Detached pages', () => {
     await waitForRouter();
 
     expect(leftPages).toEqual(['1']);
+  });
+
+  it('should run the leave guard of the page navigated forward to with router.go()', async () => {
+    const leftPages: string[] = [];
+    const router = createAppRouter(createGuardedDetail(leftPages));
+    await mountApp(router);
+
+    router.push('/message/1');
+    await waitForRouter();
+    router.push('/message/2');
+    await waitForRouter();
+    router.push('/message/3');
+    await waitForRouter();
+
+    router.go(-2);
+    await waitForRouter();
+    router.go(2);
+    await waitForRouter();
+    expect(router.currentRoute.value.path).toBe('/message/3');
+
+    router.push('/settings');
+    await waitForRouter();
+
+    expect(leftPages).toEqual(['3']);
   });
 });

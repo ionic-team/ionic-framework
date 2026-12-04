@@ -32,12 +32,19 @@ export const createViewStacks = (router: Router) => {
      * This is needed otherwise Vue Router
      * will not consider this component mounted
      * and will not run route guards that
-     * are written in the component.
+     * are written in the component. Skip pages
+     * remounted behind the current one by `router.go(2)`,
+     * since they can share the current page's route record.
      */
     const instance = viewItem.vueComponentRef.value;
-    viewItem.matchedRoute.instances = {
-      default: instance,
-    };
+    const isCurrentView =
+      findViewItemByPath(router.currentRoute.value.path, viewItem.outletId) ===
+      viewItem;
+    if (isCurrentView) {
+      viewItem.matchedRoute.instances = {
+        default: instance,
+      };
+    }
 
     /**
      * Run any callbacks passed to `next()` inside a
