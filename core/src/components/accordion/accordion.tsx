@@ -1,7 +1,7 @@
 import type { ComponentInterface } from '@stencil/core';
 import { Build, Component, Element, Host, Prop, State, Watch, h } from '@stencil/core';
 import { addEventListener, getElementRoot, raf, removeEventListener, transitionEndAsync } from '@utils/helpers';
-import { hostContext } from '@utils/theme';
+import { hostContext, ionColor } from '@utils/theme';
 import { chevronDown } from 'ionicons/icons';
 
 import { config } from '../../global/config';
@@ -221,7 +221,7 @@ export class Accordion implements ComponentInterface {
   /**
    * Colors the top line with the shade of the header item's color, matching
    * the item's own lines. The accordion's styles can't read the item's color,
-   * so the shade is set here. The names follow `generateColorClasses`.
+   * so the shade is set here.
    */
   private updateNextLineColor = () => {
     const { nextLineEl } = this;
@@ -235,9 +235,7 @@ export class Accordion implements ComponentInterface {
       return;
     }
 
-    // TODO(FW-6865): read only `--ion-color-${color}-bold-shade` once the
-    // old color token is gone, along with the same fallback in `generateColorClasses`
-    nextLineEl.style.color = `var(--ion-color-${color}-shade, var(--ion-color-${color}-bold-shade))`;
+    nextLineEl.style.color = ionColor(color, 'shade');
   };
 
   /**
