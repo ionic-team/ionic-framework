@@ -290,7 +290,7 @@ a {
 // Item Lines
 // --------------------------------------------------
 
-// Drawn as filled boxes instead of borders (refer to the `hairline` mixin).
+// Drawn as filled boxes so they stay visible at sub-pixel positions in WebKit.
 // Each theme's stylesheet sets the thickness and shows its default line.
 .item-line,
 .item-inner-line {

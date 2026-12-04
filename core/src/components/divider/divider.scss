@@ -38,7 +38,7 @@ $spacings: xxsmall, xsmall, small, medium, large, xlarge, xxlarge;
   overflow: visible;
 }
 
-// Drawn as a filled box instead of a border (refer to the `hairline` mixin)
+// Drawn as a filled box so it stays visible at sub-pixel positions in WebKit
 :host hr::after {
   @include mixins.hairline(bottom, var(--ion-divider-color), var(--ion-divider-thickness));
 

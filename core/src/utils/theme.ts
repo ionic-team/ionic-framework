@@ -792,7 +792,7 @@ const generateBlock = (selectors: string[], tokens: Record<string, unknown>, tag
  * The recipe key that holds the values a component uses inside media queries.
  * Its path builds the query: `min.resolution['2dppx']` becomes
  * `(min-resolution: 2dppx)`. The values set the same variables as the
- * component's own, so unlike a state, the key is left out of the variable names:
+ * component's own, so the key is left out of the variable names:
  *
  * ```ts
  * IonDivider: {
