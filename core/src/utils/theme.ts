@@ -1,4 +1,4 @@
-import { SCREEN_BREAKPOINT_NAMES, getScreenBreakpoints } from '@utils/breakpoints';
+import { SCREEN_BREAKPOINT_NAMES, getScreenBreakpoints, isPlainObject } from '@utils/breakpoints';
 import { printIonWarning } from '@utils/logging';
 
 import type { Color, CssClassMap } from '../interface';
@@ -829,10 +829,10 @@ type MediaQueryBlock = { path: string; query: string; tokens: Record<string, unk
  * (refer to `mergeTheme`).
  */
 const getMediaQueries = (mediaQuery: unknown): MediaQueryBlock[] =>
-  Object.entries(isObject(mediaQuery) ? mediaQuery : {}).flatMap(([range, features]) =>
-    Object.entries(isObject(features) ? features : {}).flatMap(([feature, values]) =>
-      Object.entries(isObject(values) ? values : {})
-        .filter(([, tokens]) => isObject(tokens) && Object.keys(tokens).length > 0)
+  Object.entries(isPlainObject(mediaQuery) ? mediaQuery : {}).flatMap(([range, features]) =>
+    Object.entries(isPlainObject(features) ? features : {}).flatMap(([feature, values]) =>
+      Object.entries(isPlainObject(values) ? values : {})
+        .filter(([, tokens]) => isPlainObject(tokens) && Object.keys(tokens).length > 0)
         .map(([value, tokens]) => ({
           path: `${MEDIA_QUERY_KEY}.${range}.${feature}['${value}']`,
           query: getMediaQuery(range, convertToKebabCase(feature), value),
@@ -854,9 +854,6 @@ const getMediaQuery = (range: string, feature: string, value: string): string =>
    */
   return dppx ? `${query}, (-webkit-${range}-device-pixel-ratio: ${dppx[1]})` : query;
 };
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /**
  * Merges a custom theme into the theme it overrides.
@@ -880,21 +877,21 @@ export const mergeTheme = (base: any, custom: any): any =>
  * sets (refer to `mergeTheme`).
  */
 const removeOverriddenMediaQueries = (base: any, custom: any): any => {
-  if (!isObject(base) || !isObject(custom)) {
+  if (!isPlainObject(base) || !isPlainObject(custom)) {
     return base;
   }
 
   const result: Record<string, unknown> = { ...base };
 
   for (const [key, value] of Object.entries(custom)) {
-    if (key !== MEDIA_QUERY_KEY && isObject(base[key])) {
+    if (key !== MEDIA_QUERY_KEY && isPlainObject(base[key])) {
       result[key] = removeOverriddenMediaQueries(base[key], value);
     }
   }
 
   const mediaQuery = base[MEDIA_QUERY_KEY];
 
-  if (isObject(mediaQuery)) {
+  if (isPlainObject(mediaQuery)) {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { [MEDIA_QUERY_KEY]: customMediaQuery, ...overrides } = custom;
 
@@ -907,13 +904,13 @@ const removeOverriddenMediaQueries = (base: any, custom: any): any => {
 };
 
 const mapValues = (obj: unknown, fn: (value: unknown) => unknown): unknown =>
-  isObject(obj) ? Object.fromEntries(Object.entries(obj).map(([key, value]) => [key, fn(value)])) : obj;
+  isPlainObject(obj) ? Object.fromEntries(Object.entries(obj).map(([key, value]) => [key, fn(value)])) : obj;
 
 /**
  * Returns `tokens` without the values that `overrides` sets.
  */
 const omitTokens = (tokens: unknown, overrides: Record<string, unknown>): unknown => {
-  if (!isObject(tokens)) {
+  if (!isPlainObject(tokens)) {
     return tokens;
   }
 
@@ -924,7 +921,7 @@ const omitTokens = (tokens: unknown, overrides: Record<string, unknown>): unknow
 
     if (override === undefined) {
       result[key] = value;
-    } else if (isObject(value) && isObject(override)) {
+    } else if (isPlainObject(value) && isPlainObject(override)) {
       result[key] = omitTokens(value, override);
     }
   }
