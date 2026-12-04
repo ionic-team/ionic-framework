@@ -4,6 +4,19 @@
 // Ionic List
 // --------------------------------------------------
 
+// Ionic List Lines
+// --------------------------------------------------
+
+.list-lines-full .item-lines-default {
+  @include globals.item-line(line, true, globals.$ion-border-size-025);
+  @include globals.item-line(inner-line, false);
+}
+
+.list-lines-inset .item-lines-default {
+  @include globals.item-line(line, false);
+  @include globals.item-line(inner-line, true, globals.$ion-border-size-025);
+}
+
 // Ionic Inset List
 // --------------------------------------------------
 

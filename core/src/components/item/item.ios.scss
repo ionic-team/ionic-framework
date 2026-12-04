@@ -67,6 +67,15 @@
   display: block;
 }
 
+:host(.item-lines-full) .item-native {
+  @include item-line-space(line);
+}
+
+:host(.item-lines-inset) .item-inner,
+:host(.item-lines-default) .item-inner {
+  @include item-line-space(inner-line);
+}
+
 // iOS Item Slots
 // --------------------------------------------------
 

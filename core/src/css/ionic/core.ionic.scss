@@ -306,9 +306,9 @@ ion-accordion.accordion-animated > [slot="header"] .ion-accordion-toggle-icon {
 
 // The accordion draws the line between accordions with its ::after element,
 // so the header item's own lines are hidden
-ion-accordion > ion-item[slot="header"]::part(line),
-ion-accordion > ion-item[slot="header"]::part(inner-line) {
-  display: none;
+ion-accordion > ion-item[slot="header"] {
+  @include globals.item-line(line, false);
+  @include globals.item-line(inner-line, false);
 }
 
 // A disabled accordion keeps its background and switches its text and

@@ -18,11 +18,9 @@ ion-list.list-inset {
  * the lines on an item that is the only or last element of its
  * item-sliding container.
  */
-ion-list.list-inset ion-item:only-child::part(line),
-ion-list.list-inset ion-item:only-child::part(inner-line),
-ion-list.list-inset ion-item:not(:only-of-type):last-of-type::part(line),
-ion-list.list-inset ion-item:not(:only-of-type):last-of-type::part(inner-line),
-ion-list.list-inset ion-item-sliding:last-of-type ion-item::part(line),
-ion-list.list-inset ion-item-sliding:last-of-type ion-item::part(inner-line) {
-  display: none;
+ion-list.list-inset ion-item:only-child,
+ion-list.list-inset ion-item:not(:only-of-type):last-of-type,
+ion-list.list-inset ion-item-sliding:last-of-type ion-item {
+  @include item-line(line, false);
+  @include item-line(inner-line, false);
 }

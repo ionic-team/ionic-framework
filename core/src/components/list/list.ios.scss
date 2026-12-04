@@ -27,6 +27,19 @@
   @include margin(0, null, null, null);
 }
 
+// iOS List Lines
+// --------------------------------------------------
+
+.list-lines-full .item-lines-default {
+  @include item-line(line, true);
+  @include item-line(inner-line, false);
+}
+
+.list-lines-inset .item-lines-default {
+  @include item-line(line, false);
+  @include item-line(inner-line, true);
+}
+
 // iOS List Inside A Card
 // --------------------------------------------------
 

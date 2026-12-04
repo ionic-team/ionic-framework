@@ -291,7 +291,8 @@ a {
 // --------------------------------------------------
 
 // Drawn as filled boxes so they stay visible at sub-pixel positions in WebKit.
-// Each theme's stylesheet sets the thickness and shows its default line.
+// Each theme's stylesheet sets the thickness, shows its default line and keeps
+// the space below each line (refer to `item-line-space`).
 .item-line,
 .item-inner-line {
   display: none;
