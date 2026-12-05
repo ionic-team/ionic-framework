@@ -846,12 +846,27 @@ export class Alert implements ComponentInterface, OverlayInterface {
   }
 
   private renderAlertButtons() {
-    const buttons = this.processedButtons;
+    const { processedButtons, isButtonGroupWrapped } = this;
     const mode = getIonMode(this);
+    const isStacked = processedButtons.length > 2 || isButtonGroupWrapped;
     const alertButtonGroupClass = {
       'alert-button-group': true,
-      'alert-button-group-vertical': buttons.length > 2 || this.isButtonGroupWrapped,
+      'alert-button-group-vertical': isStacked,
     };
+
+    /**
+     * Stacked buttons render the cancel button last, below the other
+     * actions, which keep the order they were passed in. Reorder the
+     * DOM rather than use CSS `order` so the tab order matches what
+     * is on screen.
+     */
+    const buttons = isStacked
+      ? [
+          ...processedButtons.filter((button) => button.role !== 'cancel'),
+          ...processedButtons.filter((button) => button.role === 'cancel'),
+        ]
+      : processedButtons;
+
     return (
       <div class={alertButtonGroupClass} ref={(el) => (this.buttonGroupEl = el)}>
         {buttons.map((button) => (
