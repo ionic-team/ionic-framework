@@ -671,7 +671,7 @@ ion-item::part(line) {
 }
 ```
 
-To hide a line, set `lines="none"` on the item or the list. Hiding the part with `display: none` keeps the space below the line.
+To hide a line, set `lines="none"` on the item or the list. Hiding the part with `display: none` keeps the space below the line. To show a line, set `lines="full"` or `lines="inset"`, since showing the part with `display: block` leaves out that space.
 
 <h4 id="version-10x-item-divider">Item Divider</h4>
 
