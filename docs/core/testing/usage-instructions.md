@@ -335,6 +335,27 @@ If you want to update ground truths for a specific test, you can pass the test f
 
 The input field also accepts component names, such as `alert`. You can enter multiple components by separating them with spaces, for example, `alert button`. For a full list of options, refer to Playwright's [Command Line page](https://playwright.dev/docs/test-cli).
 
+### Screen Density in ios Theme Screenshots
+
+Mobile Safari and Mobile Chrome draw pages at their device's screen density, 3x on the iPhone 12 and 2.75x on the Pixel 5. Screenshots save one pixel per CSS pixel, so Playwright shrinks a page drawn at a higher density, and an ios hairline, which is one screen pixel thick, can be lost in the shrink.
+
+To keep those lines, every ios theme test draws at 1x in Safari and Chrome. The `deviceScaleFactor` fixture in `core/src/utils/test/playwright/playwright-page.ts` sets it from the test title, so specs don't opt in. Mobile Firefox already runs at 1x, and the md and ionic themes keep the device's density.
+
+An ios theme screenshot therefore doesn't match a real device pixel for pixel. Lines are a full pixel thick, and borders thinner than one CSS pixel, such as 0.55px, round up to 1px.
+
+To test at the device's own density, reset the value in the `test.describe`, and pass `scale: 'device'` so the screenshot keeps every pixel:
+
+```ts
+test.describe(title('item: lines at device resolution'), () => {
+  test.use({ deviceScaleFactor: undefined });
+
+  test('should not have visual regressions', async ({ page }) => {
+    // ...
+    await expect(container).toHaveScreenshot(screenshot(`item-lines-device`), { scale: 'device' });
+  });
+});
+```
+
 ### Verifying Screenshot Differences
 
 When any of the screenshot tests fail, it means a potential regression was caught. Developers must manually verify the difference in the Playwright test report.
