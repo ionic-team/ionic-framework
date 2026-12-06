@@ -165,6 +165,16 @@ export const routes: Routes = [
           { path: 'details', loadComponent: () => import('../swipe-back-change-detection/swipe-back-change-detection-details.component').then(c => c.SwipeBackChangeDetectionDetailsComponent) }
         ]
       },
+      { path: 'rapid-navigation', redirectTo: '/standalone/rapid-navigation/a', pathMatch: 'full' },
+      {
+        path: 'rapid-navigation',
+        loadComponent: () => import('../rapid-navigation/rapid-navigation.component').then(c => c.RapidNavigationComponent),
+        children: [
+          { path: 'a', loadComponent: () => import('../rapid-navigation/rapid-navigation-page.component').then(c => c.RapidNavigationPageComponent) },
+          { path: 'b', loadComponent: () => import('../rapid-navigation/rapid-navigation-page.component').then(c => c.RapidNavigationPageComponent) },
+          { path: 'c', loadComponent: () => import('../rapid-navigation/rapid-navigation-page.component').then(c => c.RapidNavigationPageComponent) }
+        ]
+      },
       {
         path: 'validation',
         children: [
