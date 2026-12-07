@@ -22,16 +22,15 @@ const moveVoiceOverIntoPage = async (voiceOver: VoiceOverPlaywright) => {
  * Not exported from the index so that the main e2e suite
  * does not load Guidepup.
  *
- * `page.goto` and `page.setContent` move VoiceOver into the
- * new page once it has loaded, so tests can act right away.
- * The wrapping happens in the `voiceOver` fixture because
- * Guidepup's `voiceOver` depends on `page`, so `page` cannot
- * depend on `voiceOver`.
+ * `page.goto` moves VoiceOver into the new page once it has
+ * loaded, so tests can act right away. `page.setContent` ends
+ * with `page.goto`, so it is covered too. The wrapping happens
+ * in the `voiceOver` fixture because Guidepup's `voiceOver`
+ * depends on `page`, so `page` cannot depend on `voiceOver`.
  */
 export const test = mergeTests(ionicTest, voiceOverTest).extend({
-  voiceOver: async ({ page, voiceOver }, use) => {
+  voiceOver: async ({ page, voiceOver }, use, testInfo) => {
     const goto = page.goto.bind(page);
-    const setContent = page.setContent.bind(page);
 
     page.goto = async (...args: Parameters<typeof page.goto>) => {
       const response = await goto(...args);
@@ -39,11 +38,15 @@ export const test = mergeTests(ionicTest, voiceOverTest).extend({
       return response;
     };
 
-    page.setContent = async (...args: Parameters<typeof page.setContent>) => {
-      await setContent(...args);
-      await moveVoiceOverIntoPage(voiceOver);
-    };
-
     await use(voiceOver);
+
+    /**
+     * Attach everything VoiceOver said during Guidepup's commands,
+     * so a failure in CI shows where VoiceOver was.
+     */
+    await testInfo.attach('voiceover-spoken-phrases', {
+      body: (await voiceOver.spokenPhraseLog()).join('\n'),
+      contentType: 'text/plain',
+    });
   },
 });
