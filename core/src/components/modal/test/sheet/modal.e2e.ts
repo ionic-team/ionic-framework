@@ -44,6 +44,53 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await ionModalDidDismiss.next();
     });
 
+    test('should not keep the paused gesture animation on the backdrop while dismissing', async ({ page }) => {
+      test.info().annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/29651',
+      });
+
+      await page.setContent(
+        `
+        <style>
+          ion-modal {
+            --height: auto;
+          }
+        </style>
+        <ion-modal initial-breakpoint="1">
+          <div style="height: 250px">Sheet content</div>
+        </ion-modal>
+        <script>
+          const modal = document.querySelector('ion-modal');
+          modal.breakpoints = [0, 1];
+
+          modal.addEventListener('ionModalWillDismiss', () => {
+            const backdrop = modal.shadowRoot.querySelector('ion-backdrop');
+
+            // Wait a frame so the leave animation has started.
+            requestAnimationFrame(() => {
+              window.backdropPlayStates = backdrop.getAnimations().map((animation) => animation.playState);
+            });
+          });
+        </script>
+      `,
+        config
+      );
+
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      const ionModalDidDismiss = await page.spyOnEvent('ionModalDidDismiss');
+
+      await page.locator('ion-modal').evaluate((el: HTMLIonModalElement) => el.present());
+      await ionModalDidPresent.next();
+
+      await page.mouse.click(50, 50);
+      await ionModalDidDismiss.next();
+
+      const playStates = await page.evaluate(() => (window as any).backdropPlayStates);
+      expect(playStates).toContain('running');
+      expect(playStates).not.toContain('paused');
+    });
+
     test('should present another sheet modal when clicking an inactive backdrop', async ({ page }) => {
       const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
       const modal = page.locator('.custom-height');
