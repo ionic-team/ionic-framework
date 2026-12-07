@@ -15,6 +15,15 @@ import { test as ionicTest } from './playwright-page';
 const moveVoiceOverIntoPage = async (voiceOver: VoiceOverPlaywright) => {
   await voiceOver.navigateToWebContent();
   await voiceOver.next();
+
+  /**
+   * On the macOS 26 CI runner, removing the marker drops VoiceOver
+   * out of the page, so `next()` lands on the web content area
+   * itself. Interacting with it moves VoiceOver back inside.
+   */
+  if ((await voiceOver.lastSpokenPhrase()).toLowerCase().endsWith('web content')) {
+    await voiceOver.interact();
+  }
 };
 
 /**
