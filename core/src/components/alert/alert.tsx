@@ -445,11 +445,15 @@ export class Alert implements ComponentInterface, OverlayInterface {
 
     await present(this, 'alertEnter', iosEnterAnimation, mdEnterAnimation).then(() => {
       /**
-       * Check if alert has only one button and no inputs.
-       * If so, then focus on the button. Otherwise, focus the alert wrapper.
-       * This will map to the default native alert behavior.
+       * Focus the first enabled text input, if there is one. Otherwise,
+       * if the alert has only one button and no inputs, focus the button.
+       * Otherwise, focus the alert wrapper. This maps to the default
+       * native alert behavior.
        */
-      if (this.buttons.length === 1 && this.inputs.length === 0) {
+      const firstTextInput = this.wrapperEl?.querySelector<HTMLElement>('.alert-input:not(:disabled)');
+      if (firstTextInput) {
+        firstTextInput.focus();
+      } else if (this.buttons.length === 1 && this.inputs.length === 0) {
         const queryBtn = this.wrapperEl?.querySelector('.alert-button') as HTMLButtonElement;
         queryBtn.focus();
       } else {

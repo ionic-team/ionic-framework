@@ -27,6 +27,52 @@ configs({ directions: ['ltr'] }).forEach(({ config, screenshot, title }) => {
       await expect(alertBtns.nth(0)).toBeFocused();
     });
 
+    test('should focus the first enabled text input when presented', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/16941',
+      });
+
+      await page.setContent(
+        `
+        <ion-alert is-open="true" header="Sign In"></ion-alert>
+        <script>
+          document.querySelector('ion-alert').inputs = [
+            { placeholder: 'Disabled', disabled: true },
+            { placeholder: 'Name' },
+            { placeholder: 'Password', type: 'password' },
+          ];
+          document.querySelector('ion-alert').buttons = ['Cancel', 'OK'];
+        </script>
+      `,
+        config
+      );
+
+      const alert = page.locator('ion-alert');
+      await expect(alert).toBeVisible();
+      await expect(alert.locator('.alert-input').nth(1)).toBeFocused();
+    });
+
+    test('should focus the wrapper when presented with radio inputs', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-alert is-open="true" header="Color"></ion-alert>
+        <script>
+          document.querySelector('ion-alert').inputs = [
+            { type: 'radio', label: 'Red', value: 'red' },
+            { type: 'radio', label: 'Blue', value: 'blue' },
+          ];
+          document.querySelector('ion-alert').buttons = ['Cancel', 'OK'];
+        </script>
+      `,
+        config
+      );
+
+      const alert = page.locator('ion-alert');
+      await expect(alert).toBeVisible();
+      await expect(alert.locator('.alert-wrapper')).toBeFocused();
+    });
+
     test('should set custom attributes', async ({ page }) => {
       const alertFixture = new AlertFixture(page, screenshot);
 
