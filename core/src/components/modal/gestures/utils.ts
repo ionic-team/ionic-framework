@@ -7,6 +7,8 @@ import type { Animation } from '../../../interface';
 /**
  * Swiping is only possible when the content is scrolled to the top, so that we
  * do not interfere with scrolling, and never on content with a refresher.
+ * iOS reports a negative scrollTop while the content bounces past the top,
+ * which still counts as the top.
  *
  * Note: We cannot solve the refresher case with gesture priority as the iOS
  * native refresh gesture uses a scroll listener in addition to a gesture.
@@ -18,7 +20,7 @@ export const canSwipeOnContent = (contentEl: HTMLElement) => {
   const scrollEl = isIonContent(contentEl) ? getElementRoot(contentEl).querySelector('.inner-scroll') : contentEl;
   const hasRefresherInContent = !!findRefresherInContent(contentEl);
 
-  return !hasRefresherInContent && scrollEl!.scrollTop === 0;
+  return !hasRefresherInContent && scrollEl!.scrollTop <= 0;
 };
 
 export const handleCanDismiss = async (el: HTMLIonModalElement, animation: Animation) => {
