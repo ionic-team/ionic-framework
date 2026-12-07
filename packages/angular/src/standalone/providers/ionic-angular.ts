@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { APP_INITIALIZER, makeEnvironmentProviders } from '@angular/core';
+import { APP_INITIALIZER, NgZone, makeEnvironmentProviders } from '@angular/core';
 import type { EnvironmentProviders } from '@angular/core';
 import { AngularDelegate, ConfigToken, provideComponentInputBinding } from '@ionic/angular/common';
 import { initialize } from '@ionic/core/components';
@@ -22,7 +22,7 @@ export const provideIonicAngular = (config: IonicConfig & OptInAngularFeatures =
       provide: APP_INITIALIZER,
       useFactory: initializeIonicAngular,
       multi: true,
-      deps: [ConfigToken, DOCUMENT],
+      deps: [ConfigToken, DOCUMENT, NgZone],
     },
     provideComponentInputBinding(),
     AngularDelegate,
@@ -31,7 +31,7 @@ export const provideIonicAngular = (config: IonicConfig & OptInAngularFeatures =
   ]);
 };
 
-const initializeIonicAngular = (config: IonicConfig, doc: Document) => {
+const initializeIonicAngular = (config: IonicConfig, doc: Document, zone: NgZone) => {
   return () => {
     /**
      * By default Ionic Framework hides elements that
@@ -42,6 +42,15 @@ const initializeIonicAngular = (config: IonicConfig, doc: Document) => {
      */
     doc.documentElement.classList.add('ion-ce');
 
-    initialize(config);
+    initialize({
+      ...config,
+      /**
+       * Run overlay handlers, such as alert button handlers, in the
+       * Angular zone. Otherwise they run in whatever zone the overlay
+       * added its listeners in, which is outside Angular when Zone.js
+       * patches custom element callbacks.
+       */
+      _zoneGate: (h: () => any) => zone.run(h),
+    });
   };
 };

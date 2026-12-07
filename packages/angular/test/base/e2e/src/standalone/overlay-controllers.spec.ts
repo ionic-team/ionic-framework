@@ -11,6 +11,17 @@ test.describe('Overlay Controllers', () => {
     await expect(page.locator('ion-alert')).toBeVisible();
   });
 
+  test('should run alert button handlers in the Angular zone when the app uses Zone.js', async ({ page }) => {
+    await page.locator('button#open-alert-handler').click();
+    await expect(page.locator('ion-alert')).toBeVisible();
+
+    await page.locator('ion-alert .alert-button').click();
+    await expect(page.locator('ion-alert')).toBeHidden();
+
+    const { zoneChangeDetection, inAngularZone } = await page.evaluate(() => (window as any).alertHandlerZone);
+    expect(inAngularZone).toBe(zoneChangeDetection);
+  });
+
   test('should present a loading indicator', async ({ page }) => {
     await page.locator('button#open-loading').click();
 
