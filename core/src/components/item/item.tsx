@@ -509,6 +509,12 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
     });
     const ariaDisabled = disabled || childStyles['item-interactive-disabled'] ? 'true' : null;
     const inList = hostContext('ion-list', this.el) && !hostContext('ion-radio-group', this.el);
+    /**
+     * In a sliding item the `ion-item-sliding` is the list item, so that the item and its
+     * options are one list item for assistive technology. Only a direct child is checked,
+     * so the items of a list nested inside a sliding item keep their role.
+     */
+    const inItemSliding = this.el.parentElement?.tagName === 'ION-ITEM-SLIDING';
 
     /**
      * Inputs and textareas do not need to show a cursor pointer.
@@ -545,7 +551,7 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
             'item-rtl': isRTL(el),
           }),
         }}
-        role={inList ? 'listitem' : null}
+        role={inList && !inItemSliding ? 'listitem' : null}
       >
         <TagType
           {...attrs}

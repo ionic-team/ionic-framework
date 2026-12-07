@@ -34,6 +34,52 @@ configs({ directions: ['ltr'], palettes: ['light', 'dark'] }).forEach(({ title, 
       const results = await new AxeBuilder({ page }).analyze();
       expect(results.violations).toEqual([]);
     });
+
+    test('should not have accessibility violations inside a list with the options open', async ({ page }) => {
+      await page.setContent(
+        `
+        <main>
+          <ion-list>
+            <ion-item-sliding id="axe">
+              <ion-item-options side="start">
+                <ion-item-option>Archive</ion-item-option>
+              </ion-item-options>
+
+              <ion-item>
+                <ion-label>Sliding Item with Start and End Options</ion-label>
+              </ion-item>
+
+              <ion-item-options side="end">
+                <ion-item-option>Favorite</ion-item-option>
+              </ion-item-options>
+            </ion-item-sliding>
+
+            <ion-item>
+              <ion-label>Item</ion-label>
+            </ion-item>
+          </ion-list>
+        </main>
+      `,
+        config
+      );
+
+      const itemSliding = page.locator('#axe');
+
+      for (const side of ['start', 'end'] as const) {
+        await itemSliding.evaluate(async (el: HTMLIonItemSlidingElement, sideToOpen) => {
+          await el.open(sideToOpen);
+        }, side);
+
+        await page.waitForChanges();
+
+        /**
+         * The options are siblings of the item, so the sliding item has to be the
+         * list item for them not to be children of the list that are not list items.
+         */
+        const results = await new AxeBuilder({ page }).analyze();
+        expect(results.violations).toEqual([]);
+      }
+    });
   });
 });
 
