@@ -1,0 +1,42 @@
+name: 'Test Core VoiceOver'
+description: 'Test Core VoiceOver'
+
+runs:
+  using: 'composite'
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24.x
+    - uses: ./.github/workflows/actions/download-archive
+      with:
+        name: ionic-core
+        path: ./core
+        filename: CoreBuild.zip
+    - name: 🕸️ Install Dependencies
+      run: npm install
+      shell: bash
+      working-directory: ./core
+    - name: 🌐 Install Chromium
+      run: npx playwright install chromium
+      shell: bash
+      working-directory: ./core
+    # Keep the version in sync with the test.e2e.voiceover.setup script.
+    # --ci grants the runner the macOS permissions VoiceOver automation needs.
+    - name: 🔈 Set Up VoiceOver
+      run: |
+        npx --yes @guidepup/setup@0.30.0 setup --ci
+        npx --yes @guidepup/setup@0.30.0 install
+      shell: bash
+      working-directory: ./core
+    - name: 🧪 Test
+      run: npm run test.e2e.voiceover
+      shell: bash
+      working-directory: ./core
+    - name: 📦 Archive Test Results
+      # Archive even when the tests fail so they can be debugged.
+      if: always()
+      uses: ./.github/workflows/actions/upload-archive
+      with:
+        name: test-results-voiceover
+        output: core/TestResults-VoiceOver.zip
+        paths: core/playwright-report
