@@ -110,6 +110,8 @@ export class Modal implements ComponentInterface, OverlayInterface {
   // Whether or not modal is being dismissed via gesture
   private gestureAnimationDismissing = false;
 
+  gestureLeaveAnimation?: Promise<void>;
+
   // View transition properties for handling portrait/landscape switches
   private currentViewIsPortrait?: boolean;
   private viewTransitionAnimation?: Animation;
@@ -947,12 +949,14 @@ export class Modal implements ComponentInterface, OverlayInterface {
      * removed from the DOM.
      */
     this.gestureAnimationDismissing = true;
-    this.animation!.onFinish(async () => {
-      this.currentBreakpoint = 0;
-      this.ionBreakpointDidChange.emit({ breakpoint: this.currentBreakpoint });
-      await this.dismiss(undefined, GESTURE);
-      this.gestureAnimationDismissing = false;
-    });
+    this.animation!.onFinish(
+      () => {
+        this.currentBreakpoint = 0;
+        this.ionBreakpointDidChange.emit({ breakpoint: this.currentBreakpoint });
+      },
+      { oneTimeCallback: true }
+    );
+    this.dismissFromGesture();
   }
 
   private cardOnDismiss() {
@@ -972,15 +976,29 @@ export class Modal implements ComponentInterface, OverlayInterface {
      * Reset the status bar style as the dismiss animation
      * starts otherwise the status bar will be the wrong
      * color for the duration of the dismiss animation.
-     * The dismiss method does this as well, but
-     * in this case it's only called once the animation
-     * has finished.
+     * The dismiss method does this as well, but only
+     * after any nested modals have been dismissed.
      */
     setCardStatusBarDefault(this.statusBarStyle);
-    this.animation!.onFinish(async () => {
-      await this.dismiss(undefined, GESTURE);
-      this.gestureAnimationDismissing = false;
+    this.dismissFromGesture();
+  }
+
+  /**
+   * Dismisses the modal as soon as the swipe is released, so
+   * `ionModalWillDismiss` fires before the swipe animation ends,
+   * as it does for `dismiss()`. The dismiss waits for that
+   * animation in place of the leave animation.
+   */
+  private async dismissFromGesture() {
+    const animation = this.animation!;
+    this.gestureLeaveAnimation = new Promise((resolve) => {
+      animation.onFinish(() => resolve(), { oneTimeCallback: true });
     });
+
+    await this.dismiss(undefined, GESTURE);
+
+    this.gestureLeaveAnimation = undefined;
+    this.gestureAnimationDismissing = false;
   }
 
   /**

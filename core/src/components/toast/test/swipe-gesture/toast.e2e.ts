@@ -1,3 +1,4 @@
+import { expect } from '@playwright/test';
 import { configs, test, dragElementBy } from '@utils/test/playwright';
 
 /**
@@ -68,6 +69,32 @@ configs({ directions: ['ltr'], modes: ['ios'] }).forEach(({ title, config }) => 
       await dragElementBy(toastWrapper, page, 0, 30);
 
       await ionToastDidDismiss.next();
+    });
+    test('should emit ionToastWillDismiss before the swipe animation finishes', async ({ page }) => {
+      test.info().annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/28540',
+      });
+
+      const ionToastDidPresent = await page.spyOnEvent('ionToastDidPresent');
+      const ionToastDidDismiss = await page.spyOnEvent('ionToastDidDismiss');
+
+      const toast = page.locator('ion-toast#bottom-toast');
+      await toast.evaluate((el: HTMLIonToastElement) => {
+        el.addEventListener('ionToastWillDismiss', () => {
+          const wrapper = el.shadowRoot!.querySelector('.toast-wrapper')!;
+          (window as any).wrapperPlayStates = wrapper.getAnimations().map((animation) => animation.playState);
+        });
+      });
+
+      await page.locator('#bottom').click();
+      await ionToastDidPresent.next();
+
+      await dragElementBy(toast.locator('.toast-wrapper'), page, 0, 30);
+      await ionToastDidDismiss.next();
+
+      const playStates = await page.evaluate(() => (window as any).wrapperPlayStates);
+      expect(playStates).toContain('running');
     });
   });
   test.describe(title('toast: swipe gesture with middle position'), () => {
