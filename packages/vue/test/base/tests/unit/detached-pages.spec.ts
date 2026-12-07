@@ -8,7 +8,9 @@ import { waitForRouter } from './utils';
 
 /**
  * Exposes `gc()` so the tests can check that a page is
- * released once it leaves the DOM.
+ * released once it leaves the DOM. Setting the flag at
+ * runtime only adds `gc` to contexts created afterward,
+ * so read it from a new one.
  */
 setFlagsFromString('--expose-gc');
 const gc: () => void = runInNewContext('gc');
