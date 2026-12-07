@@ -11,16 +11,15 @@ The testing directory within Ionic's codebase contains utilities that can be use
 
 ## `test` Function
 
-The default [`test` function](https://playwright.dev/docs/api/class-test) is merged with [`@guidepup/playwright`](https://www.guidepup.dev/docs/integrations/playwright) and extended with Ionic fixtures below.
+The default [`test` function](https://playwright.dev/docs/api/class-test) has been extended with the Ionic fixtures below.
 
-| Fixture   | Type | Description |
-| --------- | ---- | ----------- |
-| page      | [E2EPage](https://github.com/ionic-team/ionic-framework/blob/main/core/src/utils/test/playwright/playwright-declarations.ts) | An extension of the base `page` test fixture within Playwright |
-| skip      | [E2ESkip](https://github.com/ionic-team/ionic-framework/blob/main/core/src/utils/test/playwright/playwright-declarations.ts) | Used to skip tests based on text direction, mode, or browser |
-| voiceOver | `VoiceOverPlaywright` | Guidepup's Playwright adapter for VoiceOver. |
+| Fixture | Type | Description |
+| ------- | ---- | ----------- |
+| page    | [E2EPage](https://github.com/ionic-team/ionic-framework/blob/main/core/src/utils/test/playwright/playwright-declarations.ts) | An extension of the base `page` test fixture within Playwright |
+| skip    | [E2ESkip](https://github.com/ionic-team/ionic-framework/blob/main/core/src/utils/test/playwright/playwright-declarations.ts) | Used to skip tests based on text direction, mode, or browser |
 
 > [!NOTE]
-> For Axe checks and screen reader automation refer to [Accessibility Testing](./accessibility-testing.md).
+> Screen reader tests import `test` from `@utils/test/playwright/voiceover` instead, which adds Guidepup's `voiceOver` fixture. For Axe checks, aria snapshots and screen reader automation refer to [Accessibility Testing](./accessibility-testing.md).
 
 <details>
 

@@ -358,5 +358,5 @@ In the newly created directory, open the `playwright-report/index.html` in your 
 
 ## Further Reading
 
-- [Playwright documentation](https://playwright.dev/docs/intro) — general Playwright usage
-- [Accessibility Testing](./accessibility-testing.md) — Axe, Guidepup, VoiceOver specs, and macOS setup
+- [Playwright documentation](https://playwright.dev/docs/intro): general Playwright usage
+- [Accessibility Testing](./accessibility-testing.md): Axe, aria snapshots, VoiceOver tests, and macOS setup

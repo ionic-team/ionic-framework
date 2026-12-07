@@ -1,6 +1,6 @@
 # Accessibility Testing
 
-This page describes how Ionic Core tests accessibility in Playwright: rule violations with Axe, and screen reader behavior via Guidepup.
+This page describes how Ionic Core tests accessibility in Playwright: rule violations with Axe, the accessibility tree with aria snapshots, and screen reader behavior with Guidepup.
 
 ## Table of Contents
 
@@ -8,17 +8,19 @@ This page describes how Ionic Core tests accessibility in Playwright: rule viola
 - [Axe violations](#axe-violations)
   - [Creating a test](#creating-a-test)
   - [Disabling rules](#disabling-rules)
+- [Accessibility tree](#accessibility-tree)
 - [Screen reader automation](#screen-reader-automation)
-  - [Playwright configuration](#playwright-configuration)
-  - [VoiceOver](#voiceover)
-  - [NVDA](#nvda)
+  - [Configuration](#configuration)
+  - [Running locally](#running-locally)
+  - [Creating a screen reader test](#creating-a-screen-reader-test)
 
 ## Overview
 
-Core accessibility tests use two complementary approaches:
+Core accessibility tests use three complementary approaches:
 
-1. **Axe violations** (`@axe-core/playwright`) — automated checks for common accessibility issues.
-2. **Screen reader automation** (`@guidepup/guidepup`, `@guidepup/playwright`) — assertions on VoiceOver output.
+1. **Axe violations** (`@axe-core/playwright`): automated checks for common accessibility issues.
+2. **Accessibility tree** (Playwright aria snapshots): assertions on the names, roles and states exposed to assistive technology.
+3. **Screen reader automation** (`@guidepup/guidepup`, `@guidepup/playwright`): assertions on what VoiceOver says, for behavior the accessibility tree can't show.
 
 ## Axe violations
 
@@ -79,113 +81,97 @@ expect(results.violations).toEqual([]);
 > [!TIP]
 > For more Playwright-focused accessibility testing APIs and ideas, see [Playwright Accessibility Testing](https://playwright.dev/docs/accessibility-testing).
 
+## Accessibility tree
+
+Use [`toMatchAriaSnapshot`](https://playwright.dev/docs/aria-snapshots) to check the names, roles and states that a screen reader receives. These tests run in the main suite in every browser, so prefer them over a screen reader test whenever the accessibility tree is enough.
+
+Start the snapshot with `- /children: equal`. Without it, the snapshot still passes when the page exposes extra elements, such as a separator that should be hidden.
+
+```ts
+await expect(page.locator('ion-breadcrumbs')).toMatchAriaSnapshot(`
+  - /children: equal
+  - link "Home"
+  - button "Show more breadcrumbs"
+  - text: 35 mm
+`);
+```
+
+For a full example, refer to [Breadcrumbs](/core/src/components/breadcrumbs/test/a11y/breadcrumbs.e2e.ts).
+
 ## Screen reader automation
 
-[Guidepup](https://www.guidepup.dev/) integrates Playwright with VoiceOver on macOS, exposing item text and spoken phrase logs you can check against. This allows you to validate what assistive technologies actually communicate to users, something DOM-based checks and tools like Axe don't fully capture.
+[Guidepup](https://www.guidepup.dev/) drives VoiceOver on macOS from Playwright and records what it says. Use it only for behavior the accessibility tree can't show, such as live region announcements.
 
-Typical tests verify announced names and roles, including text derived from visible labels or aria-label attributes. They also confirm that announcements update correctly when focus changes or when controls expand, collapse, or otherwise change state.
+### Configuration
 
-### Playwright configuration
+- Files named `*.voiceover.e2e.ts` run only from [`playwright.voiceover.config.ts`](/core/playwright.voiceover.config.ts). The main config ignores them, so they never run in Docker.
+- The VoiceOver config runs a single headed Chromium worker with a 5 minute timeout, because only one VoiceOver can run at a time. Playwright's WebKit does not voice live regions, so it can't test announcements.
+- CI runs these tests in the `test-core-voiceover` job on a macOS runner.
 
-Guidepup is already configured in this repository. The following are required and should not be removed:
-
-1. **Guidepup packages** — `@guidepup/guidepup` and `@guidepup/playwright` must be installed in core.
-2. **Merged Playwright config** — [`screenReaderConfig`](/core/playwright.config.ts) from `@guidepup/playwright` is included to apply Guidepup's defaults.
-3. **VoiceOver Safari project** — On macOS, the config defines a headed VoiceOver Safari project with `testMatch`: `test/voiceover/**/*.e2e.ts`. This is the only project that runs VoiceOver specs.
-4. **Single worker on macOS (and CI)** — [`workers`](/core/playwright.config.ts) is set to `1` on macOS or in CI to prevent parallel workers from conflicting over a shared VoiceOver session.
-
-### VoiceOver
-
-#### Creating a test
-
-1. **Path** — Create the test at `core/src/components/<component>/test/voiceover/*.e2e.ts` so it matches the VoiceOver Safari `testMatch`.
-
-2. **Imports** — Import `test` from `@utils/test/playwright` (Ionic's helpers are merged with Guidepup's `voiceOver` fixture). Import the VoiceOver helpers you need, for example:
-
-   ```ts
-   import {
-     configureVoiceOverTests,
-     configs,
-     focusTargetForVoiceOver,
-     startVoiceOver,
-     test,
-     voiceOverOutputString,
-   } from '@utils/test/playwright';
-   ```
-
-3. **Test setup** — At the start of each `test.describe`, `configureVoiceOverTests()` needs to be called to skip the test if VoiceOver is unavailable.
-
-4. **Page content** — Tests can be written using either `page.setContent` or `page.goto` like other core E2E tests. The test content needs to be wrapped in a `<main>` so VoiceOver will focus the content properly.
-
-5. **Order** — After the page content has been defined, `startVoiceOver` needs to be called. `startVoiceOver` waits for the root locator (default `main`) and runs Guidepup web entry. If the markup is not there yet, the wait will time out.
-
-6. **Typical flow** — Load the page, optionally assert visibility, start VoiceOver, then for each control: `focusTargetForVoiceOver(locator, voiceOver)` and assert on `voiceOverOutputString(voiceOver)`.
-
-   ```ts
-   test.describe(title('my-component: voiceover'), () => {
-     configureVoiceOverTests();
-
-     test('announces the control', async ({ page, voiceOver, browserName }) => {
-       await page.setContent(`<main>...</main>`, config);
-       await startVoiceOver(page, voiceOver, browserName);
-
-       await focusTargetForVoiceOver(myLocator, voiceOver);
-       const output = await voiceOverOutputString(voiceOver);
-       expect(output).toMatch(/expected phrase/i);
-     });
-   });
-   ```
-
-7. **Optional** — Add static HTML at `test/voiceover/index.html` for manual testing.
-
-For a full example, refer to [Breadcrumbs](/core/src/components/breadcrumbs/test/voiceover/breadcrumbs.e2e.ts).
-
-#### Running VoiceOver locally
+### Running locally
 
 > [!IMPORTANT]
-> A **Mac** is required to run VoiceOver tests locally.
+> VoiceOver tests need a Mac and broad permissions for the app that runs them. macOS checks the app that owns the terminal, not the shell: Terminal.app, or VS Code when using its integrated terminal. Grant the permissions below to each app you run the tests from. To confirm which app a terminal belongs to, run `echo $__CFBundleIdentifier` in it.
 
-1. `cd core`
-2. Run: `npx @guidepup/setup`
-3. Complete [manual VoiceOver setup (local)](https://www.guidepup.dev/docs/guides/manual-voiceover-setup#local-setup)
-4. Confirm detection:
+One-time setup:
 
-   ```bash
-   node -e "const { voiceOver } = require('@guidepup/guidepup'); voiceOver.detect().then(v => console.log('voiceOver.detect =', v));"
-   ```
-
-5. You should see `voiceOver.detect = true`.
-6. Run tests:
+1. In **System Settings > Privacy & Security**, add the terminal app to **Full Disk Access** and **Accessibility**, then quit and reopen it. Full Disk Access lets Guidepup write VoiceOver's settings. Accessibility lets it send keystrokes to VoiceOver.
+2. From `core`, run:
 
    ```bash
-   npm run test.e2e
+   npx --yes @guidepup/setup@0.30.0 setup --macos-ignore-tcc-db
+   npx --yes @guidepup/setup@0.30.0 install
    ```
 
-   Single file:
+   `setup` configures VoiceOver for automation. `--macos-ignore-tcc-db` skips editing the macOS privacy database, which System Integrity Protection blocks, since step 1 grants those permissions by hand. `install` downloads the VoiceOver settings that the installed `@guidepup/guidepup` version expects. Keep the version in sync with the [`test-core-voiceover` action](/.github/workflows/actions/test-core-voiceover/action.yml).
 
-   ```bash
-   npm run test.e2e src/components/breadcrumbs/test/voiceover/breadcrumbs.e2e.ts
-   ```
+Run `install` again after `@guidepup/guidepup` is updated, or when a run fails with "Failed to mount Guidepup preferences".
 
-7. Approve Accessibility (and Screen Recording, if asked) when macOS prompts you.
-8. If tests skip, open **System Settings → Privacy & Security → Accessibility** and enable the app that starts Playwright (Terminal, iTerm, Cursor, VS Code, and so on).
+To run the tests:
 
-9. If VoiceOver does not shut down after a run:
+```bash
+npm run test.e2e.voiceover
+```
 
-    ```bash
-    osascript -e 'tell application "VoiceOver" to quit'
-    ```
+VoiceOver speaks and takes over the keyboard while the tests run, so don't type. On the first run, macOS asks whether the terminal app can control VoiceOver, Google Chrome for Testing and System Events. Allow each one. VoiceOver talks over the prompts, so watch for them.
 
-    If it is still running:
+| Error | Fix |
+| ----- | --- |
+| `VoiceOver cannot be started` | The terminal app is missing Full Disk Access, or wasn't reopened after it was granted. |
+| `Unable to send keys` with `osascript is not allowed to send keystrokes` | The terminal app is missing Accessibility. If it's already listed, turn it off and on again, then reopen the app. |
+| `Unable to send keys` with `Not authorized to send Apple events to System Events` | Under **Automation**, allow the terminal app to control System Events. If it's already allowed or isn't listed, run `tccutil reset AppleEvents $__CFBundleIdentifier` from that terminal and allow each prompt on the next run. |
+| `Unable to activate application by ID` with `AppleEvent timed out` | Under **Automation**, allow the terminal app to control Google Chrome for Testing. |
+| VoiceOver keeps running after a run | Run `killall VoiceOver`. |
 
-    ```bash
-    killall "VoiceOver"
-    ```
+### Creating a screen reader test
 
-### NVDA
+1. **Path**: put the test in the component's `test/a11y/` folder and name it `<component>.voiceover.e2e.ts`. The suffix is what keeps it out of the main suite.
+2. **Imports**: import `test` from `@utils/test/playwright/voiceover`, which adds Guidepup's `voiceOver` fixture to the Ionic fixtures. Import `configs` from `@utils/test/playwright` as usual.
+3. **Flow**: `page.setContent` and `page.goto` move VoiceOver into the page and onto its first element, so the test can act right after either one. Tests don't call `voiceOver.navigateToWebContent()` directly: on its own it leaves VoiceOver on a marker that Guidepup removes, and VoiceOver then re-announces the page while the test acts, which drowns out announcements.
+4. **Announcements**: wrap the action in `voiceOver.capture(action, { capture: true })`. Guidepup only records speech during its own commands, so it would otherwise miss an announcement that VoiceOver makes on its own.
 
-> [!IMPORTANT]
-> A **Windows** machine is required to run Guidepup with NVDA.
+Run a single mode and direction unless the behavior depends on them, since each test starts VoiceOver.
 
-> [!NOTE]
-> NVDA is **not supported** locally in Ionic Framework core at this time. Automated screen reader tests in this repository are currently only configured for [VoiceOver on macOS](#voiceover).
+```ts
+import { expect } from '@playwright/test';
+import { configs } from '@utils/test/playwright';
+import { test } from '@utils/test/playwright/voiceover';
+
+configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('toast: voiceover'), () => {
+    test('should announce the message when presented', async ({ page, voiceOver }) => {
+      await page.setContent(`<ion-toast message="Your settings have been saved."></ion-toast>`, config);
+
+      const toast = page.locator('ion-toast');
+      const { spokenPhrase } = await voiceOver.capture(
+        () => toast.evaluate((el: HTMLIonToastElement) => el.present()),
+        { capture: true }
+      );
+
+      expect(spokenPhrase).toMatch(/your settings have been saved/i);
+    });
+  });
+});
+```
+
+For the full test, refer to [Toast](/core/src/components/toast/test/a11y/toast.voiceover.e2e.ts).
