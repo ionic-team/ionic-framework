@@ -13,6 +13,36 @@ configs().forEach(({ config, title }) => {
   });
 });
 
+configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('breadcrumbs: accessibility tree'), () => {
+    test('should expose only the visible breadcrumbs and the collapsed indicator', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-breadcrumbs max-items="4">
+          <ion-breadcrumb href="#">Home</ion-breadcrumb>
+          <ion-breadcrumb>Electronics</ion-breadcrumb>
+          <ion-breadcrumb>Photography</ion-breadcrumb>
+          <ion-breadcrumb>Cameras</ion-breadcrumb>
+          <ion-breadcrumb>Film</ion-breadcrumb>
+          <ion-breadcrumb>35 mm</ion-breadcrumb>
+        </ion-breadcrumbs>
+      `,
+        config
+      );
+
+      const breadcrumbs = page.locator('ion-breadcrumbs');
+
+      // Separators should not be announced
+      await expect(breadcrumbs).toMatchAriaSnapshot(`
+        - /children: equal
+        - link "Home"
+        - button "Show more breadcrumbs"
+        - text: 35 mm
+      `);
+    });
+  });
+});
+
 configs({ directions: ['ltr'] }).forEach(({ title, screenshot, config }) => {
   test.describe(title('breadcrumbs: font scaling'), () => {
     test('should scale text on larger font sizes', async ({ page }) => {
