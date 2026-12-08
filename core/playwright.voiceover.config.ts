@@ -7,8 +7,9 @@ import baseConfig from './playwright.config';
  * Runs the VoiceOver tests on macOS. Only one VoiceOver instance can run
  * at a time, so `withGuidepup` runs a single headed worker.
  *
- * Chromium is used because Playwright's WebKit build does not
- * voice live regions, so announcements could not be tested.
+ * Playwright can't drive the Safari app, so WebKit is the closest
+ * match to VoiceOver in Safari. Its build does not voice live
+ * regions, so tests tagged `@announcement` run in Chromium only.
  */
 export default withGuidepup({
   ...baseConfig,
@@ -20,11 +21,24 @@ export default withGuidepup({
    */
   timeout: 5 * 60 * 1000,
   projects: [
+    /**
+     * The same devices as the Mobile Chrome and
+     * Mobile Safari projects in playwright.config.ts.
+     */
     {
-      name: 'VoiceOver Chrome',
+      name: 'VoiceOver Mobile Chrome',
       use: {
-        ...devices['Desktop Chrome'],
+        browserName: 'chromium',
+        ...devices['Pixel 5'],
       },
+    },
+    {
+      name: 'VoiceOver Mobile Safari',
+      use: {
+        browserName: 'webkit',
+        ...devices['iPhone 12'],
+      },
+      grepInvert: /@announcement/,
     },
   ],
 });

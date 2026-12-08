@@ -116,7 +116,8 @@ Without a Mac, write the test and let CI run it. The `test-core-voiceover` job r
 ### Configuration
 
 - Files named `*.voiceover.e2e.ts` run only from [`playwright.voiceover.config.ts`](/core/playwright.voiceover.config.ts). The main config ignores them, so they never run in Docker.
-- The VoiceOver config runs a single headed Chromium worker with a 5 minute timeout, because only one VoiceOver can run at a time. Playwright's WebKit does not voice live regions, so it can't test announcements. It is also not the Safari app: Playwright can't drive Safari itself.
+- The VoiceOver config runs a single headed worker with a 5 minute timeout, because only one VoiceOver can run at a time.
+- Each test runs in Chromium and WebKit. Playwright can't drive the Safari app, so WebKit is the closest match to VoiceOver in Safari. Playwright's WebKit does not voice live regions, so tests tagged `@announcement` run in Chromium only.
 - CI runs these tests in the `test-core-voiceover` job on a macOS runner.
 
 ### Running locally
@@ -150,14 +151,14 @@ To run the tests:
 npm run test.e2e.voiceover
 ```
 
-VoiceOver speaks and takes over the keyboard while the tests run, so don't type. On the first run, macOS asks whether the terminal app can control VoiceOver, Google Chrome for Testing and System Events. Allow each one. VoiceOver talks over the prompts, so watch for them.
+VoiceOver speaks and takes over the keyboard while the tests run, so don't type. On the first run, macOS asks whether the terminal app can control VoiceOver, Google Chrome for Testing, Playwright (the WebKit browser) and System Events. Allow each one. VoiceOver talks over the prompts, so watch for them.
 
 | Error | Fix |
 | ----- | --- |
 | `VoiceOver cannot be started` | The terminal app is missing Full Disk Access, or wasn't reopened after it was granted. |
 | `Unable to send keys` with `osascript is not allowed to send keystrokes` | The terminal app is missing Accessibility. If it's already listed, turn it off and on again, then reopen the app. |
 | `Unable to send keys` with `Not authorized to send Apple events to System Events` | Under **Automation**, allow the terminal app to control System Events. If it's already allowed or isn't listed, run `tccutil reset AppleEvents $__CFBundleIdentifier` from that terminal and allow each prompt on the next run. |
-| `Unable to activate application by ID` with `AppleEvent timed out` | Under **Automation**, allow the terminal app to control Google Chrome for Testing. |
+| `Unable to activate application by ID` with `AppleEvent timed out` | Under **Automation**, allow the terminal app to control Google Chrome for Testing, or Playwright for WebKit tests. |
 | VoiceOver keeps running after a run | Run `killall VoiceOver`. |
 
 ### Creating a screen reader test
@@ -166,7 +167,7 @@ VoiceOver speaks and takes over the keyboard while the tests run, so don't type.
 2. **Imports**: import `test` from `@utils/test/playwright/voiceover`, which adds Guidepup's `voiceOver` fixture to the Ionic fixtures. Import `configs` from `@utils/test/playwright` as usual.
 3. **Flow**: `page.setContent` and `page.goto` move VoiceOver into the page and onto its first element, so the test can act right after either one. Tests don't call `voiceOver.navigateToWebContent()` directly: on its own it leaves VoiceOver on a marker that Guidepup removes, and VoiceOver then re-announces the page while the test acts, which drowns out announcements.
    Give the page content for VoiceOver to land on, such as a button. A page with only an overlay that hasn't been presented counts as empty, and VoiceOver in CI then doesn't voice announcements.
-4. **Announcements**: wrap the action in `voiceOver.capture(action, { capture: true })`. Guidepup only records speech during its own commands, so it would otherwise miss an announcement that VoiceOver makes on its own.
+4. **Announcements**: wrap the action in `voiceOver.capture(action, { capture: true })`. Guidepup only records speech during its own commands, so it would otherwise miss an announcement that VoiceOver makes on its own. Tag the test with `{ tag: '@announcement' }` so it skips WebKit, which does not voice live regions.
 
 Run a single mode and direction unless the behavior depends on them, since each test starts VoiceOver.
 
@@ -177,7 +178,7 @@ import { test } from '@utils/test/playwright/voiceover';
 
 configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => {
   test.describe(title('toast: voiceover'), () => {
-    test('should announce the message when presented', async ({ page, voiceOver }) => {
+    test('should announce the message when presented', { tag: '@announcement' }, async ({ page, voiceOver }) => {
       await page.setContent(
         `
         <main>

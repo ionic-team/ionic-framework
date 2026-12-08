@@ -7,7 +7,7 @@ import { test } from '@utils/test/playwright/voiceover';
  */
 configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => {
   test.describe(title('toast: voiceover'), () => {
-    test('should announce the message when presented', async ({ page, voiceOver }) => {
+    test('should announce the message when presented', { tag: '@announcement' }, async ({ page, voiceOver }) => {
       /**
        * The button gives VoiceOver something to land on. On an empty
        * page, VoiceOver in CI does not voice the announcement.

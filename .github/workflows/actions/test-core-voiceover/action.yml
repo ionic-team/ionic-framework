@@ -16,11 +16,11 @@ runs:
       run: npm install
       shell: bash
       working-directory: ./core
-    - name: 🌐 Install Chromium
-      run: npx playwright install chromium
+    - name: 🌐 Install Browsers
+      run: npx playwright install chromium webkit
       shell: bash
       working-directory: ./core
-    # Keep the version in sync with the test.e2e.voiceover.setup script.
+    # Keep the version in sync with docs/core/testing/accessibility-testing.md.
     # --ci grants the runner the macOS permissions VoiceOver automation needs.
     - name: 🔈 Set Up VoiceOver
       run: |
