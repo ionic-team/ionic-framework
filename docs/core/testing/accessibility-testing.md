@@ -103,6 +103,8 @@ For a full example, refer to [Breadcrumbs](/core/src/components/breadcrumbs/test
 
 [Guidepup](https://www.guidepup.dev/) drives VoiceOver on macOS from Playwright and records what it says. Use it only for behavior the accessibility tree can't show, such as live region announcements.
 
+macOS VoiceOver stands in for VoiceOver on iOS, which can't be automated from Playwright. Ionic doesn't support desktop, so desktop screen readers such as NVDA are out of scope.
+
 ### Why only macOS
 
 VoiceOver tests can only run on a Mac, locally or in CI:
