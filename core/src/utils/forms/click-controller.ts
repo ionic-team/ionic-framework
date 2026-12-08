@@ -146,7 +146,7 @@ export const createClickController = (
   };
 
   const handleLabelClick = (ev: Event) => {
-    if (hasSlottedClick && isInteractiveSlottedClick(ev, getSlottedContent(ev))) {
+    if (hasSlottedClick && !isInteractiveSlottedClick(ev, getSlottedContent(ev))) {
       hasSlottedClick = false;
     }
   }

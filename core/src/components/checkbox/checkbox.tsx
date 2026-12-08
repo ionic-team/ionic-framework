@@ -221,7 +221,7 @@ export class Checkbox implements ComponentInterface {
 
     this.itemFocusObserver = createItemMultipleInputsObserver(el, () => forceUpdate(this));
 
-    this.clickController = createClickController(el, () => this.nativeInput);
+    this.clickController = createClickController(el, () => this.nativeInput, { defaultSlot: true });
   }
 
   componentWillLoad() {
