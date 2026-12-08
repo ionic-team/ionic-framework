@@ -44,6 +44,7 @@ export class Checkbox implements ComponentInterface {
   private validationObserver?: MutationObserver;
   private itemFocusObserver?: MutationObserver;
   private clickController?: ClickController;
+  private nativeInput?: HTMLInputElement;
 
   @Element() el!: HTMLIonCheckboxElement;
 
@@ -220,7 +221,7 @@ export class Checkbox implements ComponentInterface {
 
     this.itemFocusObserver = createItemMultipleInputsObserver(el, () => forceUpdate(this));
 
-    this.clickController = createClickController(el);
+    this.clickController = createClickController(el, () => this.nativeInput);
   }
 
   componentWillLoad() {
@@ -310,6 +311,7 @@ export class Checkbox implements ComponentInterface {
    * otherwise, two clicks will be triggered.
    */
   private onDivLabelClick = (ev: MouseEvent) => {
+    this.clickController?.handleLabelClick(ev);
     ev.stopPropagation();
   };
 
@@ -445,6 +447,7 @@ export class Checkbox implements ComponentInterface {
             disabled={disabled}
             id={inputId}
             onChange={this.toggleChecked}
+            ref={(nativeEl) => (this.nativeInput = nativeEl)}
             required={required}
             {...inheritedAttributes}
           />

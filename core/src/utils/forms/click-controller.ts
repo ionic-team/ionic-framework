@@ -2,6 +2,7 @@ import { raf } from '@utils/helpers';
 
 export interface ClickController {
   handleClickCapture: (ev: Event) => void;
+  handleLabelClick: (ev: Event) => void;
   handleMouseDown: (ev: MouseEvent) => void;
   rejectFocus: (ev: FocusEvent) => boolean;
   cancelFocusRejection: () => void;
@@ -34,7 +35,16 @@ export const getSlottedClickContent = (ev: Event, el: HTMLElement): HTMLElement 
  * Whether a click started on content slotted into a form control's start or
  * end slot.
  */
-const isSlottedClick = (ev: Event, el: HTMLElement): boolean => getSlottedClickContent(ev, el) !== null;
+const getDefaultSlottedClickContent = (ev: Event, el: HTMLElement): HTMLElement | null => {
+  let node = ev.target as HTMLElement | null;
+
+  // Walk up to the host's direct child that contains the target.
+  while (node !== null && node.parentElement !== el) {
+    node = node.parentElement;
+  }
+
+  return node;
+}
 
 /**
  * Whether a click started on slotted content that handles its own click.
@@ -43,9 +53,7 @@ const isSlottedClick = (ev: Event, el: HTMLElement): boolean => getSlottedClickC
  * keeps its interactive element inside its own shadow root, such as
  * `ion-datetime-button`, is still recognized.
  */
-const isInteractiveSlottedClick = (ev: Event, el: HTMLElement): boolean => {
-  const slotted = getSlottedClickContent(ev, el);
-
+const isInteractiveSlottedClick = (ev: Event, slotted: HTMLElement | null): boolean => {
   if (slotted === null) {
     return false;
   }
@@ -90,14 +98,20 @@ const isInteractiveSlottedClick = (ev: Event, el: HTMLElement): boolean => {
  */
 export const createClickController = (
   el: HTMLElement,
-  getNativeInput?: () => HTMLInputElement | HTMLTextAreaElement | undefined
+  getNativeInput?: () => HTMLInputElement | HTMLTextAreaElement | undefined,
+  { defaultSlot = false }: { defaultSlot?: boolean } = {}
 ): ClickController => {
   let hasSlottedClick = false;
   let rejectingFocus = false;
   let removeDisarmListeners: (() => void) | undefined;
 
+  const getSlottedContent = (ev: Event) => {
+    return defaultSlot? getDefaultSlottedClickContent(ev, el) : getSlottedClickContent(ev, el);
+  }
+
   const handleClickCapture = (ev: Event) => {
-    if (isSlottedClick(ev, el)) {
+    const slottedClickContent = getSlottedContent(ev);
+    if (slottedClickContent !== null) {
       hasSlottedClick = true;
       raf(() => (hasSlottedClick = false));
       return;
@@ -119,6 +133,10 @@ export const createClickController = (
         ev.stopPropagation();
       }
 
+      if (hasSlottedClick && defaultSlot) {
+        ev.preventDefault();
+      }
+
       if (!hasSlottedClick && !isRetargeted) {
         el.click();
       }
@@ -126,6 +144,12 @@ export const createClickController = (
       hasSlottedClick = false;
     }
   };
+
+  const handleLabelClick = (ev: Event) => {
+    if (hasSlottedClick && isInteractiveSlottedClick(ev, getSlottedContent(ev))) {
+      hasSlottedClick = false;
+    }
+  }
 
   /**
    * The press ends with a click, which can land outside the label, or with a
@@ -151,7 +175,7 @@ export const createClickController = (
   };
 
   const handleMouseDown = (ev: MouseEvent) => {
-    if (ev.button !== 0 || !isInteractiveSlottedClick(ev, el)) {
+    if (ev.button !== 0 || !isInteractiveSlottedClick(ev, getSlottedContent(ev))) {
       return;
     }
 
@@ -191,5 +215,5 @@ export const createClickController = (
     rejectingFocus = false;
   };
 
-  return { handleClickCapture, handleMouseDown, rejectFocus, cancelFocusRejection, destroy: cancelFocusRejection };
+  return { handleClickCapture, handleLabelClick, handleMouseDown, rejectFocus, cancelFocusRejection, destroy: cancelFocusRejection };
 };
