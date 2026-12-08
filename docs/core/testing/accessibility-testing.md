@@ -116,7 +116,7 @@ Without a Mac, write the test and let CI run it. The `test-core-voiceover` job r
 ### Configuration
 
 - Files named `*.voiceover.e2e.ts` run only from [`playwright.voiceover.config.ts`](/core/playwright.voiceover.config.ts). The main config ignores them, so they never run in Docker.
-- The VoiceOver config runs a single headed Chromium worker with a 5 minute timeout, because only one VoiceOver can run at a time. Playwright's WebKit does not voice live regions, so it can't test announcements.
+- The VoiceOver config runs a single headed Chromium worker with a 5 minute timeout, because only one VoiceOver can run at a time. Playwright's WebKit does not voice live regions, so it can't test announcements. It is also not the Safari app: Playwright can't drive Safari itself.
 - CI runs these tests in the `test-core-voiceover` job on a macOS runner.
 
 ### Running locally
