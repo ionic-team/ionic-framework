@@ -190,4 +190,60 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, screenshot, c
       await expect(modal).toBeVisible();
     });
   });
+
+  test.describe(title('card modal: shorter app'), () => {
+    test('should follow the pointer when the app is shorter than the window', async ({ page }) => {
+      test.info().annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/28542',
+      });
+
+      /**
+       * The bottom margin shortens ion-app the way the keyboard does
+       * with the Capacitor keyboard resize mode set to `ionic`.
+       */
+      await page.setContent(
+        `
+        <ion-app style="margin-bottom: 300px">
+          <div class="ion-page" id="main">
+            <ion-content>Main</ion-content>
+          </div>
+          <ion-modal>
+            <ion-header>
+              <ion-toolbar>
+                <ion-title>Card</ion-title>
+              </ion-toolbar>
+            </ion-header>
+            <ion-content>Modal Content</ion-content>
+          </ion-modal>
+        </ion-app>
+        <script>
+          document.querySelector('ion-modal').presentingElement = document.querySelector('#main');
+        </script>
+      `,
+        config
+      );
+
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      const modal = page.locator('ion-modal');
+      await modal.evaluate((el: HTMLIonModalElement) => el.present());
+      await ionModalDidPresent.next();
+
+      const wrapper = page.locator('ion-modal .modal-wrapper');
+      const startTop = (await wrapper.boundingBox())!.y;
+
+      // Hold the drag so the wrapper position can be read mid-gesture
+      await dragElementBy(page.locator('ion-modal ion-header'), page, 0, 100, undefined, undefined, false);
+
+      const draggedBy = (await wrapper.boundingBox())!.y - startTop;
+      await page.mouse.up();
+
+      /**
+       * The gesture starts after a few pixels, so the modal trails the
+       * pointer, by more in WebKit. It should never move past the pointer.
+       */
+      expect(draggedBy).toBeGreaterThan(60);
+      expect(draggedBy).toBeLessThanOrEqual(100);
+    });
+  });
 });
