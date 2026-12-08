@@ -148,6 +148,7 @@ VoiceOver speaks and takes over the keyboard while the tests run, so don't type.
 1. **Path**: put the test in the component's `test/a11y/` folder and name it `<component>.voiceover.e2e.ts`. The suffix is what keeps it out of the main suite.
 2. **Imports**: import `test` from `@utils/test/playwright/voiceover`, which adds Guidepup's `voiceOver` fixture to the Ionic fixtures. Import `configs` from `@utils/test/playwright` as usual.
 3. **Flow**: `page.setContent` and `page.goto` move VoiceOver into the page and onto its first element, so the test can act right after either one. Tests don't call `voiceOver.navigateToWebContent()` directly: on its own it leaves VoiceOver on a marker that Guidepup removes, and VoiceOver then re-announces the page while the test acts, which drowns out announcements.
+   Give the page content for VoiceOver to land on, such as a button. A page with only an overlay that hasn't been presented counts as empty, and VoiceOver in CI then doesn't voice announcements.
 4. **Announcements**: wrap the action in `voiceOver.capture(action, { capture: true })`. Guidepup only records speech during its own commands, so it would otherwise miss an announcement that VoiceOver makes on its own.
 
 Run a single mode and direction unless the behavior depends on them, since each test starts VoiceOver.
@@ -160,7 +161,15 @@ import { test } from '@utils/test/playwright/voiceover';
 configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => {
   test.describe(title('toast: voiceover'), () => {
     test('should announce the message when presented', async ({ page, voiceOver }) => {
-      await page.setContent(`<ion-toast message="Your settings have been saved."></ion-toast>`, config);
+      await page.setContent(
+        `
+        <main>
+          <button>Save</button>
+        </main>
+        <ion-toast message="Your settings have been saved."></ion-toast>
+      `,
+        config
+      );
 
       const toast = page.locator('ion-toast');
       const { spokenPhrase } = await voiceOver.capture(

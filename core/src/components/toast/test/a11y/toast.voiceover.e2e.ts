@@ -8,7 +8,19 @@ import { test } from '@utils/test/playwright/voiceover';
 configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => {
   test.describe(title('toast: voiceover'), () => {
     test('should announce the message when presented', async ({ page, voiceOver }) => {
-      await page.setContent(`<ion-toast message="Your settings have been saved."></ion-toast>`, config);
+      /**
+       * The button gives VoiceOver something to land on. On an empty
+       * page, VoiceOver in CI does not voice the announcement.
+       */
+      await page.setContent(
+        `
+        <main>
+          <button>Save</button>
+        </main>
+        <ion-toast message="Your settings have been saved."></ion-toast>
+      `,
+        config
+      );
 
       const toast = page.locator('ion-toast');
 
