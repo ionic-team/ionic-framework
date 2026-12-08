@@ -10,6 +10,7 @@ This page describes how Ionic Core tests accessibility in Playwright: rule viola
   - [Disabling rules](#disabling-rules)
 - [Accessibility tree](#accessibility-tree)
 - [Screen reader automation](#screen-reader-automation)
+  - [Why only macOS](#why-only-macos)
   - [Configuration](#configuration)
   - [Running locally](#running-locally)
   - [Creating a screen reader test](#creating-a-screen-reader-test)
@@ -101,6 +102,16 @@ For a full example, refer to [Breadcrumbs](/core/src/components/breadcrumbs/test
 ## Screen reader automation
 
 [Guidepup](https://www.guidepup.dev/) drives VoiceOver on macOS from Playwright and records what it says. Use it only for behavior the accessibility tree can't show, such as live region announcements.
+
+### Why only macOS
+
+VoiceOver tests can only run on a Mac, locally or in CI:
+
+- **VoiceOver is part of macOS.** It can't be installed on Windows or Linux.
+- **Docker can't help.** Docker runs Linux containers, which have no VoiceOver. Apple's license only allows macOS to run on Apple hardware, so there is no macOS image to run in Docker. CI uses GitHub's macOS runners, which run on Apple hardware.
+- **Guidepup controls VoiceOver through macOS itself.** It sends keystrokes and AppleScript commands to VoiceOver, which only exist on macOS.
+
+Without a Mac, write the test and let CI run it. The `test-core-voiceover` job runs on every pull request, and on any branch with `gh workflow run build.yml --ref <branch>`. To see what VoiceOver said, download the run's `test-results-voiceover` artifact, unzip `TestResults-VoiceOver.zip` inside it, open `core/playwright-report/index.html`, and read the `voiceover-spoken-phrases` attachment on the test. For names, roles and states, write an [aria snapshot](#accessibility-tree) instead, which runs anywhere, including Docker.
 
 ### Configuration
 
