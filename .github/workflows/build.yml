@@ -48,8 +48,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/workflows/actions/test-core-spec
 
-  # VoiceOver only runs on macOS. This job is
-  # not a required check while the tests are new.
+  # VoiceOver only runs on macOS.
   test-core-voiceover:
     needs: [build-core]
     runs-on: macos-26
