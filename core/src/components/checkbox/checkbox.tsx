@@ -1,6 +1,7 @@
 import type { ComponentInterface, EventEmitter } from '@stencil/core';
-import { Build, Component, Element, Event, Host, Method, Prop, State, forceUpdate, h } from '@stencil/core';
-import { checkInvalidState, createItemMultipleInputsObserver } from '@utils/forms';
+import { Build, Component, Element, Event, Host, Listen, Method, Prop, State, forceUpdate, h } from '@stencil/core';
+import type { ClickController } from '@utils/forms';
+import { checkInvalidState, createClickController, createItemMultipleInputsObserver } from '@utils/forms';
 import type { Attributes } from '@utils/helpers';
 import { inheritAriaAttributes, renderHiddenInput } from '@utils/helpers';
 import { createColorClasses, hostContext } from '@utils/theme';
@@ -42,6 +43,7 @@ export class Checkbox implements ComponentInterface {
   private inheritedAttributes: Attributes = {};
   private validationObserver?: MutationObserver;
   private itemFocusObserver?: MutationObserver;
+  private clickController?: ClickController;
 
   @Element() el!: HTMLIonCheckboxElement;
 
@@ -217,6 +219,8 @@ export class Checkbox implements ComponentInterface {
     this.hasLabelContent = this.el.textContent !== '';
 
     this.itemFocusObserver = createItemMultipleInputsObserver(el, () => forceUpdate(this));
+
+    this.clickController = createClickController(el);
   }
 
   componentWillLoad() {
@@ -228,6 +232,10 @@ export class Checkbox implements ComponentInterface {
   }
 
   disconnectedCallback() {
+    if (this.clickController) {
+      this.clickController.destroy();
+      this.clickController = undefined;
+    }
     if (this.validationObserver) {
       this.validationObserver.disconnect();
       this.validationObserver = undefined;
@@ -281,6 +289,13 @@ export class Checkbox implements ComponentInterface {
       }
     }
   };
+
+  // Prevent checkbox toggle when a slotted label element calls
+  // stopPropagation on click.
+  @Listen('click', { capture: true })
+  onClickCapture(ev: Event) {
+    this.clickController?.handleClickCapture(ev);
+  }
 
   private onClick = (ev: MouseEvent) => {
     if (this.disabled) {
