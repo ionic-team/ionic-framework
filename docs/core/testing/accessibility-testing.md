@@ -86,7 +86,7 @@ expect(results.violations).toEqual([]);
 
 Use [`toMatchAriaSnapshot`](https://playwright.dev/docs/aria-snapshots) to check the names, roles and states that a screen reader receives. These tests run in the main suite in every browser, so prefer them over a screen reader test whenever the accessibility tree is enough.
 
-Start the snapshot with `- /children: equal`. Without it, the snapshot still passes when the page exposes extra elements, such as a separator that should be hidden.
+Use `- /children: equal` when the test checks what is exposed, such as elements that should be hidden. Without it, the snapshot still passes when the page exposes extra elements, such as a separator. It only applies to direct children; use `deep-equal` to check every level. Leave it off when the test only checks one element's name, role or state, so unrelated content changes don't break it.
 
 ```ts
 await expect(page.locator('ion-breadcrumbs')).toMatchAriaSnapshot(`
