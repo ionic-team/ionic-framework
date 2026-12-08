@@ -115,7 +115,13 @@ For a full example, refer to [Breadcrumbs](/core/src/components/breadcrumbs/test
 
 One-time setup:
 
-1. In **System Settings > Privacy & Security**, add the terminal app to **Full Disk Access** and **Accessibility**, then quit and reopen it. Full Disk Access lets Guidepup write VoiceOver's settings. Accessibility lets it send keystrokes to VoiceOver.
+1. In **System Settings > Privacy & Security**, add the terminal app to **Full Disk Access** and **Accessibility**, then quit and reopen it. Full Disk Access lets Guidepup write VoiceOver's settings. Accessibility lets it send keystrokes to VoiceOver. On macOS 27, the Accessibility page is titled **Device Control and Data Access**. These commands open each page directly:
+
+   ```bash
+   open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_AllFiles"
+   open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility"
+   ```
+
 2. From `core`, run:
 
    ```bash
