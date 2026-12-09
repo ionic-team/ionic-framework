@@ -1,107 +1,18 @@
 # Accessibility Testing
 
-This page describes how Ionic Core tests accessibility in Playwright: rule violations with Axe, the accessibility tree with aria snapshots, and screen reader behavior with Guidepup.
+This page describes how Ionic Core tests screen reader behavior in Playwright with Guidepup.
 
 ## Table of Contents
 
-- [Overview](#overview)
-- [Axe violations](#axe-violations)
-  - [Creating a test](#creating-a-test)
-  - [Disabling rules](#disabling-rules)
-- [Accessibility tree](#accessibility-tree)
 - [Screen reader automation](#screen-reader-automation)
   - [Why only macOS](#why-only-macos)
   - [Configuration](#configuration)
   - [Running locally](#running-locally)
   - [Creating a screen reader test](#creating-a-screen-reader-test)
 
-## Overview
-
-Core accessibility tests use three complementary approaches:
-
-1. **Axe violations** (`@axe-core/playwright`): automated checks for common accessibility issues.
-2. **Accessibility tree** (Playwright aria snapshots): assertions on the names, roles and states exposed to assistive technology.
-3. **Screen reader automation** (`@guidepup/guidepup`, `@guidepup/playwright`): assertions on what VoiceOver says, for behavior the accessibility tree can't show.
-
-## Axe violations
-
-[Axe](https://github.com/dequelabs/axe-core) evaluates the rendered page against a comprehensive set of accessibility rules, returning violations and related findings. It provides a fast, reliable way to catch issues that are difficult or time-consuming to identify through manual testing or screen reader checks alone.
-
-Common rules flag issues such as insufficient color contrast, missing or ambiguous accessible names on buttons and inputs, images without alternative text, and keyboard accessibility problems (e.g., focus traps or controls that should be focusable but aren't). Axe also detects structural issues, like content outside of landmarks or skipped heading levels.
-
-The exact checks depend on the rule set in use, and you can customize coverage by enabling specific tags or disabling rules per test.
-
-### Creating a test
-
-Import `AxeBuilder` from `@axe-core/playwright` and call `analyze()` on the page. No extra Playwright config is required for Axe violation tests.
-
-```ts
-import AxeBuilder from '@axe-core/playwright';
-import { expect } from '@playwright/test';
-import { configs, test } from '@utils/test/playwright';
-
-configs().forEach(({ config, title }) => {
-  test.describe(title('badge: a11y'), () => {
-    test('should not have accessibility violations', async ({ page }) => {
-      /**
-       * All page content should be contained by landmarks (main, nav, etc.)
-       * By containing the badge in a main element, we can avoid this violation.
-       */
-      await page.setContent(
-        `
-        <main>
-          <ion-badge>123</ion-badge>
-        </main>
-      `,
-        config
-      );
-
-      const results = await new AxeBuilder({ page }).analyze();
-
-      expect(results.violations).toEqual([]);
-    });
-  });
-});
-```
-
-### Disabling rules
-
-You can turn off specific Axe rules when a violation is a false positive or intentionally ignored for that test. In this example, `scrollable-region-focusable` is disabled because the fixture omits `ion-app`, which normally supplies the focus behavior the rule expects:
-
-```ts
-/**
- * Disable the 'scrollable-region-focusable' rule because this test
- * is missing the required `ion-app` wrapper component. The `ion-app`
- * wrapper provides the necessary focus management that allows the
- * menu content to be focusable.
- */
-const results = await new AxeBuilder({ page }).disableRules('scrollable-region-focusable').analyze();
-expect(results.violations).toEqual([]);
-```
-
-> [!TIP]
-> For more Playwright-focused accessibility testing APIs and ideas, see [Playwright Accessibility Testing](https://playwright.dev/docs/accessibility-testing).
-
-## Accessibility tree
-
-Use [`toMatchAriaSnapshot`](https://playwright.dev/docs/aria-snapshots) to check the names, roles and states that a screen reader receives. These tests run in the main suite in every browser, so prefer them over a screen reader test whenever the accessibility tree is enough.
-
-Use `- /children: equal` when the test checks what is exposed, such as elements that should be hidden. Without it, the snapshot still passes when the page exposes extra elements, such as a separator. It only applies to direct children; use `deep-equal` to check every level. Leave it off when the test only checks one element's name, role or state, so unrelated content changes don't break it.
-
-```ts
-await expect(page.locator('ion-breadcrumbs')).toMatchAriaSnapshot(`
-  - /children: equal
-  - link "Home"
-  - button "Show more breadcrumbs"
-  - text: 35 mm
-`);
-```
-
-For a full example, refer to [Breadcrumbs](/core/src/components/breadcrumbs/test/a11y/breadcrumbs.e2e.ts).
-
 ## Screen reader automation
 
-[Guidepup](https://www.guidepup.dev/) drives VoiceOver on macOS from Playwright and records what it says. Use it only for behavior the accessibility tree can't show, such as live region announcements.
+[Guidepup](https://www.guidepup.dev/) drives VoiceOver on macOS from Playwright and records what it says. Use it only for behavior the accessibility tree can't show, such as live region announcements. Names, roles and states are cheaper to check with Playwright's [aria snapshots](https://playwright.dev/docs/aria-snapshots), which run in the main suite.
 
 macOS VoiceOver stands in for VoiceOver on iOS, which can't be automated from Playwright. Ionic doesn't support desktop, so desktop screen readers such as NVDA are out of scope.
 
@@ -113,7 +24,7 @@ VoiceOver tests can only run on a Mac, locally or in CI:
 - **Docker can't help.** Docker runs Linux containers, which have no VoiceOver. Apple's license only allows macOS to run on Apple hardware, so there is no macOS image to run in Docker. CI uses GitHub's macOS runners, which run on Apple hardware.
 - **Guidepup controls VoiceOver through macOS itself.** It sends keystrokes and AppleScript commands to VoiceOver, which only exist on macOS.
 
-Without a Mac, write the test and let CI run it. The `test-core-voiceover` job runs on every pull request, and on any branch with `gh workflow run build.yml --ref <branch>`. To see what VoiceOver said, download the run's `test-results-voiceover` artifact, unzip `TestResults-VoiceOver.zip` inside it, open `core/playwright-report/index.html`, and read the `voiceover-spoken-phrases` attachment on the test. For names, roles and states, write an [aria snapshot](#accessibility-tree) instead, which runs anywhere, including Docker.
+Without a Mac, write the test and let CI run it. The `test-core-voiceover` job runs on every pull request, and on any branch with `gh workflow run build.yml --ref <branch>`. To see what VoiceOver said, download the run's `test-results-voiceover` artifact, unzip `TestResults-VoiceOver.zip` inside it, open `core/playwright-report/index.html`, and read the `voiceover-spoken-phrases` attachment on the test. For names, roles and states, write an [aria snapshot](https://playwright.dev/docs/aria-snapshots) instead, which runs anywhere, including Docker.
 
 ### Configuration
 
