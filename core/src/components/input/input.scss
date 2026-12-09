@@ -403,6 +403,21 @@
   color: $text-color-step-300;
 }
 
+/**
+ * Reserve one line for the hint text even when it is
+ * empty, so the input does not change height when the
+ * error text replaces an empty helper text (or the
+ * helper text is replaced by an empty error text).
+ * An empty inline-block is enough to give the line box
+ * its height without adding any text.
+ */
+.input-bottom .helper-text:empty::before,
+.input-bottom .error-text:empty::before {
+  display: inline-block;
+
+  content: "";
+}
+
 :host(.ion-touched.ion-invalid) .input-bottom .error-text {
   display: block;
 }
