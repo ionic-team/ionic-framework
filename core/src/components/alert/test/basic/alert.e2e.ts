@@ -127,7 +127,7 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ config, title }) => 
 /**
  * This behavior does not vary across directions.
  */
-configs({ directions: ['ltr'] }).forEach(({ config, title }) => {
+configs({ directions: ['ltr'] }).forEach(({ config, screenshot, title }) => {
   test.describe(title('alert: stacked button order'), () => {
     const openAlert = async (page: E2EPage, buttons: unknown[]) => {
       test.info().annotations.push({
@@ -172,6 +172,7 @@ configs({ directions: ['ltr'] }).forEach(({ config, title }) => {
 
       await expect(page.locator('ion-alert .alert-button-group')).toHaveClass(/alert-button-group-vertical/);
       expect(await getStackedOrder(page)).toEqual(['Confirm Confirm Confirm Confirm', 'Cancel Cancel Cancel Cancel']);
+      await expect(page.locator('ion-alert .alert-wrapper')).toHaveScreenshot(screenshot('alert-stacked-cancel-last'));
     });
 
     test('should render the cancel button last when there are more than two buttons', async ({ page }) => {
@@ -182,6 +183,24 @@ configs({ directions: ['ltr'] }).forEach(({ config, title }) => {
       ]);
 
       expect(await getStackedOrder(page)).toEqual(['Regular', 'Delete', 'Cancel']);
+    });
+
+    test('should keep focus on the same button when the buttons start to wrap', async ({ page }) => {
+      await openAlert(page, [
+        { text: 'Cancel', role: 'cancel' },
+        { text: 'Delete', role: 'destructive' },
+      ]);
+
+      const buttonGroup = page.locator('ion-alert .alert-button-group');
+      await expect(buttonGroup).not.toHaveClass(/alert-button-group-vertical/);
+
+      await page.locator('ion-alert .alert-button').first().focus();
+
+      // Larger text makes the buttons wrap, like zooming in does
+      await page.evaluate(() => (document.documentElement.style.fontSize = '36px'));
+      await expect(buttonGroup).toHaveClass(/alert-button-group-vertical/);
+
+      await expect(page.locator('ion-alert .alert-button:focus')).toHaveText('Cancel');
     });
 
     test('should keep the given order when two buttons do not wrap', async ({ page }) => {

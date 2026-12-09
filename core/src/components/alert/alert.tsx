@@ -66,6 +66,7 @@ export class Alert implements ComponentInterface, OverlayInterface {
   private wrapperEl?: HTMLElement;
   private buttonGroupEl?: HTMLElement;
   private buttonGroupResizeObserver?: ResizeObserver;
+  private focusedButton?: HTMLElement;
   private gesture?: Gesture;
 
   @State() private isButtonGroupWrapped = false;
@@ -408,6 +409,23 @@ export class Alert implements ComponentInterface, OverlayInterface {
       );
       this.gesture.enable(true);
     }
+  }
+
+  componentWillRender() {
+    const activeEl = document.activeElement as HTMLElement | null;
+    this.focusedButton = activeEl && this.buttonGroupEl?.contains(activeEl) ? activeEl : undefined;
+  }
+
+  componentDidRender() {
+    /**
+     * Stacking reorders the buttons, and moving the focused button
+     * blurs it. Focus it again so focus stays on the same action.
+     */
+    const { focusedButton } = this;
+    if (focusedButton?.isConnected && document.activeElement !== focusedButton) {
+      focusedButton.focus();
+    }
+    this.focusedButton = undefined;
   }
 
   componentDidLoad() {
@@ -858,7 +876,8 @@ export class Alert implements ComponentInterface, OverlayInterface {
      * Stacked buttons render the cancel button last, below the other
      * actions, which keep the order they were passed in. Reorder the
      * DOM rather than use CSS `order` so the tab order matches what
-     * is on screen.
+     * is on screen. The `key` moves each button element with its
+     * action, so a focused button is not relabeled as another one.
      */
     const buttons = isStacked
       ? [
@@ -872,6 +891,7 @@ export class Alert implements ComponentInterface, OverlayInterface {
         {buttons.map((button) => (
           <button
             {...button.htmlAttributes}
+            key={processedButtons.indexOf(button)}
             type="button"
             id={button.id}
             class={buttonClass(button)}
