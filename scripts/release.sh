@@ -1,27 +1,38 @@
 #!/usr/bin/env bash
-# Ionic Framework patch release helper
+# Ionic Framework release helper, for patch and minor releases
 #
 # Usage:
-#   ./scripts/release-patch.sh [<version>] [--from <branch>] [--step <N>] [--dry-run]
-#   ./scripts/release-patch.sh [<version>] --tickets [--from <branch>]
+#   ./scripts/release.sh [<version>] [--from <branch>] [--step <N>] [--dry-run]
+#   ./scripts/release.sh [<version>] --tickets [--from <branch>]
+#
+# The version decides the kind of release: X.Y.0 is a minor, anything else
+# is a patch. Majors are not covered; follow the Releases page on Confluence.
 #
 # Leave out <version> to release the next patch after the version in
-# lerna.json on the base branch. --step 7 and --step 8 need it spelled out,
-# because once the release merges, lerna.json already holds the new version.
+# lerna.json on the base branch. A minor always needs its version spelled
+# out, and so do --step 7 and --step 8, because once the release merges,
+# lerna.json already holds the new version.
+#
+# A patch releases from main. A minor releases from its feature branch
+# (feature-X.Y), which must already hold everything on main: release any
+# fixes waiting on main as a patch first, then sync main into the feature
+# branch. The script checks both before it starts, and creates the new
+# version branch (X.Y.x) off the previous one. After a minor, it offers to
+# merge ionic-docs' feature-X.Y into its main, syncing main into it first.
 #
 # The Jira site comes from ~/.config/ionic-release.env
 # (override with IONIC_RELEASE_CONFIG), and the script stops without it. It also
 # needs admin on the repo. See scripts/release.env.example.
 #
 # Examples:
-#   ./scripts/release-patch.sh
-#   ./scripts/release-patch.sh 8.8.2
-#   ./scripts/release-patch.sh 8.8.2 --from feature-8.8
-#   ./scripts/release-patch.sh 8.8.2 --step 6
-#   ./scripts/release-patch.sh 8.8.2 --dry-run
-#   ./scripts/release-patch.sh 8.8.2 --tickets
+#   ./scripts/release.sh
+#   ./scripts/release.sh 8.8.2
+#   ./scripts/release.sh 8.8.2 --step 6
+#   ./scripts/release.sh 8.8.2 --dry-run
+#   ./scripts/release.sh 8.8.2 --tickets
+#   ./scripts/release.sh 9.1.0 --dry-run
 #
-# The script walks through each step of the patch release process,
+# The script walks through each step of the release process,
 # executing mechanical steps automatically and pausing for human
 # judgment where required. Use --step to resume from a specific step.
 #
@@ -60,35 +71,57 @@ err()  { echo -e "  ${RED}✗${RESET} $*"; exit 1; }
 
 # Prints a prominent closed box to make critical instructions impossible to miss.
 # Usage: alert_box COLOR "line 1" "line 2" ...
-# Keep each line <= 60 chars so it fits the border width.
+# The box widens to fit its longest line.
 alert_box() {
   local color="$1"; shift
   local width=62
   local rule line padded
+  for line in "$@"; do
+    (( ${#line} + 2 > width )) && width=$(( ${#line} + 2 ))
+  done
   rule=$(printf '─%.0s' $(seq 1 "$width"))
   echo ""
   echo -e "  ${color}${BOLD}┌${rule}┐${RESET}"
   for line in "$@"; do
-    padded=$(printf '%-*s' "$width" " $line")
+    # Pad by characters, not bytes: printf's width counts bytes, which leaves
+    # lines with an em dash or emoji short of the border.
+    padded=" $line$(printf '%*s' $(( width - ${#line} - 1 )) '')"
     echo -e "  ${color}${BOLD}│${RESET}${color}${padded}${RESET}${color}${BOLD}│${RESET}"
   done
   echo -e "  ${color}${BOLD}└${rule}┘${RESET}"
   echo ""
 }
 
+# Prints the highest vX.Y.Z tag for the given "X.Y", skipping prereleases, or
+# nothing when there is none.
+latest_patch_tag() {
+  local prefix="v$1."
+  gh api "repos/$REPO/git/matching-refs/tags/${prefix}" --paginate --jq '.[].ref' 2>/dev/null | \
+    sed 's#^refs/tags/##' | grep -E "^v${1//./\\.}\.[0-9]+$" | \
+    sort -t. -k3,3n | tail -1 || true
+}
+
 # Computes the previous release tag and the customer-facing (feat/fix/perf)
-# commits since it. Sets globals: PREV_TAG, PREV_TAG_FOUND, CHANGELOG_COMMITS,
-# COMMIT_COUNT. Safe to call from any step (used by check_customer_changes and step 8).
+# commits since it. Sets globals: PREV_TAG, PREV_TAG_FOUND, CHANGELOG_HEAD,
+# CHANGELOG_COMMITS, COMMIT_COUNT. Safe to call from any step (used by
+# check_customer_changes and step 8).
 compute_changelog() {
   local patch
   patch=$(echo "$VERSION" | cut -d. -f3)
   if [[ "$patch" -gt 0 ]]; then
     PREV_TAG="v${MAJOR}.${MINOR}.$(( patch - 1 ))"
   else
-    # For X.Y.0 releases, find the most recent release tag
-    PREV_TAG=$(gh release list --repo "$REPO" --limit 20 --json tagName -q '.[].tagName' | \
-      grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1)
-    PREV_TAG="${PREV_TAG:-}"
+    # A minor follows the last patch of the previous minor. Pick it by version,
+    # not by release date: a maintenance release of an older major can be the
+    # most recently published one.
+    PREV_TAG="$PREV_PATCH_TAG"
+  fi
+
+  # Once the release is tagged, compare against the tag. The base branch may
+  # have moved on by then, and a minor's feature branch is deleted after it.
+  CHANGELOG_HEAD="$BASE_BRANCH"
+  if gh api "repos/$REPO/git/ref/tags/v${VERSION}" &>/dev/null; then
+    CHANGELOG_HEAD="v${VERSION}"
   fi
 
   PREV_TAG_FOUND=false
@@ -96,7 +129,7 @@ compute_changelog() {
   COMMIT_COUNT=0
   if [[ -n "$PREV_TAG" ]] && gh api "repos/$REPO/git/ref/tags/$PREV_TAG" &>/dev/null; then
     PREV_TAG_FOUND=true
-    CHANGELOG_COMMITS=$(gh api "repos/$REPO/compare/${PREV_TAG}...${BASE_BRANCH}" \
+    CHANGELOG_COMMITS=$(gh api "repos/$REPO/compare/${PREV_TAG}...${CHANGELOG_HEAD}" \
       --jq '.commits[].commit.message | split("\n") | .[0]' 2>/dev/null | \
       grep -E '^(feat|fix|perf)(\(|!?:)' || true)
     if [[ -n "$CHANGELOG_COMMITS" ]]; then
@@ -133,12 +166,12 @@ check_customer_changes() {
     warn "Previous tag '$PREV_TAG' not found on remote"
     confirm "Press Enter to continue without change verification..."
   else
-    info "Comparing ${PREV_TAG}...${BASE_BRANCH}..."
+    info "Comparing ${PREV_TAG}...${CHANGELOG_HEAD}..."
     if [[ -n "$CHANGELOG_COMMITS" ]]; then
       ok "Found $COMMIT_COUNT changelog commit(s) since $PREV_TAG:"
       print_changelog_list
     else
-      warn "No feat/fix/perf commits found between $PREV_TAG and $BASE_BRANCH"
+      warn "No feat/fix/perf commits found between $PREV_TAG and $CHANGELOG_HEAD"
       if ! confirm_yn "No customer-facing changes — release anyway?"; then
         echo ""
         echo -e "${RED}Release aborted.${RESET} Nothing to release."
@@ -174,13 +207,17 @@ urlencode() {
 # issue — review tickets for superseded contributor PRs, duplicates that were
 # closed as Won't Do — and the newest of those is often not the one you want.
 # A PR URL also works for commits that closed no GitHub issue at all.
+#
+# Tickets still in To Do are left out. A merged PR's own ticket has moved on
+# by release time, so a To Do hit is a follow-up that cites the PR for work
+# it didn't cover.
 jira_search_url() {
   local jql="" num
   for num in "$@"; do
     [[ -n "$jql" ]] && jql+=" OR "
     jql+="text ~ \"${GH_PR_URL_BASE}/${num}\""
   done
-  jql+=" order by created DESC"
+  jql="(${jql}) AND statusCategory != \"To Do\" order by created DESC"
   printf '%s/issues/?jql=%s' "$JIRA_BASE_URL" "$(urlencode "$jql")"
 }
 
@@ -256,8 +293,10 @@ print_jira_tickets() {
     echo -e "        the PR yet. Each ticket names its PR, so compare against the"
     echo -e "        commit list to find which."
     echo -e "      ${CYAN}·${RESET} Extra hits are usually [OpenPR] review tickets for superseded"
-    echo -e "        contributor PRs, or duplicates resolved Won't Do. Assign the"
-    echo -e "        ticket that shipped the fix and skip those."
+    echo -e "        contributor PRs, duplicates resolved Won't Do, or follow-up"
+    echo -e "        tickets already in progress that cite the PR. Tickets still"
+    echo -e "        in To Do are left out of the search. Assign the ticket that"
+    echo -e "        shipped the fix and skip the rest."
   fi
 
   if [[ ${#no_pr[@]} -gt 0 ]]; then
@@ -320,7 +359,7 @@ confirm_yn() {
 
 # ── Argument parsing ──────────────────────────────────────────────────────────
 VERSION=""
-BASE_BRANCH="main"
+BASE_BRANCH=""
 START_STEP=1
 DRY_RUN=false
 TICKETS_ONLY=false
@@ -373,8 +412,8 @@ if [[ "$(gh api "repos/$REPO" --jq '.permissions.admin' 2>/dev/null)" != "true" 
 fi
 
 # ── Internal config ───────────────────────────────────────────────────────────
-# The Jira site is internal, so it lives in a local file instead of this
-# script. Copy scripts/release.env.example to the path below and fill it in
+# The Jira site and Slack channel are internal, so they live in a local file
+# instead of this script. Copy scripts/release.env.example to the path below and fill it in
 # from the Releases page on Confluence. Nothing runs without it.
 RELEASE_CONFIG="${IONIC_RELEASE_CONFIG:-$HOME/.config/ionic-release.env}"
 if [[ ! -f "$RELEASE_CONFIG" ]]; then
@@ -383,13 +422,14 @@ if [[ ! -f "$RELEASE_CONFIG" ]]; then
   exit 1
 fi
 
-JIRA_BASE_URL=""; JIRA_PROJECT=""
+JIRA_BASE_URL=""; JIRA_PROJECT=""; SLACK_ANNOUNCE_CHANNEL=""
 # Parsed rather than sourced, so the file can only ever set these keys.
 while IFS='=' read -r key value || [[ -n "$key" ]]; do
   value="${value%\"}"; value="${value#\"}"
   case "$key" in
     JIRA_BASE_URL) JIRA_BASE_URL="${value%/}" ;;
     JIRA_PROJECT)  JIRA_PROJECT="$value" ;;
+    SLACK_ANNOUNCE_CHANNEL) SLACK_ANNOUNCE_CHANNEL="${value#\#}" ;;
   esac
 done < "$RELEASE_CONFIG"
 
@@ -403,43 +443,94 @@ if [[ ! "$JIRA_PROJECT" =~ ^[A-Z][A-Z0-9]+$ ]] || [[ "$JIRA_PROJECT" == "ABC" ]]
   echo "Error: JIRA_PROJECT in ${RELEASE_CONFIG} is missing or not a Jira project key (got: '${JIRA_PROJECT}')."
   exit 1
 fi
+if [[ ! "$SLACK_ANNOUNCE_CHANNEL" =~ ^[a-z0-9_-]+$ ]] || [[ "$SLACK_ANNOUNCE_CHANNEL" == "your-channel" ]]; then
+  echo "Error: SLACK_ANNOUNCE_CHANNEL in ${RELEASE_CONFIG} is missing or not a Slack channel name (got: '${SLACK_ANNOUNCE_CHANNEL}')."
+  exit 1
+fi
 JIRA_RELEASES_URL="${JIRA_BASE_URL}/projects/${JIRA_PROJECT}?selectedItem=com.atlassian.jira.jira-projects-plugin:release-page"
 
-# The workflow is dispatched with version=patch, so lerna bumps whatever
-# lerna.json on the base branch says. That makes it the source of truth for
-# the version npm will actually get.
-CURRENT_VERSION=$(gh api -H "Accept: application/vnd.github.raw" \
-  "repos/$REPO/contents/lerna.json?ref=$BASE_BRANCH" --jq '.version' 2>/dev/null || true)
-NEXT_VERSION=""
-if [[ "$CURRENT_VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-  NEXT_VERSION="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$(( BASH_REMATCH[3] + 1 ))"
+# The workflow is dispatched with version=patch or version=minor, so lerna
+# bumps whatever lerna.json on the base branch says. That makes it the source
+# of truth for the version npm will actually get.
+lerna_version() {
+  gh api -H "Accept: application/vnd.github.raw" \
+    "repos/$REPO/contents/lerna.json?ref=$1" --jq '.version' 2>/dev/null || true
+}
+
+# Prints the version a lerna bump of type $1 makes from version $2, or nothing
+# when $2 is not X.Y.Z.
+bump_version() {
+  [[ "$2" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || return 0
+  if [[ "$1" == minor ]]; then
+    echo "${BASH_REMATCH[1]}.$(( BASH_REMATCH[2] + 1 )).0"
+  else
+    echo "${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$(( BASH_REMATCH[3] + 1 ))"
+  fi
+}
+
+if [[ -n "$VERSION" && ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "Error: version must be in X.Y.Z format (e.g. 8.8.2), got: '$VERSION'"
+  exit 1
+fi
+if [[ "$VERSION" =~ ^[0-9]+\.0\.0$ ]]; then
+  echo "Error: ${VERSION} is a major release, which this script does not cover. Follow the Releases page on Confluence."
+  exit 1
+fi
+
+RELEASE_TYPE=patch
+if [[ "$VERSION" =~ \.0$ ]]; then
+  RELEASE_TYPE=minor
 fi
 
 VERSION_AUTO=false
 if [[ -z "$VERSION" ]]; then
   if ! $TICKETS_ONLY && [[ "$START_STEP" == 7 || "$START_STEP" == 8 ]]; then
     echo "Error: --step ${START_STEP} needs an explicit version. Once the release merges,"
-    echo "lerna.json on '${BASE_BRANCH}' already holds it, so the next patch would be one too far."
+    echo "lerna.json already holds it, so the next patch would be one too far."
     exit 1
   fi
-  if [[ -z "$NEXT_VERSION" ]]; then
-    echo "Error: could not read a release version from lerna.json on '${BASE_BRANCH}' (got: '${CURRENT_VERSION}')."
+  SOURCE_BRANCH="${BASE_BRANCH:-main}"
+  SOURCE_VERSION=$(lerna_version "$SOURCE_BRANCH")
+  VERSION=$(bump_version patch "$SOURCE_VERSION")
+  if [[ -z "$VERSION" ]]; then
+    echo "Error: could not read a release version from lerna.json on '${SOURCE_BRANCH}' (got: '${SOURCE_VERSION}')."
     echo "Pass the version explicitly, e.g. $0 8.8.2"
     exit 1
   fi
-  VERSION="$NEXT_VERSION"
   VERSION_AUTO=true
-fi
-
-if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo "Error: version must be in X.Y.Z format (e.g. 8.8.2), got: '$VERSION'"
-  exit 1
 fi
 
 # Derive branch names from version (e.g. 8.8.2 → 8.8.x)
 MAJOR=$(echo "$VERSION" | cut -d. -f1)
 MINOR=$(echo "$VERSION" | cut -d. -f2)
 VERSION_BRANCH="${MAJOR}.${MINOR}.x"
+
+# A minor releases from its feature branch and merges back into main, since
+# the feature branch is deleted after the release. It also starts a new
+# version branch off the previous one.
+PREV_VERSION_BRANCH=""
+PREV_PATCH_TAG=""
+if [[ "$RELEASE_TYPE" == minor ]]; then
+  BASE_BRANCH="${BASE_BRANCH:-feature-${MAJOR}.${MINOR}}"
+  MERGE_BRANCH=main
+  PREV_VERSION_BRANCH="${MAJOR}.$(( MINOR - 1 )).x"
+  PREV_PATCH_TAG=$(latest_patch_tag "${MAJOR}.$(( MINOR - 1 ))")
+  TYPE_LABEL="Minor"
+  # The previous version branch stays frozen too, since the new one starts
+  # from it. The unfreeze also opens the new version branch.
+  FREEZE_BRANCHES="main, ${BASE_BRANCH}, ${PREV_VERSION_BRANCH}"
+  UNFREEZE_BRANCHES="main, ${PREV_VERSION_BRANCH}, ${VERSION_BRANCH}"
+else
+  BASE_BRANCH="${BASE_BRANCH:-main}"
+  MERGE_BRANCH="$BASE_BRANCH"
+  TYPE_LABEL="Patch"
+  FREEZE_BRANCHES="${BASE_BRANCH}, ${VERSION_BRANCH}"
+  UNFREEZE_BRANCHES="$FREEZE_BRANCHES"
+fi
+
+CURRENT_VERSION=$(lerna_version "$BASE_BRANCH")
+NEXT_VERSION=$(bump_version "$RELEASE_TYPE" "$CURRENT_VERSION")
+
 RELEASE_BRANCH="release-${VERSION}"
 PR_TITLE="merge ${RELEASE_BRANCH}"
 WORKFLOW_NAME="Release - Ionic Framework"
@@ -479,7 +570,7 @@ if $TICKETS_ONLY; then
   elif [[ "$PREV_TAG_FOUND" != true ]]; then
     err "Previous tag '$PREV_TAG' not found on remote — nothing to compare against."
   fi
-  info "Comparing ${PREV_TAG}...${BASE_BRANCH}"
+  info "Comparing ${PREV_TAG}...${CHANGELOG_HEAD}"
 
   print_jira_tickets list_commits
   echo ""
@@ -498,7 +589,7 @@ fi
 # ── Banner ────────────────────────────────────────────────────────────────────
 echo ""
 echo -e "${BOLD}╔══════════════════════════════════════════════════╗${RESET}"
-echo -e "${BOLD}║   Ionic Framework Patch Release v${VERSION}         ║${RESET}"
+echo -e "${BOLD}║   Ionic Framework ${TYPE_LABEL} Release v${VERSION}         ║${RESET}"
 echo -e "${BOLD}╚══════════════════════════════════════════════════╝${RESET}"
 echo ""
 echo -e "  Release branch : ${CYAN}${RELEASE_BRANCH}${RESET}"
@@ -513,6 +604,22 @@ if $DRY_RUN; then
   alert_box "$YELLOW" \
     "DRY RUN — nothing will be created, triggered, or merged." \
     "Read-only lookups run for real; mutations are printed only."
+fi
+
+# A minor ships the whole feature branch, so make sure X.Y.0 was meant before
+# anything runs. Unlike the other prompts this one defaults to no.
+if [[ "$RELEASE_TYPE" == minor ]]; then
+  alert_box "$YELLOW" \
+    "v${VERSION} ends in .0, so this starts a MINOR release." \
+    "It releases ${BASE_BRANCH} and merges it into main."
+  if ! read -r -p "  $(echo -e "${YELLOW}?${RESET}") Start the minor release v${VERSION}? [y/N] " MINOR_REPLY; then
+    echo ""
+    err "stdin closed while waiting for an answer — aborting."
+  fi
+  if [[ ! "$MINOR_REPLY" =~ ^[Yy]([Ee][Ss])?$ ]]; then
+    echo -e "${RED}Release aborted.${RESET}"
+    exit 1
+  fi
 fi
 
 # A manually passed version was already chosen, so check here, after the
@@ -550,31 +657,53 @@ find_pr() {
 
 # Watches a PR's checks until they finish. Returns non-zero when a check
 # failed or no checks ever registered, so the caller can fall back to asking.
+# Takes the repo as an optional second argument, for the ionic-docs PRs.
 watch_checks() {
-  local num="$1" i out
+  local num="$1" repo="${2:-$REPO}" i out buckets
   # A PR opened seconds ago may not have registered its checks yet, and
   # `gh pr checks` errors out while there are none to report.
   for i in {1..20}; do
-    out=$(gh pr checks "$num" --repo "$REPO" 2>&1 || true)
+    out=$(gh pr checks "$num" --repo "$repo" 2>&1 || true)
     [[ "$out" == *"no checks reported"* ]] || break
     [[ $i -eq 20 ]] && { warn "No checks registered on PR #${num} after 2 minutes"; return 1; }
     sleep 6
   done
-  gh pr checks "$num" --repo "$REPO" --watch --fail-fast --interval 30
+
+  # --watch exits non-zero when the connection to GitHub drops, not only when
+  # a check fails. Read the checks themselves before calling it a failure, and
+  # keep watching while they are still running.
+  for i in {1..5}; do
+    gh pr checks "$num" --repo "$repo" --watch --fail-fast --interval 30 && return 0
+    buckets=$(gh pr checks "$num" --repo "$repo" --json bucket --jq '.[].bucket' 2>/dev/null || true)
+    if [[ -z "$buckets" ]]; then
+      warn "Lost contact with GitHub while watching PR #${num}, retrying in 15s..."
+      sleep 15
+    elif grep -qxE 'fail|cancel' <<< "$buckets"; then
+      return 1
+    elif ! grep -qx 'pending' <<< "$buckets"; then
+      return 0
+    else
+      warn "Watching PR #${num} stopped while checks were still running, resuming..."
+    fi
+  done
+  warn "Gave up watching PR #${num} after 5 attempts"
+  return 1
 }
 
-# The repo keeps 'Allow merge commits' off so contributor PRs get squashed,
-# but the release PRs must be regular merges. Step 7 turns it on for the
-# merges and turns it back off afterwards, including when the script exits
-# early, via the EXIT trap.
+# Both repos keep 'Allow merge commits' off so contributor PRs get squashed,
+# but the release PRs and the docs merges must be regular merges. These turn
+# it on for the merges and back off afterwards, including when the script
+# exits early, via the EXIT trap. Takes the repo as an optional argument.
 MERGE_COMMITS_ENABLED_BY_US=false
+MERGE_COMMITS_REPO="$REPO"
 
 enable_merge_commits() {
-  if [[ "$(gh api "repos/$REPO" --jq '.allow_merge_commit' 2>/dev/null)" == "true" ]]; then
+  MERGE_COMMITS_REPO="${1:-$REPO}"
+  if [[ "$(gh api "repos/$MERGE_COMMITS_REPO" --jq '.allow_merge_commit' 2>/dev/null)" == "true" ]]; then
     ok "'Allow merge commits' is already on, leaving it as found"
   elif $DRY_RUN; then
     dry "enable 'Allow merge commits' for the merges and disable it again after"
-  elif gh api -X PATCH "repos/$REPO" -F allow_merge_commit=true --silent; then
+  elif gh api -X PATCH "repos/$MERGE_COMMITS_REPO" -F allow_merge_commit=true --silent; then
     MERGE_COMMITS_ENABLED_BY_US=true
     trap restore_merge_commits EXIT
     # Route Ctrl+C through exit so the EXIT trap still runs.
@@ -585,7 +714,7 @@ enable_merge_commits() {
     # can still find the setting off. Wait for three consecutive reads of true.
     local streak=0 i
     for i in {1..30}; do
-      if [[ "$(gh api "repos/$REPO" --jq '.allow_merge_commit' 2>/dev/null)" == "true" ]]; then
+      if [[ "$(gh api "repos/$MERGE_COMMITS_REPO" --jq '.allow_merge_commit' 2>/dev/null)" == "true" ]]; then
         streak=$(( streak + 1 ))
         [[ $streak -ge 3 ]] && break
       else
@@ -595,7 +724,7 @@ enable_merge_commits() {
     done
     [[ $streak -ge 3 ]] || warn "The setting hasn't settled yet. If a merge below fails, the manual fallback covers it."
   else
-    warn "Could not enable 'Allow merge commits' (needs repo admin)."
+    warn "Could not enable 'Allow merge commits' on ${MERGE_COMMITS_REPO} (needs repo admin)."
     info "Enable it in repo settings, and disable it again after the merges."
     confirm "Press Enter once it's enabled..."
   fi
@@ -603,12 +732,12 @@ enable_merge_commits() {
 
 restore_merge_commits() {
   $MERGE_COMMITS_ENABLED_BY_US || return 0
-  if gh api -X PATCH "repos/$REPO" -F allow_merge_commit=false --silent; then
+  if gh api -X PATCH "repos/$MERGE_COMMITS_REPO" -F allow_merge_commit=false --silent; then
     MERGE_COMMITS_ENABLED_BY_US=false
     ok "Disabled 'Allow merge commits' again"
   else
     alert_box "$RED" \
-      "Could not disable 'Allow merge commits'." \
+      "Could not disable 'Allow merge commits' on ${MERGE_COMMITS_REPO}." \
       "Turn it off in repo settings by hand."
   fi
 }
@@ -618,7 +747,7 @@ restore_merge_commits() {
 # everything the earlier steps produced. That distinction is the whole point:
 # step 7 merges both PRs and GitHub deletes the release branch on merge, so by
 # step 8 the branch and the open PRs are gone by design. Step 8 (Jira) needs
-# neither; it recomputes the changelog from ${PREV_TAG}...${BASE_BRANCH}.
+# neither; it recomputes the changelog from ${PREV_TAG}...v${VERSION}.
 PR_MAIN_URL=""; PR_MAIN_STATE=""
 PR_VERSION_URL=""; PR_VERSION_STATE=""
 PR_MAIN_MERGED=false; PR_VERSION_MERGED=false
@@ -663,11 +792,11 @@ if [[ $START_STEP -gt 1 ]]; then
   # only confirms they landed. PRs survive the branch deletion, so they are
   # the one piece of step 6's state that is still readable at step 8.
   if [[ $START_STEP -ge 7 ]]; then
-    read -r PR_MAIN_URL PR_MAIN_STATE <<< "$(find_pr "$BASE_BRANCH")"
+    read -r PR_MAIN_URL PR_MAIN_STATE <<< "$(find_pr "$MERGE_BRANCH")"
     read -r PR_VERSION_URL PR_VERSION_STATE <<< "$(find_pr "$VERSION_BRANCH")"
 
     if [[ -z "$PR_MAIN_URL" ]] && $DRY_RUN; then
-      dry "assume PR ${RELEASE_BRANCH} → ${BASE_BRANCH} exists"
+      dry "assume PR ${RELEASE_BRANCH} → ${MERGE_BRANCH} exists"
       PR_MAIN_URL="$DRY_PR_MAIN_URL"; PR_MAIN_STATE="OPEN"
     fi
     if [[ -z "$PR_VERSION_URL" ]] && $DRY_RUN; then
@@ -681,9 +810,9 @@ if [[ $START_STEP -gt 1 ]]; then
     if [[ $START_STEP -eq 7 ]]; then
       # Step 7 still has merging to do, so a missing PR is fatal. An already
       # merged one is not: step 7 skips the merges that already happened.
-      [[ -n "$PR_MAIN_URL" ]]    || err "No PR found for ${RELEASE_BRANCH} → ${BASE_BRANCH}. Run step 6 first."
+      [[ -n "$PR_MAIN_URL" ]]    || err "No PR found for ${RELEASE_BRANCH} → ${MERGE_BRANCH}. Run step 6 first."
       [[ -n "$PR_VERSION_URL" ]] || err "No PR found for ${RELEASE_BRANCH} → ${VERSION_BRANCH}. Run step 6 first."
-      ok "PR (→ ${BASE_BRANCH}): ${PR_MAIN_URL} [${PR_MAIN_STATE}]"
+      ok "PR (→ ${MERGE_BRANCH}): ${PR_MAIN_URL} [${PR_MAIN_STATE}]"
       ok "PR (→ ${VERSION_BRANCH}): ${PR_VERSION_URL} [${PR_VERSION_STATE}]"
     else
       # Step 8 has nothing left to merge, so this is advisory. Someone may be
@@ -691,7 +820,7 @@ if [[ $START_STEP -gt 1 ]]; then
       if $PR_MAIN_MERGED && $PR_VERSION_MERGED; then
         ok "Both release PRs merged"
       else
-        warn "Release PRs are not both merged (${BASE_BRANCH}: ${PR_MAIN_STATE:-not found}, ${VERSION_BRANCH}: ${PR_VERSION_STATE:-not found})."
+        warn "Release PRs are not both merged (${MERGE_BRANCH}: ${PR_MAIN_STATE:-not found}, ${VERSION_BRANCH}: ${PR_VERSION_STATE:-not found})."
         warn "Step 7 may not have finished. The Jira release should come after the merges."
         confirm_yn "Continue to the Jira release anyway?" || exit 1
       fi
@@ -723,11 +852,62 @@ if ! gh api "repos/$REPO/git/ref/heads/$BASE_BRANCH" &>/dev/null; then
 fi
 ok "Base branch '$BASE_BRANCH' exists"
 
-# Verify version branch exists on remote
-if ! gh api "repos/$REPO/git/ref/heads/$VERSION_BRANCH" &>/dev/null; then
+# Verify version branch exists on remote. A minor starts a new one in step 4.
+VERSION_BRANCH_EXISTS=false
+if gh api "repos/$REPO/git/ref/heads/$VERSION_BRANCH" &>/dev/null; then
+  VERSION_BRANCH_EXISTS=true
+  ok "Version branch '$VERSION_BRANCH' exists"
+elif [[ "$RELEASE_TYPE" == minor ]]; then
+  if ! gh api "repos/$REPO/git/ref/heads/$PREV_VERSION_BRANCH" &>/dev/null; then
+    err "Neither '$VERSION_BRANCH' nor the previous version branch '$PREV_VERSION_BRANCH' exists on remote."
+  fi
+  ok "Version branch '$VERSION_BRANCH' will be created off '$PREV_VERSION_BRANCH' in step 4"
+else
   err "Version branch '$VERSION_BRANCH' not found on remote. For a patch release this should already exist."
 fi
-ok "Version branch '$VERSION_BRANCH' exists"
+
+# A minor ships only what the feature branch adds. Fixes waiting on main go
+# out as a patch first, and the feature branch then takes main, including
+# that patch's version bump.
+if [[ "$RELEASE_TYPE" == minor ]]; then
+  [[ -n "$PREV_PATCH_TAG" ]] || err "No v${MAJOR}.$(( MINOR - 1 )).* tag found to release on top of."
+
+  UNRELEASED=$(gh api "repos/$REPO/compare/${PREV_PATCH_TAG}...main" \
+    --jq '.commits[].commit.message | split("\n") | .[0]' 2>/dev/null | \
+    grep -E '^(feat|fix|perf)(\(|!?:)' || true)
+  if [[ -n "$UNRELEASED" ]]; then
+    warn "main has customer-facing commits that are not in ${PREV_PATCH_TAG}:"
+    echo "$UNRELEASED" | while IFS= read -r msg; do
+      echo -e "    ${YELLOW}•${RESET} $msg"
+    done
+    warn "Release them as a patch first (./scripts/release.sh), then sync main into ${BASE_BRANCH}."
+    confirm_yn "Continue with the minor anyway?" || exit 1
+  else
+    ok "main has nothing unreleased since ${PREV_PATCH_TAG}"
+  fi
+
+  # A feature branch missing main's commits would publish a minor without
+  # fixes the last patch already shipped, so these two checks have no override.
+  MISSING=$(gh api "repos/$REPO/compare/${BASE_BRANCH}...main" --jq '.ahead_by' 2>/dev/null || true)
+  if [[ ! "$MISSING" =~ ^[0-9]+$ ]]; then
+    err "Could not compare ${BASE_BRANCH} with main. Rerun once GitHub responds."
+  elif [[ "$MISSING" -gt 0 ]]; then
+    err "${BASE_BRANCH} is missing ${MISSING} commit(s) from main. Sync main into it, then rerun."
+  fi
+  ok "${BASE_BRANCH} has everything on main"
+
+  # The new version branch starts from the previous one, so that one needs
+  # the last patch merged in first.
+  if ! $VERSION_BRANCH_EXISTS; then
+    MISSING=$(gh api "repos/$REPO/compare/${PREV_VERSION_BRANCH}...${PREV_PATCH_TAG}" --jq '.ahead_by' 2>/dev/null || true)
+    if [[ ! "$MISSING" =~ ^[0-9]+$ ]]; then
+      err "Could not compare ${PREV_VERSION_BRANCH} with ${PREV_PATCH_TAG}. Rerun once GitHub responds."
+    elif [[ "$MISSING" -gt 0 ]]; then
+      err "${PREV_VERSION_BRANCH} does not have ${PREV_PATCH_TAG} yet. Merge that patch's release PR into it, then rerun."
+    fi
+    ok "${PREV_VERSION_BRANCH} has ${PREV_PATCH_TAG}"
+  fi
+fi
 
 # Check release branch doesn't already exist
 if gh api "repos/$REPO/git/ref/heads/$RELEASE_BRANCH" &>/dev/null 2>&1; then
@@ -761,7 +941,7 @@ step 3 $TOTAL_STEPS "Code freeze"
 
 echo ""
 echo -e "  Post this message in the relevant Slack channels:"
-alert_box "$YELLOW" ":snowflake: Code freeze on ${BASE_BRANCH}, ${VERSION_BRANCH} :snowflake:"
+alert_box "$YELLOW" ":snowflake: Code freeze on ${FREEZE_BRANCHES} :snowflake:"
 confirm "Press Enter once you've posted the code freeze message..."
 
 fi # end step 3
@@ -769,7 +949,27 @@ fi # end step 3
 # ── Step 4: Create release branch ─────────────────────────────────────────────
 if [[ $START_STEP -le 4 ]]; then
 
-step 4 $TOTAL_STEPS "Create release branch"
+step 4 $TOTAL_STEPS "Create branches"
+
+if [[ "$RELEASE_TYPE" == minor ]]; then
+  if gh api "repos/$REPO/git/ref/heads/$VERSION_BRANCH" &>/dev/null; then
+    ok "Version branch '$VERSION_BRANCH' already exists"
+  else
+    PREV_SHA=$(gh api "repos/$REPO/git/ref/heads/$PREV_VERSION_BRANCH" --jq '.object.sha') \
+      || err "Failed to resolve HEAD SHA for '$PREV_VERSION_BRANCH'"
+    if $DRY_RUN; then
+      dry "create branch '$VERSION_BRANCH' from '$PREV_VERSION_BRANCH' ($PREV_SHA)"
+    else
+      info "Creating '$VERSION_BRANCH' from '$PREV_VERSION_BRANCH' ($PREV_SHA)..."
+      gh api "repos/$REPO/git/refs" \
+        --method POST \
+        -f ref="refs/heads/$VERSION_BRANCH" \
+        -f sha="$PREV_SHA" \
+        --silent
+      ok "Branch '$VERSION_BRANCH' created on remote"
+    fi
+  fi
+fi
 
 if gh api "repos/$REPO/git/ref/heads/$RELEASE_BRANCH" &>/dev/null 2>&1; then
   warn "Branch '$RELEASE_BRANCH' already exists — skipping creation"
@@ -799,7 +999,7 @@ if [[ $START_STEP -le 5 ]]; then
 step 5 $TOTAL_STEPS "Trigger release workflow"
 
 if $DRY_RUN; then
-  dry "trigger '${WORKFLOW_NAME}' on '$RELEASE_BRANCH' (release-type=production, version=patch, tag=latest)"
+  dry "trigger '${WORKFLOW_NAME}' on '$RELEASE_BRANCH' (release-type=production, version=${RELEASE_TYPE}, tag=latest)"
   dry "wait for the workflow run to complete (15–30 min) — skipped"
   ok "Workflow step skipped (dry-run)"
 else
@@ -809,7 +1009,7 @@ gh workflow run "$WORKFLOW_NAME" \
   --repo "$REPO" \
   --ref "$RELEASE_BRANCH" \
   -f release-type=production \
-  -f version=patch \
+  -f version="$RELEASE_TYPE" \
   -f tag=latest
 
 info "Waiting for workflow run to register..."
@@ -856,21 +1056,21 @@ if [[ $START_STEP -le 6 ]]; then
 step 6 $TOTAL_STEPS "Create PRs"
 
 # PR into main
-PR_MAIN_URL=$(gh pr list --repo "$REPO" --head "$RELEASE_BRANCH" --base "$BASE_BRANCH" --state open --json url -q '.[0].url' 2>/dev/null || true)
+PR_MAIN_URL=$(gh pr list --repo "$REPO" --head "$RELEASE_BRANCH" --base "$MERGE_BRANCH" --state open --json url -q '.[0].url' 2>/dev/null || true)
 if [[ -n "$PR_MAIN_URL" ]]; then
-  ok "PR (→ ${BASE_BRANCH}) already exists: ${PR_MAIN_URL}"
+  ok "PR (→ ${MERGE_BRANCH}) already exists: ${PR_MAIN_URL}"
 elif $DRY_RUN; then
-  dry "create PR ${RELEASE_BRANCH} → ${BASE_BRANCH} (title: '${PR_TITLE}', body: 'v${VERSION}')"
+  dry "create PR ${RELEASE_BRANCH} → ${MERGE_BRANCH} (title: '${PR_TITLE}', body: 'v${VERSION}')"
   PR_MAIN_URL="$DRY_PR_MAIN_URL"
 else
-  info "Creating PR: ${RELEASE_BRANCH} → ${BASE_BRANCH}..."
+  info "Creating PR: ${RELEASE_BRANCH} → ${MERGE_BRANCH}..."
   PR_MAIN_URL=$(gh pr create \
     --repo "$REPO" \
     --head "$RELEASE_BRANCH" \
-    --base "$BASE_BRANCH" \
+    --base "$MERGE_BRANCH" \
     --title "$PR_TITLE" \
-    --body "v${VERSION}") || err "Failed to create PR into ${BASE_BRANCH}"
-  ok "PR (→ ${BASE_BRANCH}): ${PR_MAIN_URL}"
+    --body "v${VERSION}") || err "Failed to create PR into ${MERGE_BRANCH}"
+  ok "PR (→ ${MERGE_BRANCH}): ${PR_MAIN_URL}"
 fi
 
 # PR into version branch
@@ -965,21 +1165,21 @@ else
 fi
 
 # Merge into main (requires bypass)
-info "Merging ${RELEASE_BRANCH} → ${BASE_BRANCH} (bypass branch protection required)..."
+info "Merging ${RELEASE_BRANCH} → ${MERGE_BRANCH} (bypass branch protection required)..."
 if $PR_MAIN_MERGED; then
-  ok "Already merged into ${BASE_BRANCH}, skipping"
+  ok "Already merged into ${MERGE_BRANCH}, skipping"
 elif $DRY_RUN; then
-  dry "regular-merge PR #${PR_MAIN_NUM} → ${BASE_BRANCH} (subject: '${PR_TITLE}', body: 'v${VERSION}')"
-  ok "Merge into ${BASE_BRANCH} skipped (dry-run)"
+  dry "regular-merge PR #${PR_MAIN_NUM} → ${MERGE_BRANCH} (subject: '${PR_TITLE}', body: 'v${VERSION}')"
+  ok "Merge into ${MERGE_BRANCH} skipped (dry-run)"
 elif gh pr merge "$PR_MAIN_NUM" \
   --repo "$REPO" \
   --merge \
   --subject "$PR_TITLE" \
   --body "v${VERSION}" \
   --admin; then
-  ok "Merged into ${BASE_BRANCH}"
+  ok "Merged into ${MERGE_BRANCH}"
 else
-  warn "Could not auto-merge the ${BASE_BRANCH} PR (likely needs 'Bypass branch protection')."
+  warn "Could not auto-merge the ${MERGE_BRANCH} PR (likely needs 'Bypass branch protection')."
   alert_box "$RED" "IMPORTANT: Use a regular merge commit — NOT squash/rebase."
   info "Merge it manually at: ${PR_MAIN_URL}"
   info "  Subject : ${PR_TITLE}"
@@ -1002,9 +1202,14 @@ step 8 $TOTAL_STEPS "Jira release"
 # Recompute the customer-facing changes so they're visible here for the
 # release notes, and surface the release date span for the Jira release field.
 compute_changelog
+# A minor's Jira release starts at the previous minor, not the last patch.
+DATE_TAG="$PREV_TAG"
+if [[ "$RELEASE_TYPE" == minor ]]; then
+  DATE_TAG="v${MAJOR}.$(( MINOR - 1 )).0"
+fi
 PREV_RELEASE_DATE=""
-if [[ -n "$PREV_TAG" ]]; then
-  PREV_RELEASE_DATE=$(gh release view "$PREV_TAG" --repo "$REPO" --json publishedAt -q '.publishedAt' 2>/dev/null | cut -dT -f1 || true)
+if [[ -n "$DATE_TAG" ]]; then
+  PREV_RELEASE_DATE=$(gh release view "$DATE_TAG" --repo "$REPO" --json publishedAt -q '.publishedAt' 2>/dev/null | cut -dT -f1 || true)
 fi
 TODAY=$(date +%Y-%m-%d)
 
@@ -1014,7 +1219,7 @@ info "Releases page: ${JIRA_RELEASES_URL}"
 echo ""
 info "Release date for the Jira release field:"
 if [[ -n "$PREV_RELEASE_DATE" ]]; then
-  echo -e "    Previous release (${PREV_TAG}): ${PREV_RELEASE_DATE}"
+  echo -e "    Previous release (${DATE_TAG}): ${PREV_RELEASE_DATE}"
 fi
 echo -e "    Release date (today)      : ${BOLD}${TODAY}${RESET}"
 
@@ -1047,15 +1252,29 @@ echo -e "${BOLD}${GREEN}╚═════════════════�
 echo ""
 GH_RELEASE_URL="https://github.com/${REPO}/releases/tag/v${VERSION}"
 
+# The feature branch is done once its release is out. Deleting it stays
+# manual: the feature-* protection rule has to be renamed first, and the
+# script shouldn't edit repo rules.
+if [[ "$RELEASE_TYPE" == minor ]]; then
+  echo -e "  Delete ${BOLD}${BASE_BRANCH}${RESET}, which should no longer be used:"
+  echo -e "    ${CYAN}□${RESET} In https://github.com/${REPO}/settings/branches, edit the 'feature-*' rule"
+  echo -e "        and change its pattern to 'sfeature-*' so GitHub allows the delete"
+  echo -e "    ${CYAN}□${RESET} Delete the branch:"
+  echo -e "        gh api -X DELETE repos/${REPO}/git/refs/heads/${BASE_BRANCH}"
+  echo -e "    ${CYAN}□${RESET} Change the rule's pattern back to 'feature-*'"
+  confirm "Press Enter once the feature branch is deleted and the rule restored..."
+  echo ""
+fi
+
 echo -e "  Post this in the relevant Slack channels to end the code freeze:"
-alert_box "$GREEN" ":fire: Code unfreeze on ${BASE_BRANCH}, ${VERSION_BRANCH} :fire:"
+alert_box "$GREEN" ":fire: Code unfreeze on ${UNFREEZE_BRANCHES} :fire:"
 
 # Release announcement. We post a link to the GitHub release
 # page with a random celebratory emoji (pick your own — this is just a suggestion).
 EMOJIS=(🎉 🚀 🥳 🎊 🙌 ✨ 🔥 🎈 🌮 🦄 🍾 ⭐ 💜 🕺 🐙 🧨)
 SUGGESTED_EMOJI="${EMOJIS[$((RANDOM % ${#EMOJIS[@]}))]}"
 
-echo -e "  Also announce the release in the relevant Slack channels"
+echo -e "  Also announce the release in ${BOLD}#${SLACK_ANNOUNCE_CHANNEL}${RESET}"
 echo -e "  (the version should link to the GitHub release page):"
 alert_box "$GREEN" "Ionic Framework v${VERSION} has been released! ${SUGGESTED_EMOJI}"
 info "Release link: ${GH_RELEASE_URL}"
@@ -1064,3 +1283,214 @@ echo ""
 info "npm: https://www.npmjs.com/package/@ionic/core/v/${VERSION}"
 info "GH release: ${GH_RELEASE_URL}"
 echo ""
+
+# ── Docs (minor only) ─────────────────────────────────────────────────────────
+# A minor's docs wait on ionic-docs' feature branch until the release is out.
+# Like the release PRs, the sync and the merge into main must be regular merge
+# commits: a squash leaves the merge base behind, and the next sync replays
+# every commit since it.
+DOCS_REPO="ionic-team/ionic-docs"
+DOCS_BRANCH="feature-${MAJOR}.${MINOR}"
+DOCS_SYNC_BRANCH="sync-${DOCS_BRANCH}-with-main"
+# none: no docs feature branch. manual: the wrap-up lists the steps. done:
+# merged here.
+DOCS_STATE=none
+DOCS_BEHIND=0
+
+# Waits for a docs PR's checks. A failure falls back to asking, the same as
+# the release PRs, rather than merging over a red PR.
+docs_wait_for_checks() {
+  local num="$1" url="$2"
+  info "Waiting for checks on ionic-docs PR #${num}..."
+  if watch_checks "$num" "$DOCS_REPO"; then
+    ok "Checks passed"
+  else
+    warn "Checks did not all pass (see above)."
+    confirm "Press Enter once ${url} is green and ready to merge (Ctrl+C to abort)..."
+  fi
+}
+
+# Merges a docs PR with a regular merge commit, or asks for it by hand when
+# GitHub refuses.
+docs_merge_pr() {
+  local num="$1" url="$2" subject="$3" body="$4"
+  enable_merge_commits "$DOCS_REPO"
+  if gh pr merge "$num" --repo "$DOCS_REPO" --merge --subject "$subject" --body "$body"; then
+    ok "Merged ${url}"
+  else
+    warn "Could not merge ionic-docs PR #${num}."
+    alert_box "$RED" "IMPORTANT: Use a regular merge commit, NOT squash or rebase."
+    info "Merge it manually at: ${url}"
+    info "  Subject : ${subject}"
+    info "  Body    : ${body}"
+    confirm "Press Enter once that PR is merged..."
+  fi
+  restore_merge_commits
+  trap - EXIT INT TERM
+}
+
+# Lists the files where the docs feature branch adds a dev build version
+# (such as 9.0.15-dev.11796247574.1ecbe59d) over main. Reads the added lines
+# rather than a known file list, so it holds however the dev builds are pinned.
+docs_dev_build_files() {
+  gh api "repos/$DOCS_REPO/compare/main...${DOCS_BRANCH}" \
+    --jq '.files[] | select(("\n" + (.patch // "")) | test("\n[+][^\n]*-dev[.][0-9]")) | .filename' \
+    2>/dev/null || true
+}
+
+if [[ "$RELEASE_TYPE" == minor ]]; then
+  echo -e "${BOLD}${CYAN}Docs${RESET}"
+  if ! gh api "repos/$DOCS_REPO/branches/$DOCS_BRANCH" --silent 2>/dev/null; then
+    info "ionic-docs has no ${DOCS_BRANCH} branch, so there are no docs to merge"
+  else
+    DOCS_STATE=manual
+    DOCS_BEHIND=$(gh api "repos/$DOCS_REPO/compare/${DOCS_BRANCH}...main" --jq '.ahead_by' 2>/dev/null || true)
+    if [[ ! "$DOCS_BEHIND" =~ ^[0-9]+$ ]]; then
+      DOCS_BEHIND=unknown
+      warn "Could not compare ionic-docs' ${DOCS_BRANCH} with main, so the docs steps are listed below."
+    else
+      if [[ "$DOCS_BEHIND" -eq 0 ]]; then
+        ok "ionic-docs' ${DOCS_BRANCH} has everything on main"
+      else
+        warn "ionic-docs' ${DOCS_BRANCH} is missing ${DOCS_BEHIND} commit(s) from main"
+      fi
+      echo ""
+      if [[ "$DOCS_BEHIND" -gt 0 ]]; then
+        info "Automatic: sync main into ${DOCS_BRANCH}, then merge it into main, both"
+        info "through PRs with regular merge commits."
+      else
+        info "Automatic: merge ${DOCS_BRANCH} into main through a PR with a regular merge commit."
+      fi
+      info "The merge into main waits for a code owner approval."
+      info "Manual: the docs steps are added to the wrap-up list below."
+      echo ""
+      if confirm_yn "Handle the docs automatically?"; then
+        DOCS_STATE=auto
+      fi
+    fi
+  fi
+
+  if [[ "$DOCS_STATE" == auto ]] && $DRY_RUN; then
+    [[ "$DOCS_BEHIND" -gt 0 ]] && dry "open ${DOCS_SYNC_BRANCH} → ${DOCS_BRANCH} in ionic-docs, watch its checks and regular-merge it"
+    dry "check ${DOCS_BRANCH} for dev build versions, open ${DOCS_BRANCH} → main, wait for checks and an approval, and regular-merge it"
+    DOCS_STATE=done
+  fi
+
+  # Sync main into the docs feature branch. GitHub's merges API makes the
+  # merge commit on a new branch, so no local clone of ionic-docs is needed.
+  if [[ "$DOCS_STATE" == auto && "$DOCS_BEHIND" -gt 0 ]]; then
+    echo ""
+    DOCS_SYNC_URL=$(gh pr list --repo "$DOCS_REPO" --head "$DOCS_SYNC_BRANCH" --base "$DOCS_BRANCH" --state open --json url -q '.[0].url' 2>/dev/null || true)
+    if [[ -n "$DOCS_SYNC_URL" ]]; then
+      ok "Sync PR already exists: ${DOCS_SYNC_URL}"
+    elif gh api "repos/$DOCS_REPO/branches/$DOCS_SYNC_BRANCH" --silent 2>/dev/null; then
+      warn "ionic-docs already has a ${DOCS_SYNC_BRANCH} branch with no open PR."
+      info "Delete it, or finish the docs by hand from the list below."
+      DOCS_STATE=manual
+    else
+      info "Syncing main into ionic-docs' ${DOCS_BRANCH}..."
+      DOCS_SHA=$(gh api "repos/$DOCS_REPO/git/ref/heads/$DOCS_BRANCH" --jq '.object.sha') || \
+        err "Could not read ionic-docs' ${DOCS_BRANCH}"
+      gh api -X POST "repos/$DOCS_REPO/git/refs" -f ref="refs/heads/$DOCS_SYNC_BRANCH" -f sha="$DOCS_SHA" --silent || \
+        err "Could not create ${DOCS_SYNC_BRANCH} in ionic-docs"
+      if gh api -X POST "repos/$DOCS_REPO/merges" -f base="$DOCS_SYNC_BRANCH" -f head=main \
+        -f commit_message="Merge branch 'main' into ${DOCS_BRANCH}" --silent 2>/dev/null; then
+        DOCS_SYNC_URL=$(gh pr create --repo "$DOCS_REPO" --head "$DOCS_SYNC_BRANCH" --base "$DOCS_BRANCH" \
+          --title "chore(merge): merge main into ${DOCS_BRANCH}" \
+          --body "Sync ${DOCS_BRANCH} with main before it merges into main.") || \
+          err "Failed to create the ionic-docs sync PR"
+        ok "Sync PR: ${DOCS_SYNC_URL}"
+      else
+        # Usually a conflict. Remove the branch so the next run starts clean.
+        gh api -X DELETE "repos/$DOCS_REPO/git/refs/heads/$DOCS_SYNC_BRANCH" --silent 2>/dev/null || true
+        warn "GitHub could not merge main into ionic-docs' ${DOCS_BRANCH}, usually because of a conflict."
+        info "Sync it by hand, then finish the docs from the list below."
+        DOCS_STATE=manual
+      fi
+    fi
+
+    if [[ "$DOCS_STATE" == auto ]]; then
+      DOCS_SYNC_NUM=$(grep -oE '[0-9]+$' <<< "$DOCS_SYNC_URL")
+      docs_wait_for_checks "$DOCS_SYNC_NUM" "$DOCS_SYNC_URL"
+      docs_merge_pr "$DOCS_SYNC_NUM" "$DOCS_SYNC_URL" "chore(merge): merge main into ${DOCS_BRANCH} (#${DOCS_SYNC_NUM})" \
+        "Sync ${DOCS_BRANCH} with main."
+    fi
+  fi
+
+  # The docs feature branch pins Ionic dev builds so its demos show the new
+  # features. Those have to become the released version before main gets them.
+  if [[ "$DOCS_STATE" == auto ]]; then
+    echo ""
+    DEV_FILES=$(docs_dev_build_files)
+    while [[ -n "$DEV_FILES" ]]; do
+      warn "ionic-docs' ${DOCS_BRANCH} still uses Ionic dev builds in:"
+      while IFS= read -r f; do echo "      ${f}"; done <<< "$DEV_FILES"
+      info "Replace them with ${VERSION} (StackBlitz package.json and lockfiles) or"
+      info "@ionic/core@${MAJOR} (demo CDN links), and merge that into ${DOCS_BRANCH}."
+      confirm "Press Enter once that PR is merged..."
+      DEV_FILES=$(docs_dev_build_files)
+      # A docs page can mention a dev version on purpose, so let the dev
+      # overrule a match that isn't a pin.
+      if [[ -n "$DEV_FILES" ]] && ! confirm_yn "Dev build versions are still there. Check again? (n continues anyway)"; then
+        break
+      fi
+    done
+    [[ -z "$DEV_FILES" ]] && ok "No dev build versions found in what ${DOCS_BRANCH} adds over main"
+
+    DOCS_MAIN_PR=$(gh pr list --repo "$DOCS_REPO" --head "$DOCS_BRANCH" --base main --state all \
+      --json url,state -q '.[0] | select(.) | "\(.url) \(.state)"' 2>/dev/null || true)
+    DOCS_MAIN_URL="${DOCS_MAIN_PR%% *}"
+    if [[ "$DOCS_MAIN_PR" == *" MERGED" ]]; then
+      ok "${DOCS_BRANCH} is already merged into main: ${DOCS_MAIN_URL}"
+    else
+      if [[ -n "$DOCS_MAIN_PR" && "$DOCS_MAIN_PR" == *" OPEN" ]]; then
+        ok "PR into main already exists: ${DOCS_MAIN_URL}"
+      else
+        DOCS_MAIN_URL=$(gh pr create --repo "$DOCS_REPO" --head "$DOCS_BRANCH" --base main \
+          --title "merge ${DOCS_BRANCH}" --body "Docs for v${MAJOR}.${MINOR}.") || \
+          err "Failed to create the ionic-docs PR into main"
+        ok "PR into main: ${DOCS_MAIN_URL}"
+      fi
+      DOCS_MAIN_NUM=$(grep -oE '[0-9]+$' <<< "$DOCS_MAIN_URL")
+      docs_wait_for_checks "$DOCS_MAIN_NUM" "$DOCS_MAIN_URL"
+      # Admins can't bypass this review on ionic-docs' main, so wait for it.
+      while [[ "$(gh pr view "$DOCS_MAIN_NUM" --repo "$DOCS_REPO" --json reviewDecision -q '.reviewDecision' 2>/dev/null || true)" != "APPROVED" ]]; do
+        info "The PR into main needs an approval from a code owner (ionic-team/framework):"
+        echo "    ${DOCS_MAIN_URL}"
+        confirm "Press Enter once it's approved..."
+      done
+      ok "Approved"
+      docs_merge_pr "$DOCS_MAIN_NUM" "$DOCS_MAIN_URL" "merge ${DOCS_BRANCH} (#${DOCS_MAIN_NUM})" \
+        "Docs for v${MAJOR}.${MINOR}."
+    fi
+    DOCS_STATE=done
+    # ionic-docs deletes a merged PR's branch on its own, unless a setting or
+    # an open PR into the branch stops it.
+    if gh api "repos/$DOCS_REPO/branches/$DOCS_BRANCH" --silent 2>/dev/null; then
+      info "Delete ionic-docs' ${DOCS_BRANCH}, which should no longer be used:"
+      echo "    gh api -X DELETE repos/${DOCS_REPO}/git/refs/heads/${DOCS_BRANCH}"
+    else
+      ok "ionic-docs' ${DOCS_BRANCH} is merged and deleted"
+    fi
+  fi
+  echo ""
+fi
+
+if [[ "$RELEASE_TYPE" == minor ]]; then
+  echo -e "  Wrap up the minor:"
+  if [[ "$DOCS_STATE" == manual ]]; then
+    if [[ "$DOCS_BEHIND" != 0 ]]; then
+      echo -e "    ${CYAN}□${RESET} Sync main into ionic-docs' ${DOCS_BRANCH} with a regular merge commit"
+    fi
+    echo -e "    ${CYAN}□${RESET} In ionic-docs' ${DOCS_BRANCH}, replace dev build versions: ${VERSION} in"
+    echo -e "        StackBlitz package.json and lockfiles, @ionic/core@${MAJOR} in usage demo CDN links"
+    echo -e "    ${CYAN}□${RESET} Merge ionic-docs' ${DOCS_BRANCH} into its main with a regular merge commit"
+  fi
+  echo -e "    ${CYAN}□${RESET} Publish the v${MAJOR}.${MINOR} release blog post"
+  echo -e "    ${CYAN}□${RESET} Mark the Ionic Framework v${MAJOR}.${MINOR} epic and its child tasks Done"
+  echo -e "    ${CYAN}□${RESET} Create the Ionic Framework v${MAJOR}.$(( MINOR + 1 )) epic if it doesn't exist"
+  echo -e "    ${CYAN}□${RESET} Clone the v${MAJOR}.${MINOR} release blog task into the v${MAJOR}.$(( MINOR + 1 )) epic"
+  echo -e "    ${CYAN}□${RESET} Optional: sync main into the major branches, next in ionic-framework"
+  echo -e "        and major-* in ionic-docs"
+  echo ""
+fi
