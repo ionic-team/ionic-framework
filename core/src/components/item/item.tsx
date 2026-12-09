@@ -511,10 +511,11 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
     const inList = hostContext('ion-list', this.el) && !hostContext('ion-radio-group', this.el);
     /**
      * In a sliding item the `ion-item-sliding` is the list item, so that the item and its
-     * options are one list item for assistive technology. Only a direct child is checked,
-     * so the items of a list nested inside a sliding item keep their role.
+     * options are one list item for assistive technology. The item can be wrapped in
+     * another element, so the closest sliding item or list is checked. The items of a
+     * list nested inside a sliding item find that list first and keep their role.
      */
-    const inItemSliding = this.el.parentElement?.tagName === 'ION-ITEM-SLIDING';
+    const inItemSliding = this.el.closest('ion-item-sliding, ion-list')?.tagName === 'ION-ITEM-SLIDING';
 
     /**
      * Inputs and textareas do not need to show a cursor pointer.
