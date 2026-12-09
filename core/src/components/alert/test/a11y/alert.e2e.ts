@@ -413,3 +413,111 @@ configs({ directions: ['ltr'] }).forEach(({ title, screenshot, config }) => {
     });
   });
 });
+
+/**
+ * This behavior does not vary across directions.
+ */
+configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('alert: accessibility tree'), () => {
+    test('should expose the dialog with its title, message and buttons', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-alert header="Delete file?" sub-header="report.pdf" message="This cannot be undone."></ion-alert>
+
+        <script>
+          const alert = document.querySelector('ion-alert');
+          alert.buttons = [{ text: 'Cancel', role: 'cancel' }, { text: 'Delete', role: 'destructive' }];
+        </script>
+      `,
+        config
+      );
+
+      const ionAlertDidPresent = await page.spyOnEvent('ionAlertDidPresent');
+      const alert = page.locator('ion-alert');
+
+      await alert.evaluate((el: HTMLIonAlertElement) => el.present());
+      await ionAlertDidPresent.next();
+
+      await expect(alert).toMatchAriaSnapshot(`
+        - alertdialog "Delete file? report.pdf":
+          - /children: deep-equal
+          - heading "Delete file?" [level=2]
+          - heading "report.pdf" [level=3]
+          - text: This cannot be undone.
+          - button "Cancel"
+          - button "Delete"
+      `);
+    });
+
+    test('should expose radio inputs with their checked and disabled states', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-alert header="Sort by"></ion-alert>
+
+        <script>
+          const alert = document.querySelector('ion-alert');
+          alert.inputs = [
+            { type: 'radio', label: 'Name', value: 'name', checked: true },
+            { type: 'radio', label: 'Date', value: 'date' },
+            { type: 'radio', label: 'Size', value: 'size', disabled: true },
+          ];
+          alert.buttons = ['OK'];
+        </script>
+      `,
+        config
+      );
+
+      const ionAlertDidPresent = await page.spyOnEvent('ionAlertDidPresent');
+      const alert = page.locator('ion-alert');
+
+      await alert.evaluate((el: HTMLIonAlertElement) => el.present());
+      await ionAlertDidPresent.next();
+
+      await expect(alert).toMatchAriaSnapshot(`
+        - alertdialog "Sort by":
+          - /children: deep-equal
+          - heading "Sort by" [level=2]
+          - radiogroup:
+            - radio "Name" [checked]
+            - radio "Date"
+            - radio "Size" [disabled]
+          - button "OK"
+      `);
+    });
+
+    test('should expose checkbox inputs with their checked and disabled states', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-alert header="Notifications"></ion-alert>
+
+        <script>
+          const alert = document.querySelector('ion-alert');
+          alert.inputs = [
+            { type: 'checkbox', label: 'Email', value: 'email', checked: true },
+            { type: 'checkbox', label: 'Push', value: 'push' },
+            { type: 'checkbox', label: 'SMS', value: 'sms', disabled: true },
+          ];
+          alert.buttons = ['OK'];
+        </script>
+      `,
+        config
+      );
+
+      const ionAlertDidPresent = await page.spyOnEvent('ionAlertDidPresent');
+      const alert = page.locator('ion-alert');
+
+      await alert.evaluate((el: HTMLIonAlertElement) => el.present());
+      await ionAlertDidPresent.next();
+
+      await expect(alert).toMatchAriaSnapshot(`
+        - alertdialog "Notifications":
+          - /children: deep-equal
+          - heading "Notifications" [level=2]
+          - checkbox "Email" [checked]
+          - checkbox "Push"
+          - checkbox "SMS" [disabled]
+          - button "OK"
+      `);
+    });
+  });
+});
