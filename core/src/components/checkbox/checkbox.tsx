@@ -1,8 +1,8 @@
 import type { ComponentInterface, EventEmitter } from '@stencil/core';
-import { Build, Component, Element, Event, Host, Listen, Method, Prop, State, forceUpdate, h } from '@stencil/core';
+import { Build, Component, Element, Event, Host, Method, Prop, State, forceUpdate, h } from '@stencil/core';
 import { checkInvalidState, createItemMultipleInputsObserver } from '@utils/forms';
 import type { Attributes } from '@utils/helpers';
-import { inheritAriaAttributes, raf, renderHiddenInput } from '@utils/helpers';
+import { inheritAriaAttributes, renderHiddenInput } from '@utils/helpers';
 import { createColorClasses, hostContext } from '@utils/theme';
 
 import { config } from '../../global/config';
@@ -10,13 +10,6 @@ import { getIonTheme } from '../../global/ionic-global';
 import type { Color, Theme } from '../../interface';
 
 import type { CheckboxChangeEventDetail } from './checkbox-interface';
-
-/**
- * Slotted label content that handles its own click, so clicking it
- * should not toggle the checkbox.
- */
-const INTERACTIVE_LABEL_CONTENT =
-  'a[href], button, details, embed, iframe, select, textarea, input:not([type="hidden"]), audio[controls], video[controls], [contenteditable]:not([contenteditable="false"]), .ion-activatable';
 
 /**
  * @virtualProp {"ios" | "md"} mode - The mode determines the platform behaviors of the component.
@@ -49,16 +42,6 @@ export class Checkbox implements ComponentInterface {
   private inheritedAttributes: Attributes = {};
   private validationObserver?: MutationObserver;
   private itemFocusObserver?: MutationObserver;
-  private nativeInput?: HTMLInputElement;
-
-  /**
-   * Set when a click starts on the slotted label content, and cleared when
-   * that click reaches the label text wrapper. If it is still set when the
-   * label forwards its click to the native input, the slotted content either
-   * handled the click itself or stopped its propagation, so the checkbox
-   * must not toggle.
-   */
-  private skipLabelActivation = false;
 
   @Element() el!: HTMLIonCheckboxElement;
 
@@ -308,69 +291,11 @@ export class Checkbox implements ComponentInterface {
   };
 
   /**
-   * Prevents toggling the checkbox when slotted label content handles its
-   * own click: either it is interactive content, such as a button or link,
-   * or its click handler stops propagation, such as an icon that opens a
-   * help popover.
-   *
-   * Clicking anything inside of the `<label>` causes the browser to forward
-   * a second click to the native input once the first click finishes
-   * dispatching. Stopping propagation of the first click does not cancel
-   * that forwarded click, so it is cancelled here instead.
-   */
-  @Listen('click', { capture: true })
-  onClickCapture(ev: MouseEvent) {
-    if (ev.composedPath()[0] === this.nativeInput) {
-      if (this.skipLabelActivation) {
-        this.skipLabelActivation = false;
-        // Prevent the native input from toggling and the host from emitting the click.
-        ev.preventDefault();
-        ev.stopPropagation();
-      }
-      return;
-    }
-
-    this.skipLabelActivation = false;
-
-    /**
-     * The target is retargeted to the host's tree, so a click inside the
-     * checkbox's own shadow root targets the host, while a click inside
-     * the shadow root of slotted content, such as an ion-icon, targets
-     * that content.
-     */
-    const { el } = this;
-    const target = ev.target as Element;
-    if (target !== el && el.contains(target)) {
-      this.skipLabelActivation = true;
-
-      // The flag only needs to survive until the forwarded click, which is
-      // dispatched synchronously. Clear it in case the browser never forwards.
-      raf(() => (this.skipLabelActivation = false));
-    }
-  }
-
-  /**
    * Stops propagation when the display label is clicked,
    * otherwise, two clicks will be triggered.
    */
   private onDivLabelClick = (ev: MouseEvent) => {
     ev.stopPropagation();
-
-    if (!this.skipLabelActivation) {
-      return;
-    }
-
-    const interactive = (ev.target as Element).closest(INTERACTIVE_LABEL_CONTENT);
-
-    /**
-     * The click reached the label text without being stopped, so the
-     * checkbox should toggle unless it started on interactive content.
-     * Chromium and Firefox already skip label activation for interactive
-     * content, but WebKit does not.
-     */
-    if (interactive === null || !this.el.contains(interactive)) {
-      this.skipLabelActivation = false;
-    }
   };
 
   /**
@@ -505,7 +430,6 @@ export class Checkbox implements ComponentInterface {
             disabled={disabled}
             id={inputId}
             onChange={this.toggleChecked}
-            ref={(nativeEl) => (this.nativeInput = nativeEl)}
             required={required}
             {...inheritedAttributes}
           />

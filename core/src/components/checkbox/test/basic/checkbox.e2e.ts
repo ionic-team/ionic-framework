@@ -141,59 +141,6 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       // Verify the click was triggered exactly once
       expect(clickCount).toBe(1);
     });
-
-    test('should not toggle when a button in the label is clicked', async ({ page }) => {
-      await page.setContent(
-        `
-        <ion-checkbox>
-          Accept the <button type="button" id="terms">terms</button>
-        </ion-checkbox>
-      `,
-        config
-      );
-
-      const ionChange = await page.spyOnEvent('ionChange');
-      const checkbox = page.locator('ion-checkbox');
-
-      await page.locator('#terms').click();
-      await page.waitForChanges();
-
-      expect(ionChange).not.toHaveReceivedEvent();
-      await expect(checkbox).toHaveJSProperty('checked', false);
-    });
-
-    test('should not toggle when label content that stops click propagation is clicked', async ({ page }) => {
-      await page.setContent(
-        `
-        <ion-checkbox justify="space-between">
-          <div>
-            Description
-            <ion-icon id="help" name="help-circle-outline"></ion-icon>
-          </div>
-        </ion-checkbox>
-        <script>
-          document.querySelector('#help').addEventListener('click', (ev) => ev.stopPropagation());
-        </script>
-      `,
-        config
-      );
-
-      const ionChange = await page.spyOnEvent('ionChange');
-      const checkbox = page.locator('ion-checkbox');
-
-      await page.locator('#help').click();
-      await page.waitForChanges();
-
-      expect(ionChange).not.toHaveReceivedEvent();
-      await expect(checkbox).toHaveJSProperty('checked', false);
-
-      // Clicking the rest of the label should still toggle the checkbox.
-      await page.getByText('Description').click({ position: { x: 5, y: 5 } });
-      await page.waitForChanges();
-
-      expect(ionChange).toHaveReceivedEventTimes(1);
-      await expect(checkbox).toHaveJSProperty('checked', true);
-    });
   });
 
   test.describe(title('checkbox: ionFocus'), () => {
