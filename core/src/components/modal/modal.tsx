@@ -1055,6 +1055,13 @@ export class Modal implements ComponentInterface, OverlayInterface {
      * animation has to stay until the modal is removed.
      */
     if (role !== GESTURE && this.animation) {
+      /**
+       * Destroying the animation drops its onFinish callbacks, so let a
+       * breakpoint change that is still animating settle first.
+       */
+      if (this.sheetTransition) {
+        await this.sheetTransition;
+      }
       this.animation.destroy();
       this.animation = undefined;
     }
