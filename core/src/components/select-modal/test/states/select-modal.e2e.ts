@@ -7,16 +7,12 @@ import { configs, test } from '@utils/test/playwright';
 configs({ directions: ['ltr'], modes: ['ios', 'md'] }).forEach(({ config, screenshot, title }) => {
   test.describe(title('select-modal: states'), () => {
     /**
-     * `(any-hover: hover)` evaluates to "none" in all three mobile-emulated
-     * projects, suppressing the hover rules:
-     *
-     * - Chromium and WebKit suppress it because of hasTouch and isMobile.
-     * - Headless Firefox doesn't detect input devices and reports no hover
-     *   capability regardless of context options, so override it via
-     *   launchOptions.firefoxUserPrefs. Bit values: 4 = FINE (mouse),
-     *   8 = HOVER, 12 = FINE | HOVER.
-     *
-     * Viewport, userAgent, and scale factor remain mobile-sized.
+     * The Mobile Chrome and Mobile Safari projects emulate a touch device,
+     * so `(any-hover: hover)` does not match and the hover styles never
+     * apply. Turning off hasTouch and isMobile lets the hover styles apply
+     * while the viewport, user agent, and scale factor stay mobile-sized.
+     * The Mobile Firefox project is desktop Firefox with a mobile viewport,
+     * so it already supports hover.
      */
     test.use({
       hasTouch: false,

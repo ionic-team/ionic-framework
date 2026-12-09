@@ -188,12 +188,12 @@
 
 .action-sheet-destructive,
 .action-sheet-destructive.ion-activated,
-.action-sheet-destructive.ion-focused {
+.action-sheet-destructive.ion-focused:not(.ion-activated) {
   color: $action-sheet-ios-button-destructive-text-color;
 }
 
 @media (any-hover: hover) {
-  .action-sheet-destructive:hover {
+  .action-sheet-destructive:not(:disabled):hover {
     color: $action-sheet-ios-button-destructive-text-color;
   }
 }
