@@ -24,6 +24,7 @@ This is a comprehensive list of the breaking changes introduced in the major ver
   - [Datetime](#version-10x-datetime)
   - [Grid](#version-10x-grid)
   - [Input Otp](#version-10x-input-otp)
+  - [Item Sliding](#version-10x-item-sliding)
   - [Label](#version-10x-label)
   - [Nav Link](#version-10x-nav-link)
   - [Radio Group](#version-10x-radio-group)
@@ -245,6 +246,12 @@ To reorder two columns where column 1 has `size="9" push="3"` and column 2 has `
 Converted `ion-input-otp` to use [Shadow DOM](https://developer.mozilla.org/en-US/docs/Web/Web_Components/Using_shadow_DOM).
 
 If you were targeting the internals of `ion-input-otp` in your CSS, you will need to target the `group`, `container`, `native`, `separator` or `description` [Shadow Parts](https://ionicframework.com/docs/theming/css-shadow-parts) instead, or use the provided CSS Variables.
+
+<h4 id="version-10x-item-sliding">Item Sliding</h4>
+
+Inside an `ion-list`, `role="listitem"` is now set on `ion-item-sliding` instead of the `ion-item` inside it, so that the item and its options are announced as one list item.
+
+If you were targeting `ion-item[role="listitem"]` inside an `ion-item-sliding`, target the `ion-item-sliding` instead. An `aria-label` that names the list item should be set on the `ion-item-sliding`.
 
 <h4 id="version-10x-label">Label</h4>
 
