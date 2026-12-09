@@ -31,10 +31,14 @@
 #   ./scripts/release.sh 8.8.2 --dry-run
 #   ./scripts/release.sh 8.8.2 --tickets
 #   ./scripts/release.sh 9.1.0 --dry-run
+#   ./scripts/release.sh 9.1.0 --from feature-9.1-modular
 #
 # The script walks through each step of the release process,
 # executing mechanical steps automatically and pausing for human
 # judgment where required. Use --step to resume from a specific step.
+#
+# --from replaces the branch the release is cut from: main for a patch,
+# feature-X.Y for a minor. Use it when a minor's branch has another name.
 #
 # --tickets skips the release entirely and only prints Jira search links
 # for the tickets behind everything that shipped since the previous tag.
