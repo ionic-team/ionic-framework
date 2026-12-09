@@ -105,3 +105,38 @@ configs({ directions: ['ltr'] }).forEach(({ title, config, screenshot }) => {
     });
   });
 });
+
+/**
+ * This behavior does not vary across directions.
+ */
+configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('checkbox: accessibility tree'), () => {
+    test('should expose the name and checked state', async ({ page }) => {
+      await page.setContent(
+        `
+        <main>
+          <ion-checkbox>Unchecked</ion-checkbox>
+          <ion-checkbox checked="true">Checked</ion-checkbox>
+          <ion-checkbox indeterminate="true">Indeterminate</ion-checkbox>
+          <ion-checkbox disabled="true">Disabled</ion-checkbox>
+          <ion-checkbox aria-label="Aria label"></ion-checkbox>
+          <ion-checkbox helper-text="Helper text">With helper text</ion-checkbox>
+        </main>
+      `,
+        config
+      );
+
+      // The checkmark icon should not be announced
+      await expect(page.locator('main')).toMatchAriaSnapshot(`
+        - main:
+          - /children: deep-equal
+          - checkbox "Unchecked"
+          - checkbox "Checked" [checked]
+          - checkbox "Indeterminate" [checked=mixed]
+          - checkbox "Disabled" [disabled]
+          - checkbox "Aria label"
+          - checkbox "With helper text Helper text"
+      `);
+    });
+  });
+});

@@ -113,3 +113,40 @@ configs({ directions: ['ltr'] }).forEach(({ title, screenshot, config }) => {
     });
   });
 });
+
+/**
+ * This behavior does not vary across directions.
+ */
+configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('range: accessibility tree'), () => {
+    test('should expose the name and value', async ({ page }) => {
+      await page.setContent(
+        `
+        <main>
+          <ion-range label="Volume" value="40"></ion-range>
+          <ion-range aria-label="Aria label" value="10"></ion-range>
+          <ion-range label="Brightness" pin="true" ticks="true" snaps="true" step="10" value="50"></ion-range>
+          <ion-range label="Price" dual-knobs="true"></ion-range>
+          <ion-range label="Disabled" disabled="true" value="20"></ion-range>
+        </main>
+      `,
+        config
+      );
+
+      await expect(page.locator('main')).toMatchAriaSnapshot(`
+        - main:
+          - /children: deep-equal
+          - text: Volume
+          - slider "Volume 40"
+          - slider "Aria label"
+          - text: Brightness
+          - slider "Brightness 50": "50"
+          - text: Price
+          - slider "Price 0 0"
+          - slider "Price 0 0"
+          - text: Disabled
+          - slider "Disabled 20" [disabled]
+      `);
+    });
+  });
+});
