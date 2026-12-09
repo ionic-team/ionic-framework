@@ -128,3 +128,43 @@ configs().forEach(({ title, config }) => {
     });
   });
 });
+
+/**
+ * This behavior does not vary across directions.
+ */
+configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('input-otp: accessibility tree'), () => {
+    test('should expose the group and each box', async ({ page }) => {
+      await page.setContent(
+        `
+        <main>
+          <ion-input-otp>Enter the code sent to your phone</ion-input-otp>
+          <ion-input-otp value="12"></ion-input-otp>
+          <ion-input-otp aria-label="Verification code"></ion-input-otp>
+          <ion-input-otp disabled="true"></ion-input-otp>
+        </main>
+      `,
+        config
+      );
+
+      // Empty boxes after the next one to fill are hidden until they can be reached
+      await expect(page.locator('main')).toMatchAriaSnapshot(`
+        - main:
+          - /children: deep-equal
+          - group "One-time password input":
+            - textbox "Input 1 of 4"
+          - text: Enter the code sent to your phone
+          - group "One-time password input":
+            - textbox "Input 1 of 4":
+              - text: "1"
+            - textbox "Input 2 of 4":
+              - text: "2"
+            - textbox "Input 3 of 4"
+          - group "Verification code":
+            - textbox "Input 1 of 4"
+          - group "One-time password input":
+            - textbox "Input 1 of 4" [disabled]
+      `);
+    });
+  });
+});

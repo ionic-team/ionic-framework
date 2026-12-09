@@ -54,4 +54,41 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
       await expect(nativeButton).toHaveAttribute('aria-pressed', 'true');
     });
   });
+
+  test.describe(title('input password toggle: accessibility tree'), () => {
+    test('should expose the toggle state', async ({ page }) => {
+      await page.setContent(
+        `
+        <main>
+          <ion-input label="Password" type="password" value="secret">
+            <ion-input-password-toggle slot="end"></ion-input-password-toggle>
+          </ion-input>
+        </main>
+      `,
+        config
+      );
+
+      const main = page.locator('main');
+
+      await expect(main).toMatchAriaSnapshot(`
+        - main:
+          - /children: deep-equal
+          - textbox "Password":
+            - /placeholder: ""
+            - text: secret
+          - button "Show password"
+      `);
+
+      await page.locator('ion-input-password-toggle button').click();
+
+      await expect(main).toMatchAriaSnapshot(`
+        - main:
+          - /children: deep-equal
+          - textbox "Password":
+            - /placeholder: ""
+            - text: secret
+          - button "Hide password" [pressed]
+      `);
+    });
+  });
 });
