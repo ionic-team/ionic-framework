@@ -67,6 +67,24 @@ describe('ion-item', () => {
     expect(item.getAttribute('role')).toBe(null);
   });
 
+  it('should not have a role when wrapped in another element inside item sliding', async () => {
+    const page = await newSpecPage({
+      components: [Item, ItemSliding, List],
+      html: `
+        <ion-list>
+          <ion-item-sliding>
+            <div>
+              <ion-item>Hello World</ion-item>
+            </div>
+          </ion-item-sliding>
+        </ion-list>
+      `,
+    });
+
+    const item = page.body.querySelector('ion-item')!;
+    expect(item.getAttribute('role')).toBe(null);
+  });
+
   it('should keep the listitem role in a list nested inside item sliding', async () => {
     const page = await newSpecPage({
       components: [Item, ItemSliding, List],

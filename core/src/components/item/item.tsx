@@ -207,7 +207,8 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
     /**
      * A non-clickable item renders a `div`, which ARIA doesn't allow a name on, so an
      * `aria-label` written after load also stays on the Host, which is a `listitem`
-     * when the item is in an `ion-list`.
+     * when the item is in an `ion-list`, unless it's the item of an `ion-item-sliding`,
+     * which takes the role instead.
      */
     this.ariaController = createAttributeController(
       this.el,
