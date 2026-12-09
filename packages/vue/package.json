@@ -79,7 +79,7 @@
   },
   "dependencies": {
     "@ionic/core": "^9.0.15",
-    "@stencil/vue-output-target": "0.14.7",
+    "@stencil/vue-output-target": "0.15.2",
     "ionicons": "^8.1.1"
   },
   "vetur": {
