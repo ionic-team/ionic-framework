@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [9.0.16](https://github.com/ionic-team/ionic-framework/compare/v9.0.15...v9.0.16) (2026-12-09)
+
+### Bug Fixes
+
+* **action-sheet:** keep destructive button color on hover and focus in ios ([#31859](https://github.com/ionic-team/ionic-framework/issues/31859)) ([7e97d86](https://github.com/ionic-team/ionic-framework/commit/7e97d860ec6755a0f690aec861cad50aa896a2cc))
+* **deps:** update @stencil/vue-output-target to 0.15.2 ([#31898](https://github.com/ionic-team/ionic-framework/issues/31898)) ([aa2d154](https://github.com/ionic-team/ionic-framework/commit/aa2d154ba17e32f11ec3bb1629e1e4e679138292))
+* **overlays:** respect keyboardClose ([#31867](https://github.com/ionic-team/ionic-framework/issues/31867)) ([ffddf77](https://github.com/ionic-team/ionic-framework/commit/ffddf7746f3187a004ca4af5335969dba86d559c)), closes [#31199](https://github.com/ionic-team/ionic-framework/issues/31199)
+* **popover:** dismiss inline popover when its parent is removed ([#31868](https://github.com/ionic-team/ionic-framework/issues/31868)) ([dd78ea4](https://github.com/ionic-team/ionic-framework/commit/dd78ea496f7e589e32d75537ef7623ac94921998)), closes [#31858](https://github.com/ionic-team/ionic-framework/issues/31858) [#30544](https://github.com/ionic-team/ionic-framework/issues/30544)
+* **rtl:** ion-item padding in safari < 16.4 ([#31847](https://github.com/ionic-team/ionic-framework/issues/31847)) ([4d0c012](https://github.com/ionic-team/ionic-framework/commit/4d0c01215f7797dd82bc7a35d80b8373e292cc08)), closes [#30106](https://github.com/ionic-team/ionic-framework/issues/30106)
+
+
 ## [9.0.15](https://github.com/ionic-team/ionic-framework/compare/v9.0.14...v9.0.15) (2026-12-02)
 
 ### Bug Fixes
