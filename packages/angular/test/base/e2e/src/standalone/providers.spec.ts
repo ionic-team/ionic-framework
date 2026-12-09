@@ -10,4 +10,8 @@ test.describe('Providers', () => {
 
     await expect(page.locator('#keyboard-height')).toHaveText('12345');
   });
+
+  test('should export the core APIs', async ({ page }) => {
+    await expect(page.locator('#core-exports-loaded')).toHaveText('true');
+  });
 });
