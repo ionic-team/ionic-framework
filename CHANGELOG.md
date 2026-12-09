@@ -3,6 +3,35 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [9.0.16](https://github.com/ionic-team/ionic-framework/compare/v9.0.15...v9.0.16) (2026-12-09)
+
+### Bug Fixes
+
+* **action-sheet:** keep destructive button color on hover and focus in ios ([#31859](https://github.com/ionic-team/ionic-framework/issues/31859)) ([7e97d86](https://github.com/ionic-team/ionic-framework/commit/7e97d860ec6755a0f690aec861cad50aa896a2cc))
+* **angular:** update page revealed by swipe back ([#31856](https://github.com/ionic-team/ionic-framework/issues/31856)) ([c97274d](https://github.com/ionic-team/ionic-framework/commit/c97274d354c955388b149f8ab43b1c23c8ff23cc)), closes [#31851](https://github.com/ionic-team/ionic-framework/issues/31851)
+* **deps:** update @stencil/vue-output-target to 0.15.2 ([#31898](https://github.com/ionic-team/ionic-framework/issues/31898)) ([aa2d154](https://github.com/ionic-team/ionic-framework/commit/aa2d154ba17e32f11ec3bb1629e1e4e679138292))
+* **overlays:** respect keyboardClose ([#31867](https://github.com/ionic-team/ionic-framework/issues/31867)) ([ffddf77](https://github.com/ionic-team/ionic-framework/commit/ffddf7746f3187a004ca4af5335969dba86d559c)), closes [#31199](https://github.com/ionic-team/ionic-framework/issues/31199)
+* **popover:** dismiss inline popover when its parent is removed ([#31868](https://github.com/ionic-team/ionic-framework/issues/31868)) ([dd78ea4](https://github.com/ionic-team/ionic-framework/commit/dd78ea496f7e589e32d75537ef7623ac94921998)), closes [#31858](https://github.com/ionic-team/ionic-framework/issues/31858) [#30544](https://github.com/ionic-team/ionic-framework/issues/30544)
+* **react:** keep an IonPage in a modal from taking over the route ([#31865](https://github.com/ionic-team/ionic-framework/issues/31865)) ([e4078c2](https://github.com/ionic-team/ionic-framework/commit/e4078c2a51eb39007da8f6bb95ebb5f5ff3a911b))
+* **rtl:** ion-item padding in safari < 16.4 ([#31847](https://github.com/ionic-team/ionic-framework/issues/31847)) ([4d0c012](https://github.com/ionic-team/ionic-framework/commit/4d0c01215f7797dd82bc7a35d80b8373e292cc08)), closes [#30106](https://github.com/ionic-team/ionic-framework/issues/30106)
+* **vue:** release a page's DOM after navigating away from it ([#31871](https://github.com/ionic-team/ionic-framework/issues/31871)) ([ad7e31c](https://github.com/ionic-team/ionic-framework/commit/ad7e31c9e7c7ac6f0c9accf7c2f68b5e396e2ace))
+
+
+## [9.0.15](https://github.com/ionic-team/ionic-framework/compare/v9.0.14...v9.0.15) (2026-12-02)
+
+### Bug Fixes
+
+* **alert, toast:** run the handler of the pressed cancel button ([#31821](https://github.com/ionic-team/ionic-framework/issues/31821)) ([e890307](https://github.com/ionic-team/ionic-framework/commit/e890307945dcdb427fa88ab1e573412dd5e24d4b)), closes [#23037](https://github.com/ionic-team/ionic-framework/issues/23037)
+* **menu:** cancel pending swipe when animating ([#31840](https://github.com/ionic-team/ionic-framework/issues/31840)) ([945d9ba](https://github.com/ionic-team/ionic-framework/commit/945d9ba645e195f9e71d743f7edc2e953662dfb9)), closes [#31839](https://github.com/ionic-team/ionic-framework/issues/31839)
+* **popover:** expose the popover as a dialog to assistive technology ([#31824](https://github.com/ionic-team/ionic-framework/issues/31824)) ([774f130](https://github.com/ionic-team/ionic-framework/commit/774f1300eb1d2d2384bb6fc3c70ec4159e757e88)), closes [#31823](https://github.com/ionic-team/ionic-framework/issues/31823)
+* **react-router:** keep pages in back history mounted after a replace ([#31827](https://github.com/ionic-team/ionic-framework/issues/31827)) ([35281e5](https://github.com/ionic-team/ionic-framework/commit/35281e5720eb2ec6850bd50a97ecf78e7eeee79c)), closes [#31815](https://github.com/ionic-team/ionic-framework/issues/31815)
+* **react:** select tabs from IonTabsContext without a router outlet ([#31830](https://github.com/ionic-team/ionic-framework/issues/31830)) ([33b8c7e](https://github.com/ionic-team/ionic-framework/commit/33b8c7e42087c4def7808466ec64f6bd439441eb)), closes [#30037](https://github.com/ionic-team/ionic-framework/issues/30037)
+* **tab-button:** restore keyboard focus ([#31568](https://github.com/ionic-team/ionic-framework/issues/31568)) ([5a3edc3](https://github.com/ionic-team/ionic-framework/commit/5a3edc359bd8df184a5e59ed4ec8dd87d96f176d)), closes [#30648](https://github.com/ionic-team/ionic-framework/issues/30648)
+* **tabs:** name the missing tab in the getTab error ([#31832](https://github.com/ionic-team/ionic-framework/issues/31832)) ([d7cc89e](https://github.com/ionic-team/ionic-framework/commit/d7cc89e09b64d7ef9b205ad7a62cc490a29edab5))
+* **vue:** emit tab change events after the tab switches without a router outlet ([#31831](https://github.com/ionic-team/ionic-framework/issues/31831)) ([bc77534](https://github.com/ionic-team/ionic-framework/commit/bc775347579f97ea8bc4d24464d3e0fb04735148))
+* **vue:** prevent tab buttons from navigating without a router outlet ([#31834](https://github.com/ionic-team/ionic-framework/issues/31834)) ([3bdc3de](https://github.com/ionic-team/ionic-framework/commit/3bdc3dec8244e8682439d4163970940217a9be6e))
+
+
 ## [9.0.14](https://github.com/ionic-team/ionic-framework/compare/v9.0.13...v9.0.14) (2026-11-25)
 
 ### Bug Fixes
