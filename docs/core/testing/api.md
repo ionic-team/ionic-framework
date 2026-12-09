@@ -19,7 +19,7 @@ The default [`test` function](https://playwright.dev/docs/api/class-test) has be
 | skip    | [E2ESkip](https://github.com/ionic-team/ionic-framework/blob/main/core/src/utils/test/playwright/playwright-declarations.ts) | Used to skip tests based on text direction, mode, or browser |
 
 > [!NOTE]
-> Screen reader tests import `test` from `@utils/test/playwright/voiceover` instead, which adds Guidepup's `voiceOver` fixture. For Axe checks, aria snapshots and screen reader automation refer to [Accessibility Testing](./accessibility-testing.md).
+> Screen reader tests import `test` from `@utils/test/playwright/voiceover` instead, which adds Guidepup's `voiceOver` fixture. For screen reader tests refer to [Accessibility Testing](./accessibility-testing.md).
 
 <details>
 
