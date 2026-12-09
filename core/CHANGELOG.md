@@ -3,6 +3,22 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [9.1.0](https://github.com/ionic-team/ionic-framework/compare/v9.0.16...v9.1.0) (2026-12-09)
+
+### Features
+
+* **accordion-group:** add headingLevel property ([#31852](https://github.com/ionic-team/ionic-framework/issues/31852)) ([a8c455f](https://github.com/ionic-team/ionic-framework/commit/a8c455f4eb7ab29cbe58a3f8fa684a6910e72106)), closes [#31621](https://github.com/ionic-team/ionic-framework/issues/31621)
+* **config:** add haptics config option to disable haptic feedback ([#31724](https://github.com/ionic-team/ionic-framework/issues/31724)) ([52ce6ff](https://github.com/ionic-team/ionic-framework/commit/52ce6ffb9cbc72d0ea05ea2b603ea149717b442c)), closes [#28719](https://github.com/ionic-team/ionic-framework/issues/28719)
+* **fab-button:** add animated prop to disable state transitions and expose inner part ([#31743](https://github.com/ionic-team/ionic-framework/issues/31743)) ([0113c64](https://github.com/ionic-team/ionic-framework/commit/0113c6446997a22959e418bf90e1e86bef4103f7)), closes [#20177](https://github.com/ionic-team/ionic-framework/issues/20177)
+* **fab-list:** add animated prop to disable the staggered reveal ([#31778](https://github.com/ionic-team/ionic-framework/issues/31778)) ([d040bed](https://github.com/ionic-team/ionic-framework/commit/d040bed45c73b8752af1e094246f735d86fe2b86))
+* **haptics:** add a cancelable ionHaptic event ([#31812](https://github.com/ionic-team/ionic-framework/issues/31812)) ([bd0ba66](https://github.com/ionic-team/ionic-framework/commit/bd0ba66af79792483e67d29feb426412d690b0ff)), closes [#28719](https://github.com/ionic-team/ionic-framework/issues/28719) [#31724](https://github.com/ionic-team/ionic-framework/issues/31724)
+* **input-otp:** add hint text and input label formatter ([#31661](https://github.com/ionic-team/ionic-framework/issues/31661)) ([067f4ad](https://github.com/ionic-team/ionic-framework/commit/067f4ad78fb4b23ebc8e0c4c6ecfc8d29b623f76)), closes [#31619](https://github.com/ionic-team/ionic-framework/issues/31619) [ionic-team/ionic-docs#4809](https://github.com/ionic-team/ionic-docs/issues/4809)
+* **range:** report which knob moved in knob move events ([#31754](https://github.com/ionic-team/ionic-framework/issues/31754)) ([79f9891](https://github.com/ionic-team/ionic-framework/commit/79f98911160541892b92d96c367b4bded0e1b117)), closes [#25216](https://github.com/ionic-team/ionic-framework/issues/25216) [#30952](https://github.com/ionic-team/ionic-framework/issues/30952)
+* **react-router:** support react router 7 ([#31508](https://github.com/ionic-team/ionic-framework/issues/31508)) ([54a6bb5](https://github.com/ionic-team/ionic-framework/commit/54a6bb581b2f06346b650201a54e9735d96be132)), closes [#30745](https://github.com/ionic-team/ionic-framework/issues/30745)
+* **router:** support catch-all routes in ion-route ([#31611](https://github.com/ionic-team/ionic-framework/issues/31611)) ([d70c578](https://github.com/ionic-team/ionic-framework/commit/d70c5780e768e7cc3a20b450fd1c88819652c458)), closes [#24726](https://github.com/ionic-team/ionic-framework/issues/24726)
+* **toggle:** add checkedIcon and uncheckedIcon props ([#31774](https://github.com/ionic-team/ionic-framework/issues/31774)) ([35fc1c0](https://github.com/ionic-team/ionic-framework/commit/35fc1c0324ba8672e4ad254170deef7faeca57c2)), closes [#30996](https://github.com/ionic-team/ionic-framework/issues/30996)
+
+
 ## [9.0.16](https://github.com/ionic-team/ionic-framework/compare/v9.0.15...v9.0.16) (2026-12-09)
 
 ### Bug Fixes
