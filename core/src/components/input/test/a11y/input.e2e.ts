@@ -222,4 +222,24 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
       `);
     });
   });
+
+  test.describe(title('input: accessible description'), () => {
+    test('should describe the input with the helper text', async ({ page }) => {
+      await page.setContent(
+        `<ion-input label="Email" helper-text="Helper text" error-text="Error text"></ion-input>`,
+        config
+      );
+
+      await expect(page.getByRole('textbox', { name: 'Email' })).toHaveAccessibleDescription('Helper text');
+    });
+
+    test('should describe the input with the error text when invalid', async ({ page }) => {
+      await page.setContent(
+        `<ion-input label="Email" class="ion-invalid ion-touched" helper-text="Helper text" error-text="Error text"></ion-input>`,
+        config
+      );
+
+      await expect(page.getByRole('textbox', { name: 'Email' })).toHaveAccessibleDescription('Error text');
+    });
+  });
 });

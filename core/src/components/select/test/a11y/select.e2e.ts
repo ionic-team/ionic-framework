@@ -155,4 +155,24 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
       `);
     });
   });
+
+  test.describe(title('select: accessible description'), () => {
+    test('should describe the select with the helper text', async ({ page }) => {
+      await page.setContent(
+        `<ion-select label="Fruit" helper-text="Helper text" error-text="Error text"><ion-select-option value="apple">Apple</ion-select-option></ion-select>`,
+        config
+      );
+
+      await expect(page.getByRole('button', { name: 'Fruit' })).toHaveAccessibleDescription('Helper text');
+    });
+
+    test('should describe the select with the error text when invalid', async ({ page }) => {
+      await page.setContent(
+        `<ion-select label="Fruit" class="ion-invalid ion-touched" helper-text="Helper text" error-text="Error text"><ion-select-option value="apple">Apple</ion-select-option></ion-select>`,
+        config
+      );
+
+      await expect(page.getByRole('button', { name: 'Fruit' })).toHaveAccessibleDescription('Error text');
+    });
+  });
 });
