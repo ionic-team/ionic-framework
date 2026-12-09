@@ -31,8 +31,8 @@ describe('Click Controller', () => {
 
   const click = (target: Element) => target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
-  const attach = (getNativeInput?: () => HTMLInputElement | undefined) => {
-    controller = createClickController(host, getNativeInput);
+  const attach = (getNativeInput?: () => HTMLInputElement | undefined, options?: { defaultSlot?: boolean }) => {
+    controller = createClickController(host, getNativeInput, options);
     host.addEventListener('click', (ev) => controller.handleClickCapture(ev), { capture: true });
   };
 
@@ -305,6 +305,129 @@ describe('Click Controller', () => {
       controller.rejectFocus(focusFrom(outside));
 
       expect(focus).not.toHaveBeenCalled();
+    });
+  });
+
+  /**
+   * Without the option, content with no slot attribute is not slotted, so a
+   * click on it does not affect the click the label forwards.
+   */
+  describe('without the default slot option', () => {
+    it('should not treat content without a slot attribute as slotted', () => {
+      slotted.removeAttribute('slot');
+      attach(() => nativeInput);
+
+      click(slotted);
+      click(nativeInput);
+
+      expect(propagated).toEqual(['slotted', 'host']);
+    });
+  });
+
+  /**
+   * ion-checkbox wraps its default slot in a label pointing at a native
+   * control in its shadow root. Any content in the default slot counts as
+   * slotted, and the label calls `handleLabelClick` on the way out so a click
+   * on plain label text still toggles the control. The mock document has no
+   * slot assignment, so the label's handler runs from the host's bubble phase.
+   * It also ignores `capture`, running every listener in bubble order, so these
+   * avoid slotted content that stops propagation.
+   */
+  describe('with the default slot', () => {
+    let shadowInput: HTMLInputElement;
+    let label: HTMLSpanElement;
+    let link: HTMLAnchorElement;
+    let linkText: HTMLSpanElement;
+
+    // The forwarded click on the native control, and whether it was cancelled.
+    let forwarded: MouseEvent;
+
+    const composedClick = (target: Element) => {
+      forwarded = new MouseEvent('click', { bubbles: true, composed: true, cancelable: true });
+      target.dispatchEvent(forwarded);
+    };
+
+    beforeEach(() => {
+      // Default-slotted content carries no slot attribute.
+      slotted.removeAttribute('slot');
+      nativeInput.remove();
+
+      label = document.createElement('span');
+      label.id = 'label';
+      label.textContent = 'Accept';
+
+      link = document.createElement('a');
+      link.id = 'link';
+      link.href = '#terms';
+      linkText = document.createElement('span');
+      linkText.id = 'link-text';
+      link.appendChild(linkText);
+
+      slotted.append(label, link);
+
+      shadowInput = document.createElement('input');
+      shadowInput.id = 'shadow-native';
+      host.attachShadow({ mode: 'open' }).appendChild(shadowInput);
+
+      attach(() => shadowInput, { defaultSlot: true });
+      host.addEventListener('click', (ev) => controller.handleLabelClick(ev));
+    });
+
+    it('should let a click on the native control through untouched', () => {
+      composedClick(shadowInput);
+
+      expect(propagated).toEqual(['shadow-native']);
+      expect(forwarded.defaultPrevented).toBe(false);
+    });
+
+    it('should let the forwarded click toggle after a click on plain label text', () => {
+      click(label);
+      composedClick(shadowInput);
+
+      expect(propagated).toEqual(['label', 'shadow-native']);
+      expect(forwarded.defaultPrevented).toBe(false);
+    });
+
+    it('should cancel the forwarded click after a click on interactive slotted content', () => {
+      click(link);
+      composedClick(shadowInput);
+
+      expect(propagated).toEqual(['link']);
+      expect(forwarded.defaultPrevented).toBe(true);
+    });
+
+    it('should cancel the forwarded click after a click inside interactive slotted content', () => {
+      click(linkText);
+      composedClick(shadowInput);
+
+      expect(propagated).toEqual(['link-text']);
+      expect(forwarded.defaultPrevented).toBe(true);
+    });
+
+    it('should let the native control click through once the frame has passed', () => {
+      click(link);
+      flushFrames();
+      composedClick(shadowInput);
+
+      expect(propagated).toEqual(['link', 'shadow-native']);
+      expect(forwarded.defaultPrevented).toBe(false);
+    });
+
+    it('should cancel only the first forwarded click', () => {
+      click(link);
+      composedClick(shadowInput);
+      composedClick(shadowInput);
+
+      expect(propagated).toEqual(['link', 'shadow-native']);
+      expect(forwarded.defaultPrevented).toBe(false);
+    });
+
+    it('should not treat a click on the host as slotted', () => {
+      click(host);
+      composedClick(shadowInput);
+
+      expect(propagated).toEqual(['host', 'shadow-native']);
+      expect(forwarded.defaultPrevented).toBe(false);
     });
   });
 });
