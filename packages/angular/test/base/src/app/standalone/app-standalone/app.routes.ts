@@ -158,6 +158,14 @@ export const routes: Routes = [
         ]
       },
       {
+        path: 'swipe-back-change-detection',
+        loadComponent: () => import('../swipe-back-change-detection/swipe-back-change-detection.component').then(c => c.SwipeBackChangeDetectionComponent),
+        children: [
+          { path: '', loadComponent: () => import('../swipe-back-change-detection/swipe-back-change-detection-main.component').then(c => c.SwipeBackChangeDetectionMainComponent) },
+          { path: 'details', loadComponent: () => import('../swipe-back-change-detection/swipe-back-change-detection-details.component').then(c => c.SwipeBackChangeDetectionDetailsComponent) }
+        ]
+      },
+      {
         path: 'validation',
         children: [
           { path: 'input-validation', loadComponent: () => import('../validation/input-validation/input-validation.component').then(c => c.InputValidationComponent) },

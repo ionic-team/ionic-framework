@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [9.0.16](https://github.com/ionic-team/ionic-framework/compare/v9.0.15...v9.0.16) (2026-12-09)
+
+### Bug Fixes
+
+* **angular:** update page revealed by swipe back ([#31856](https://github.com/ionic-team/ionic-framework/issues/31856)) ([c97274d](https://github.com/ionic-team/ionic-framework/commit/c97274d354c955388b149f8ab43b1c23c8ff23cc)), closes [#31851](https://github.com/ionic-team/ionic-framework/issues/31851)
+
+
 ## [9.0.15](https://github.com/ionic-team/ionic-framework/compare/v9.0.14...v9.0.15) (2026-12-02)
 
 **Note:** Version bump only for package @ionic/angular
