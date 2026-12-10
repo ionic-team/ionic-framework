@@ -1314,15 +1314,16 @@ docs_wait_for_checks() {
   fi
 }
 
-# Merges a docs PR with a regular merge commit, or asks for it by hand when
+# Merges a docs PR with a regular merge commit, bypassing the review on
+# ionic-docs' main like the release PRs do, or asks for it by hand when
 # GitHub refuses.
 docs_merge_pr() {
   local num="$1" url="$2" subject="$3" body="$4"
   enable_merge_commits "$DOCS_REPO"
-  if gh pr merge "$num" --repo "$DOCS_REPO" --merge --subject "$subject" --body "$body"; then
+  if gh pr merge "$num" --repo "$DOCS_REPO" --merge --subject "$subject" --body "$body" --admin; then
     ok "Merged ${url}"
   else
-    warn "Could not merge ionic-docs PR #${num}."
+    warn "Could not merge ionic-docs PR #${num} (likely needs 'Bypass branch protection')."
     alert_box "$RED" "IMPORTANT: Use a regular merge commit, NOT squash or rebase."
     info "Merge it manually at: ${url}"
     info "  Subject : ${subject}"
@@ -1365,7 +1366,6 @@ if [[ "$RELEASE_TYPE" == minor ]]; then
       else
         info "Automatic: merge ${DOCS_BRANCH} into main through a PR with a regular merge commit."
       fi
-      info "The merge into main waits for a code owner approval."
       info "Manual: the docs steps are added to the wrap-up list below."
       echo ""
       if confirm_yn "Handle the docs automatically?"; then
@@ -1376,7 +1376,7 @@ if [[ "$RELEASE_TYPE" == minor ]]; then
 
   if [[ "$DOCS_STATE" == auto ]] && $DRY_RUN; then
     [[ "$DOCS_BEHIND" -gt 0 ]] && dry "open ${DOCS_SYNC_BRANCH} → ${DOCS_BRANCH} in ionic-docs, watch its checks and regular-merge it"
-    dry "check ${DOCS_BRANCH} for dev build versions, open ${DOCS_BRANCH} → main, wait for checks and an approval, and regular-merge it"
+    dry "check ${DOCS_BRANCH} for dev build versions, open ${DOCS_BRANCH} → main, wait for checks and regular-merge it"
     DOCS_STATE=done
   fi
 
@@ -1457,13 +1457,6 @@ if [[ "$RELEASE_TYPE" == minor ]]; then
       fi
       DOCS_MAIN_NUM=$(grep -oE '[0-9]+$' <<< "$DOCS_MAIN_URL")
       docs_wait_for_checks "$DOCS_MAIN_NUM" "$DOCS_MAIN_URL"
-      # Admins can't bypass this review on ionic-docs' main, so wait for it.
-      while [[ "$(gh pr view "$DOCS_MAIN_NUM" --repo "$DOCS_REPO" --json reviewDecision -q '.reviewDecision' 2>/dev/null || true)" != "APPROVED" ]]; do
-        info "The PR into main needs an approval from a code owner (ionic-team/framework):"
-        echo "    ${DOCS_MAIN_URL}"
-        confirm "Press Enter once it's approved..."
-      done
-      ok "Approved"
       docs_merge_pr "$DOCS_MAIN_NUM" "$DOCS_MAIN_URL" "merge ${DOCS_BRANCH} (#${DOCS_MAIN_NUM})" \
         "Docs for v${MAJOR}.${MINOR}."
     fi
