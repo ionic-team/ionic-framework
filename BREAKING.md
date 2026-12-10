@@ -32,6 +32,7 @@ This is a comprehensive list of the breaking changes introduced in the major ver
   - [Refresher](#version-10x-refresher)
   - [Route](#version-10x-route)
   - [Route Redirect](#version-10x-route-redirect)
+  - [Select](#version-10x-select)
   - [Textarea](#version-10x-textarea)
 - [Framework Specific](#version-10x-framework-specific)
   - [Angular](#version-10x-angular)
@@ -399,6 +400,19 @@ Converted `ion-route` to use [Shadow DOM](https://developer.mozilla.org/en-US/do
 Converted `ion-route-redirect` to use [Shadow DOM](https://developer.mozilla.org/en-US/docs/Web/Web_Components/Using_shadow_DOM).
 
 `ion-route-redirect` does not render any internal elements, so there are no Shadow Parts to target. Redirect definitions do not need to change. Any content placed inside of `ion-route-redirect` is no longer part of the rendered tree.
+
+<h4 id="version-10x-select">Select</h4>
+
+- The `ion-focusable` class is no longer added to `ion-select`. As a result, the `ion-focused` class is no longer applied to the host when the select receives keyboard focus. Use the `has-focus` class instead, which is applied whenever the select is focused, whether via keyboard or pointer, in line with `ion-input` and `ion-textarea`:
+
+  ```diff
+  - ion-select.ion-focused {
+  -   --border-color: red;
+  - }
+  + ion-select.has-focus {
+  +   --border-color: red;
+  + }
+  ```
 
 <h4 id="version-10x-textarea">Textarea</h4>
 

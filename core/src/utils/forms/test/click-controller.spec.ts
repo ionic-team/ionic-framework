@@ -255,6 +255,16 @@ describe('Click Controller', () => {
       expect(controller.rejectFocus(focusFrom(null))).toBe(true);
     });
 
+    it('should reject focus after a press on a slotted ion-select', () => {
+      const slottedSelect = document.createElement('ion-select');
+      slottedSelect.setAttribute('slot', 'end');
+      host.appendChild(slottedSelect);
+
+      press(slottedSelect);
+
+      expect(controller.rejectFocus(focusFrom(null))).toBe(true);
+    });
+
     it('should not reject focus after a press on non-interactive slotted content', () => {
       press(slotted);
 

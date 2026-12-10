@@ -1837,6 +1837,7 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
 
       await pageUtils.pressKeys('Tab');
       await expect(select).toHaveClass(/has-focus/);
+      await expect(select).not.toHaveClass(/ion-focused/);
     });
 
     test('should have the focus class after clicking to close', async ({ page }) => {
@@ -1859,6 +1860,66 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
 
       await confirmButton.click();
 
+      await expect(select).toHaveClass(/has-focus/);
+    });
+
+    test('should be a tab stop inside an overlay focus trap', async ({ page, pageUtils }) => {
+      await page.setContent(
+        `
+        <ion-modal>
+          <button id="first">First</button>
+          <ion-select aria-label="Fruit" interface="alert">
+            <ion-select-option value="apple">Apple</ion-select-option>
+          </ion-select>
+        </ion-modal>
+      `,
+        config
+      );
+
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      const modal = page.locator('ion-modal');
+      const wrapper = modal.locator('.modal-wrapper');
+      const firstButton = page.locator('#first');
+      const select = page.locator('ion-select');
+
+      await modal.evaluate((el: HTMLIonModalElement) => el.present());
+      await ionModalDidPresent.next();
+      await expect(wrapper).toBeFocused();
+
+      await firstButton.focus();
+
+      // The select is the last focusable element, so tabbing backwards from
+      // the first one wraps to it only if the focus trap knows about it.
+      await pageUtils.pressKeys('Shift+Tab');
+      await expect(select).toHaveClass(/has-focus/);
+    });
+
+    test('should be a tab stop inside an overlay focus trap with disabled="false"', async ({ page, pageUtils }) => {
+      await page.setContent(
+        `
+        <ion-modal>
+          <button id="first">First</button>
+          <ion-select aria-label="Fruit" interface="alert" disabled="false">
+            <ion-select-option value="apple">Apple</ion-select-option>
+          </ion-select>
+        </ion-modal>
+      `,
+        config
+      );
+
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      const modal = page.locator('ion-modal');
+      const wrapper = modal.locator('.modal-wrapper');
+      const firstButton = page.locator('#first');
+      const select = page.locator('ion-select');
+
+      await modal.evaluate((el: HTMLIonModalElement) => el.present());
+      await ionModalDidPresent.next();
+      await expect(wrapper).toBeFocused();
+
+      await firstButton.focus();
+
+      await pageUtils.pressKeys('Shift+Tab');
       await expect(select).toHaveClass(/has-focus/);
     });
   });
