@@ -273,7 +273,7 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, screenshot, co
       await page.setContent(
         `
         <style>
-          .custom-input .native-wrapper {
+          .custom-input::part(container) {
             background: pink;
           }
         </style>

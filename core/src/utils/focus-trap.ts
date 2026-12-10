@@ -13,7 +13,7 @@ import { focusRedirectedElement } from '@utils/helpers';
  * valid usage for the disabled property on ion-button.
  */
 export const focusableQueryString =
-  '[tabindex]:not([tabindex^="-"]):not([hidden]):not([disabled]), input:not([type=hidden]):not([tabindex^="-"]):not([hidden]):not([disabled]), textarea:not([tabindex^="-"]):not([hidden]):not([disabled]), button:not([tabindex^="-"]):not([hidden]):not([disabled]), select:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-checkbox:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-radio:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-textarea:not([tabindex^="-"]):not([hidden]):not([disabled]), .ion-focusable:not([tabindex^="-"]):not([hidden]):not([disabled]), .ion-focusable[disabled="false"]:not([tabindex^="-"]):not([hidden])';
+  '[tabindex]:not([tabindex^="-"]):not([hidden]):not([disabled]), input:not([type=hidden]):not([tabindex^="-"]):not([hidden]):not([disabled]), textarea:not([tabindex^="-"]):not([hidden]):not([disabled]), button:not([tabindex^="-"]):not([hidden]):not([disabled]), select:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-checkbox:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-radio:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-input:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-textarea:not([tabindex^="-"]):not([hidden]):not([disabled]), .ion-focusable:not([tabindex^="-"]):not([hidden]):not([disabled]), .ion-focusable[disabled="false"]:not([tabindex^="-"]):not([hidden])';
 
 /**
  * Focuses the first descendant in a context
@@ -77,7 +77,7 @@ const focusElementInContext = <T extends HTMLElement>(
     const innerFocusable = shadowRoot.querySelector<HTMLElement>(focusableQueryString);
 
     // If the host has a setFocus() method, use it to delegate focus properly.
-    // This is needed for shadow DOM components like ion-textarea that override
+    // This is needed for shadow DOM components like ion-input and ion-textarea that override
     // focus() to delegate to their inner native elements.
     const hasSetFocus = typeof (hostToFocus as any).setFocus === 'function';
     if (innerFocusable && hasSetFocus) {
@@ -100,4 +100,72 @@ const focusElementInContext = <T extends HTMLElement>(
     // Focus fallback element instead of letting focus escape
     fallbackElement.focus();
   }
+};
+
+/**
+ * Form controls that render their native control, clear button, and slots
+ * inside a shadow root. Their tab stops come from both the shadow root and
+ * the slotted content, in the order they are rendered.
+ */
+const SHADOW_FORM_CONTROL_SELECTOR = 'ion-input, ion-textarea';
+
+/**
+ * Returns the focusable elements of a shadow form control in rendered order.
+ * The shadow root is walked from the top, and each slot is replaced by the
+ * focusable elements assigned to it.
+ */
+const getRenderedFocusables = (host: HTMLElement): HTMLElement[] => {
+  const focusables: HTMLElement[] = [];
+
+  const addSlotted = (el: Element) => {
+    if (el.matches(focusableQueryString)) {
+      focusables.push(el as HTMLElement);
+    }
+    focusables.push(...Array.from(el.querySelectorAll<HTMLElement>(focusableQueryString)));
+  };
+
+  const visit = (el: Element) => {
+    if (el instanceof HTMLSlotElement) {
+      el.assignedElements({ flatten: true }).forEach(addSlotted);
+      return;
+    }
+    if (el.matches(focusableQueryString)) {
+      focusables.push(el as HTMLElement);
+    }
+    Array.from(el.children).forEach(visit);
+  };
+
+  Array.from(host.shadowRoot!.children).forEach(visit);
+
+  return focusables;
+};
+
+/**
+ * Replaces each shadow form control in a list of focusable elements with the
+ * tab stops it renders, such as a slotted start button, the native input,
+ * and the clear button. The control's slotted descendants are removed from
+ * their document order position so each element is only listed once, in the
+ * order it is rendered.
+ *
+ * @param elements Focusable elements in document order.
+ */
+export const expandShadowFormControls = (elements: HTMLElement[]): HTMLElement[] => {
+  const expanded: HTMLElement[] = [];
+  const expandedHosts: HTMLElement[] = [];
+
+  for (const el of elements) {
+    if (expandedHosts.some((host) => host.contains(el))) {
+      continue;
+    }
+
+    if (el.matches(SHADOW_FORM_CONTROL_SELECTOR) && el.shadowRoot) {
+      expandedHosts.push(el);
+      expanded.push(...getRenderedFocusables(el));
+      continue;
+    }
+
+    expanded.push(el);
+  }
+
+  return expanded;
 };

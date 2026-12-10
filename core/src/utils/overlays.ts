@@ -1,5 +1,10 @@
 import { doc } from '@utils/browser';
-import { focusFirstDescendant, focusLastDescendant, focusableQueryString } from '@utils/focus-trap';
+import {
+  expandShadowFormControls,
+  focusFirstDescendant,
+  focusLastDescendant,
+  focusableQueryString,
+} from '@utils/focus-trap';
 import type { BackButtonEvent } from '@utils/hardware-back-button';
 import { addCloseWatcherCondition, shouldUseCloseWatcher, updateCloseWatcher } from '@utils/hardware-back-button';
 import { printIonError, printIonWarning } from '@utils/logging';
@@ -556,6 +561,14 @@ const connectListeners = (doc: Document) => {
          * controls.
          */
         allFocusable = allFocusable.filter((el) => !el.matches(FOCUS_IGNORE_SELECTOR));
+
+        /**
+         * `ion-input` and `ion-textarea` each match as a single element,
+         * but render several tab stops across their shadow root and slots.
+         * They are expanded so Tab reaches each one in rendered order, such
+         * as a start button, then the native input, then the clear button.
+         */
+        allFocusable = expandShadowFormControls(allFocusable);
 
         /**
          * A roving-focus group is a single tab stop: only its currently

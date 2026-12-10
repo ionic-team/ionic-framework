@@ -129,5 +129,40 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       });
       expect(formData?.['otp']).toBe('');
     });
+
+    test('should be disabled by a disabled fieldset', async ({ page }) => {
+      await page.setContent(
+        `
+        <form>
+          <fieldset disabled>
+            <ion-input-otp name="otp" value="1234">Description</ion-input-otp>
+          </fieldset>
+        </form>
+      `,
+        config
+      );
+
+      const inputOtp = page.locator('ion-input-otp');
+      const nativeInputs = inputOtp.locator('input');
+
+      await expect(inputOtp).toHaveClass(/input-otp-disabled/);
+      for (const nativeInput of await nativeInputs.all()) {
+        await expect(nativeInput).toBeDisabled();
+      }
+
+      const getFormData = () =>
+        page.evaluate(() => Object.fromEntries(new FormData(document.querySelector('form')!).entries()));
+
+      expect(await getFormData()).toEqual({});
+
+      await page.evaluate(() => (document.querySelector('fieldset')!.disabled = false));
+      await page.waitForChanges();
+
+      await expect(inputOtp).not.toHaveClass(/input-otp-disabled/);
+      for (const nativeInput of await nativeInputs.all()) {
+        await expect(nativeInput).toBeEnabled();
+      }
+      expect(await getFormData()).toEqual({ otp: '1234' });
+    });
   });
 });

@@ -56,8 +56,8 @@
   color: var(--color);
 }
 
-:host-context(ion-item)[slot="start"],
-:host-context(ion-item)[slot="end"] {
+:host(.in-item[slot="start"]),
+:host(.in-item[slot="end"]) {
   width: auto;
 }
 
@@ -128,6 +128,28 @@
   &::-ms-clear {
     display: none;
   }
+
+  // Safari/iOS 15 changes the appearance of input[type="date"].
+  // For backwards compatibility from Ionic 5/Safari 14 designs,
+  // the date and time value is aligned to the start of the input.
+  &::-webkit-date-and-time-value {
+    text-align: start;
+  }
+
+  // The global normalize styles do not reach inside the Shadow DOM.
+  // Without an auto height, Safari stretches the number input's spin
+  // buttons to fill the input.
+  &[type="number"]::-webkit-inner-spin-button,
+  &[type="number"]::-webkit-outer-spin-button {
+    height: auto;
+  }
+
+  // The browser's own search cancel button is hidden so it does not
+  // appear next to the clear button.
+  &[type="search"]::-webkit-search-cancel-button,
+  &[type="search"]::-webkit-search-decoration {
+    -webkit-appearance: none;
+  }
 }
 
 // Input Cover: Unfocused
@@ -178,6 +200,7 @@
   background-color: transparent;
   background-repeat: no-repeat;
 
+  cursor: pointer;
   visibility: hidden;
   appearance: none;
 }
@@ -214,6 +237,13 @@
   background: var(--background);
 
   line-height: normal;
+
+  /**
+   * `border-box` is applied in the global Ionic
+   * stylesheet, but since this is in the Shadow DOM,
+   * this element does not receive the global style.
+   */
+  box-sizing: border-box;
 }
 
 // Input Control (Label + Input)
@@ -548,9 +578,15 @@
 
 /**
  * The input password toggle component should be hidden when the input is readonly/disabled
- * because it is not possible to edit a password.
+ * because it is not possible to edit a password. It stays in the layout
+ * so the input does not change height when the toggle is hidden.
+ *
+ * `!important` is required because the document sets `visibility` on
+ * hydrated components, and a normal declaration from the document wins
+ * over a normal `::slotted` declaration.
  */
-:host([disabled]) ::slotted(ion-input-password-toggle),
+:host(.input-disabled) ::slotted(ion-input-password-toggle),
 :host([readonly]) ::slotted(ion-input-password-toggle) {
-  visibility: hidden;
+  /* stylelint-disable-next-line declaration-no-important */
+  visibility: hidden !important;
 }

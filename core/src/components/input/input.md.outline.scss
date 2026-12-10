@@ -161,6 +161,13 @@
 :host(.input-fill-outline) .input-outline-end {
   border-top: var(--border-width) var(--border-style) var(--border-color);
   border-bottom: var(--border-width) var(--border-style) var(--border-color);
+
+  /**
+   * `border-box` is applied in the global Ionic
+   * stylesheet, but since this is in the Shadow DOM,
+   * these elements do not receive the global style.
+   */
+  box-sizing: border-box;
 }
 
 /**
@@ -192,16 +199,6 @@
 
   opacity: 0;
   pointer-events: none;
-
-  /**
-   * The spacer currently inherits
-   * border-box sizing from the Ionic reset styles.
-   * However, we do not want to include padding in
-   * the calculation of the element dimensions.
-   * This code can be removed if input is updated
-   * to use the Shadow DOM.
-   */
-  box-sizing: content-box;
 }
 
 :host(.input-fill-outline) .input-outline-start {

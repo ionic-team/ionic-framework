@@ -1,5 +1,6 @@
 import type { ComponentInterface, EventEmitter } from '@stencil/core';
 import {
+  AttachInternals,
   Build,
   Component,
   Element,
@@ -20,10 +21,15 @@ import {
   createNotchController,
   createStartEndContainerController,
   checkInvalidState,
+  createAriaReferenceController,
+  getSlottedClickContent,
+  getVisibleText,
+  submitFormImplicitly,
+  syncFormInternals,
   syncValueOnPageRestore,
 } from '@utils/forms';
 import type { Attributes } from '@utils/helpers';
-import { inheritAriaAttributes, debounceEvent, inheritAttributes, componentOnReady } from '@utils/helpers';
+import { inheritAriaAttributes, debounceEvent, inheritAttributes, componentOnReady, raf } from '@utils/helpers';
 import { printIonWarning } from '@utils/logging';
 import { createSlotMutationController } from '@utils/slot-mutation-controller';
 import type { SlotMutationController } from '@utils/slot-mutation-controller';
@@ -44,6 +50,20 @@ import { getCounterText } from './input.utils';
  * @slot label - The label text to associate with the input. Use the `labelPlacement` property to control where the label is placed relative to the input. Use this if you need to render a label with custom HTML. (EXPERIMENTAL)
  * @slot start - Content to display at the leading edge of the input. (EXPERIMENTAL)
  * @slot end - Content to display at the trailing edge of the input. (EXPERIMENTAL)
+ *
+ * @part wrapper - The clickable label element that wraps the entire form field (label text, slots, and native input).
+ * @part container - The inner wrapper element that directly contains the native input element.
+ * @part label - The label text describing the input.
+ * @part native - The native input element.
+ * @part supporting-text - Supporting text displayed beneath the input.
+ * @part helper-text - Supporting text displayed beneath the input when the input is valid.
+ * @part error-text - Supporting text displayed beneath the input when the input is invalid and touched.
+ * @part counter - The character counter displayed when the counter property is set.
+ * @part bottom - The container element for helper text, error text, and counter.
+ * @part start - The wrapper element for the content in the start slot.
+ * @part control - The wrapper element containing the label and the native input. The `"ionic"` theme flattens this wrapper, so it cannot be given a box of its own there.
+ * @part end - The wrapper element for the content in the end slot and the clear button.
+ * @part clear-button - The button that clears the input. Only applies when `clearInput` is set to `true`.
  */
 @Component({
   tag: 'ion-input',
@@ -52,7 +72,14 @@ import { getCounterText } from './input.utils';
     md: 'input.md.scss',
     ionic: 'input.ionic.scss',
   },
-  scoped: true,
+  /**
+   * `delegatesFocus` is not used. With it, Chrome selects the value when the
+   * label of an input that has a value is clicked, and does not forward the
+   * click to the input. Focus on the host is routed to the native input in
+   * `componentDidLoad` instead.
+   */
+  shadow: true,
+  formAssociated: true,
 })
 export class Input implements ComponentInterface {
   private nativeInput?: HTMLInputElement;
@@ -60,6 +87,16 @@ export class Input implements ComponentInterface {
   private helperTextId = `${this.inputId}-helper-text`;
   private errorTextId = `${this.inputId}-error-text`;
   private labelTextId = `${this.inputId}-label`;
+  private referencedLabelId = `${this.inputId}-labelledby`;
+  private referencedDescriptionId = `${this.inputId}-describedby`;
+
+  /**
+   * The `aria-labelledby` and `aria-describedby` values set on the host. They
+   * are kept apart from the other inherited attributes because the IDs they
+   * reference cannot be reached from inside the shadow root.
+   */
+  private labelledByIds?: string;
+  private describedByIds?: string;
   private inheritedAttributes: Attributes = {};
   private isComposing = false;
   private slotMutationController?: SlotMutationController;
@@ -107,9 +144,23 @@ export class Input implements ComponentInterface {
     (isPressed) => (this.isClearButtonPressed = isPressed)
   );
 
+  private readonly ariaReferenceController = createAriaReferenceController(
+    () => this.el,
+    () => forceUpdate(this)
+  );
+
   @Element() el!: HTMLIonInputElement;
 
+  @AttachInternals() internals!: ElementInternals;
+
   private validationObserver?: MutationObserver;
+
+  /**
+   * Watches the text of the slotted label so the accessible name of the
+   * native input updates when the label text changes in place.
+   */
+  private labelTextObserver?: MutationObserver;
+  private observedLabel?: Element | null;
 
   /**
    * The color to use from your application's color palette.
@@ -190,6 +241,13 @@ export class Input implements ComponentInterface {
    * If `true`, the user cannot interact with the input.
    */
   @Prop({ reflect: true }) disabled = false;
+
+  /**
+   * `true` when the input is disabled by an ancestor `<fieldset disabled>`.
+   * The browser does not disable a native input inside a shadow root along
+   * with the fieldset, so the state is tracked here instead.
+   */
+  @State() fieldsetDisabled = false;
 
   /**
    * A hint to the browser for which enter key to display.
@@ -294,7 +352,7 @@ export class Input implements ComponentInterface {
   /**
    * If `true`, the user must fill in a value before submitting a form.
    */
-  @Prop() required = false;
+  @Prop({ reflect: true }) required = false;
 
   /**
    * Set to `"soft"` for an input with slightly rounded corners, `"round"` for an input with fully
@@ -445,8 +503,16 @@ export class Input implements ComponentInterface {
   }
 
   componentWillLoad() {
+    const {
+      'aria-labelledby': labelledByIds,
+      'aria-describedby': describedByIds,
+      ...ariaAttributes
+    } = inheritAriaAttributes(this.el);
+
+    this.labelledByIds = labelledByIds;
+    this.describedByIds = describedByIds;
     this.inheritedAttributes = {
-      ...inheritAriaAttributes(this.el),
+      ...ariaAttributes,
       ...inheritAttributes(this.el, ['tabindex', 'title', 'data-form-type', 'dir']),
     };
 
@@ -461,11 +527,9 @@ export class Input implements ComponentInterface {
     this.slotMutationController = createSlotMutationController(el, ['label', 'start', 'end'], () => {
       this.startEndContainerController?.calculateContainerWidths();
 
-      this.setSlottedLabelId();
       forceUpdate(this);
     });
 
-    this.setSlottedLabelId();
     this.notchController = createNotchController(
       el,
       () => this.notchSpacerEl,
@@ -526,11 +590,93 @@ export class Input implements ComponentInterface {
      */
     this.onTypeChange();
     this.debounceChanged();
+
+    /**
+     * The host is not focusable, so calling `focus()` on it directly would
+     * do nothing. It is routed to the native input, passing along any focus
+     * options such as `preventScroll`.
+     */
+    this.el.focus = (options?: FocusOptions) => {
+      this.focusNativeInput(options);
+    };
+
+    /**
+     * Elements referenced by `aria-labelledby` or `aria-describedby` may be
+     * added to the page after the input loads. The input renders again on
+     * the next frame so it picks them up.
+     */
+    if (this.labelledByIds !== undefined || this.describedByIds !== undefined) {
+      raf(() => forceUpdate(this));
+    }
   }
 
   componentDidRender() {
     this.notchController?.calculateNotchWidth();
     this.startEndContainerController?.calculateContainerWidths();
+
+    /**
+     * Every constraint attribute on the native input is current after a
+     * render, so its validity reflects all of them.
+     */
+    syncFormInternals(this.internals, this.getValue(), this.isDisabled, this.nativeInput, this.name);
+
+    this.observeLabelText();
+    this.ariaReferenceController.observe([this.labelledByIds, this.describedByIds]);
+  }
+
+  /**
+   * Observes the current slotted label for text changes. Frameworks and
+   * translation libraries often update the label text in place, which the
+   * slot mutation controller does not detect. The input re-renders so its
+   * `aria-label` matches the visible label.
+   */
+  private observeLabelText() {
+    if (!Build.isBrowser || typeof MutationObserver === 'undefined') {
+      return;
+    }
+
+    const label = this.labelSlot;
+    if (label === this.observedLabel) {
+      return;
+    }
+
+    this.labelTextObserver?.disconnect();
+    this.observedLabel = label;
+
+    if (label === null) {
+      return;
+    }
+
+    if (!this.labelTextObserver) {
+      this.labelTextObserver = new MutationObserver(() => forceUpdate(this));
+    }
+
+    this.labelTextObserver.observe(label, { childList: true, subtree: true, characterData: true, attributes: true });
+
+    /**
+     * Styles that hide part of a newly slotted label may not be applied when
+     * the input first renders. The name is checked again on the next frame.
+     */
+    raf(() => this.syncLabelName());
+  }
+
+  /**
+   * Re-renders the input when the `aria-label` on the native input no longer
+   * matches the visible text of the slotted label.
+   */
+  private syncLabelName() {
+    const ariaLabel = this.getLabelAttributes()['aria-label'];
+    if (ariaLabel !== undefined && this.nativeInput?.getAttribute('aria-label') !== ariaLabel) {
+      forceUpdate(this);
+    }
+  }
+
+  /**
+   * Called when the disabled state of the input changes, including when an
+   * ancestor fieldset is disabled or enabled.
+   */
+  formDisabledCallback(disabled: boolean) {
+    this.fieldsetDisabled = disabled;
   }
 
   disconnectedCallback() {
@@ -543,6 +689,7 @@ export class Input implements ComponentInterface {
     }
 
     this.clearButtonPressController.destroy();
+    this.ariaReferenceController.destroy();
 
     if (this.clickController) {
       this.clickController.destroy();
@@ -562,6 +709,12 @@ export class Input implements ComponentInterface {
     if (this.startEndContainerController) {
       this.startEndContainerController.destroy();
       this.startEndContainerController = undefined;
+    }
+
+    if (this.labelTextObserver) {
+      this.labelTextObserver.disconnect();
+      this.labelTextObserver = undefined;
+      this.observedLabel = undefined;
     }
 
     // Clean up validation observer to prevent memory leaks
@@ -585,9 +738,14 @@ export class Input implements ComponentInterface {
    */
   @Method()
   async setFocus() {
-    if (this.nativeInput) {
-      this.nativeInput.focus();
-    }
+    this.focusNativeInput();
+  }
+
+  private focusNativeInput(options?: FocusOptions) {
+    // An explicit focus request is never the focus a gesture delegated here.
+    this.clickController?.cancelFocusRejection();
+
+    this.nativeInput?.focus(options);
   }
 
   /**
@@ -639,6 +797,30 @@ export class Input implements ComponentInterface {
 
   private getValue(): string {
     return typeof this.value === 'number' ? this.value.toString() : (this.value || '').toString();
+  }
+
+  /**
+   * Called when the form state is restored.
+   * Restores the component's value.
+   */
+  formStateRestoreCallback(value: string) {
+    this.value = value;
+  }
+
+  /**
+   * Called when the form is reset.
+   * Resets the component's value.
+   */
+  formResetCallback() {
+    this.value = '';
+  }
+
+  /**
+   * `true` when the input is disabled directly or through an ancestor
+   * fieldset.
+   */
+  private get isDisabled() {
+    return this.disabled || this.fieldsetDisabled;
   }
 
   private getFill(): string | undefined {
@@ -714,6 +896,10 @@ export class Input implements ComponentInterface {
   };
 
   private onBlur = (ev: FocusEvent) => {
+    if (!this.hasFocus) {
+      return;
+    }
+
     this.hasFocus = false;
 
     if (this.focusedValue !== this.value) {
@@ -730,6 +916,10 @@ export class Input implements ComponentInterface {
   };
 
   private onFocus = (ev: FocusEvent) => {
+    if (this.clickController?.rejectFocus(ev)) {
+      return;
+    }
+
     this.hasFocus = true;
     this.focusedValue = this.value;
 
@@ -738,6 +928,15 @@ export class Input implements ComponentInterface {
 
   private onKeydown = (ev: KeyboardEvent) => {
     this.checkClearOnEdit(ev);
+
+    /**
+     * The native input has no form owner inside the shadow root, so the
+     * browser does not submit the form when Enter is pressed. The form is
+     * submitted here the same way the browser would submit it.
+     */
+    if (ev.key === 'Enter' && !ev.isComposing && !ev.defaultPrevented) {
+      submitFormImplicitly(this.internals);
+    }
   };
 
   private checkClearOnEdit(ev: KeyboardEvent) {
@@ -788,7 +987,7 @@ export class Input implements ComponentInterface {
   private clearTextInput = (ev?: Event) => {
     this.clearButtonPressController.release();
 
-    if (this.clearInput && !this.readonly && !this.disabled && ev) {
+    if (this.clearInput && !this.readonly && !this.isDisabled && ev) {
       ev.preventDefault();
       ev.stopPropagation();
       // Attempt to focus input again after pressing clear button
@@ -809,10 +1008,10 @@ export class Input implements ComponentInterface {
     const { helperText, errorText, helperTextId, errorTextId, isInvalid } = this;
 
     return [
-      <div id={helperTextId} class="helper-text" aria-live="polite">
+      <div id={helperTextId} class="helper-text" part="supporting-text helper-text" aria-live="polite">
         {!isInvalid ? helperText : null}
       </div>,
-      <div id={errorTextId} class="error-text" role="alert">
+      <div id={errorTextId} class="error-text" part="supporting-text error-text" role="alert">
         {isInvalid ? errorText : null}
       </div>,
     ];
@@ -838,7 +1037,11 @@ export class Input implements ComponentInterface {
       return;
     }
 
-    return <div class="counter">{getCounterText(value, maxlength, counterFormatter)}</div>;
+    return (
+      <div class="counter" part="counter">
+        {getCounterText(value, maxlength, counterFormatter)}
+      </div>
+    );
   }
 
   /**
@@ -860,7 +1063,7 @@ export class Input implements ComponentInterface {
     }
 
     return (
-      <div class="input-bottom">
+      <div class="input-bottom" part="bottom">
         {this.renderHintText()}
         {this.renderCounter()}
       </div>
@@ -877,8 +1080,9 @@ export class Input implements ComponentInterface {
           'label-text-wrapper-hidden': !this.hasLabel,
         }}
         // Prevents Android TalkBack from focusing the label separately.
-        // The input remains labelled via aria-labelledby.
+        // The input remains labelled via aria-labelledby or aria-label (see getLabelAttributes).
         aria-hidden={this.hasLabel ? 'true' : null}
+        part="label"
       >
         {label === undefined ? (
           <slot name="label"></slot>
@@ -900,30 +1104,37 @@ export class Input implements ComponentInterface {
   }
 
   /**
-   * Ensures the slotted label element has an ID for aria-labelledby.
-   * If no ID exists, we assign one using our generated labelTextId.
+   * Returns the attributes that give the native input its accessible name.
+   * The visible label is hidden from assistive technology, so the name has
+   * to be set on the input directly.
+   *
+   * The label prop renders inside the shadow root and can be referenced with
+   * `aria-labelledby`. A slotted label lives in the light DOM, where an ID
+   * reference from inside the shadow root does not resolve, so its visible
+   * text is used as the `aria-label` instead. Text hidden with CSS is left
+   * out, matching how the label would name the input.
+   *
+   * An `aria-labelledby` set on the host takes precedence, and names the
+   * input with the text it references (see renderAriaReferences). Nothing is
+   * returned when `aria-label` is set on the host, since that label is
+   * inherited by the native input.
    */
-  private setSlottedLabelId() {
-    const slottedLabel = this.labelSlot;
-    if (slottedLabel && !slottedLabel.id) {
-      slottedLabel.id = this.labelTextId;
+  private getLabelAttributes(): { 'aria-labelledby'?: string; 'aria-label'?: string } {
+    if (this.ariaReferenceController.getText(this.labelledByIds) !== '') {
+      return { 'aria-labelledby': this.referencedLabelId };
     }
-  }
 
-  /**
-   * Returns the ID to use for aria-labelledby on the native input,
-   * or undefined if aria-label is explicitly set (to avoid conflicts).
-   */
-  private getLabelledById(): string | undefined {
     if (this.inheritedAttributes['aria-label']) {
-      return undefined;
+      return {};
     }
 
     if (this.label !== undefined) {
-      return this.labelTextId;
+      return { 'aria-labelledby': this.labelTextId };
     }
 
-    return this.labelSlot?.id || undefined;
+    const slottedLabelText = getVisibleText(this.labelSlot);
+
+    return slottedLabelText ? { 'aria-label': slottedLabelText } : {};
   }
 
   /**
@@ -936,20 +1147,16 @@ export class Input implements ComponentInterface {
     return this.label !== undefined || this.labelSlot !== null;
   }
 
+  private onLabelMouseDown = (ev: MouseEvent) => {
+    this.clickController?.handleMouseDown(ev);
+  };
+
   /**
-   * Stops propagation for clicks on the input's own content (label text,
-   * input field) to prevent double-click events. Allows clicks on slotted
-   * content to propagate so event delegation works for parent handlers.
-   *
-   * Only slots belonging directly to this input should be considered.
-   * The input itself may have a slot attribute when placed in an item
-   * or toolbar, which does not make its content slotted content.
+   * Stops clicks on the label text and wrapper padding, since the click the
+   * label forwards to the input already represents them.
    */
   private onLabelClick = (ev: MouseEvent) => {
-    const target = ev.target as HTMLElement;
-    const slotted = target.closest('[slot="start"], [slot="end"]');
-
-    if (slotted === null || slotted === this.el || !this.el.contains(slotted)) {
+    if (ev.target !== this.nativeInput && getSlottedClickContent(ev, this.el) === null) {
       ev.stopPropagation();
     }
   };
@@ -977,33 +1184,57 @@ export class Input implements ComponentInterface {
   }
 
   private renderNativeInput() {
-    const { disabled, readonly, inputId } = this;
+    const {
+      isDisabled,
+      readonly,
+      inputId,
+      autocapitalize,
+      autocomplete,
+      autocorrect,
+      autofocus,
+      enterkeyhint,
+      inputmode,
+      min,
+      max,
+      minlength,
+      maxlength,
+      multiple,
+      name,
+      pattern,
+      placeholder,
+      required,
+      spellcheck,
+      step,
+      type,
+      isInvalid,
+    } = this;
 
     return (
       <input
         class="native-input"
+        part="native"
         ref={(input) => (this.nativeInput = input)}
         id={inputId}
-        disabled={disabled}
-        autoCapitalize={this.autocapitalize}
-        autoComplete={this.autocomplete}
-        autoCorrect={this.autocorrect ? 'on' : 'off'}
-        autoFocus={this.autofocus}
-        enterKeyHint={this.enterkeyhint}
-        inputMode={this.inputmode}
-        min={this.min}
-        max={this.max}
-        minLength={this.minlength}
-        maxLength={this.maxlength}
-        multiple={this.multiple}
-        name={this.name}
-        pattern={this.pattern}
-        placeholder={this.placeholder || ''}
+        disabled={isDisabled}
+        autoCapitalize={autocapitalize}
+        autoComplete={autocomplete}
+        autoCorrect={autocorrect ? 'on' : 'off'}
+        autoFocus={autofocus}
+        enterKeyHint={enterkeyhint}
+        inputMode={inputmode}
+        min={min}
+        max={max}
+        minLength={minlength}
+        maxLength={maxlength}
+        multiple={multiple}
+        name={name}
+        pattern={pattern}
+        placeholder={placeholder || ''}
         readOnly={readonly}
-        required={this.required}
-        spellcheck={this.spellcheck}
-        step={this.step}
-        type={this.type}
+        required={required}
+        spellcheck={spellcheck}
+        step={step}
+        type={type}
         value={this.getValue()}
         onInput={this.onInput}
         onChange={this.onChange}
@@ -1012,18 +1243,22 @@ export class Input implements ComponentInterface {
         onKeyDown={this.onKeydown}
         onCompositionstart={this.onCompositionStart}
         onCompositionend={this.onCompositionEnd}
-        aria-describedby={this.getHintTextID()}
-        aria-invalid={this.isInvalid ? 'true' : undefined}
-        aria-labelledby={this.getLabelledById()}
+        aria-describedby={
+          this.ariaReferenceController.getText(this.describedByIds) !== ''
+            ? this.referencedDescriptionId
+            : this.getHintTextID()
+        }
+        aria-invalid={isInvalid ? 'true' : undefined}
+        {...this.getLabelAttributes()}
         {...this.inheritedAttributes}
       />
     );
   }
 
   private renderClearButton() {
-    const { clearInput, disabled, readonly } = this;
+    const { clearInput, isDisabled, readonly, isClearButtonPressed } = this;
 
-    if (!clearInput || readonly || disabled) {
+    if (!clearInput || readonly || isDisabled) {
       return undefined;
     }
 
@@ -1031,9 +1266,10 @@ export class Input implements ComponentInterface {
       <button
         aria-label="reset"
         type="button"
+        part="clear-button"
         class={{
           'input-clear-icon': true,
-          'input-clear-button-pressed': this.isClearButtonPressed,
+          'input-clear-button-pressed': isClearButtonPressed,
         }}
         onPointerDown={this.clearButtonPressController.onPointerDown}
         onPointerCancel={this.clearButtonPressController.release}
@@ -1046,7 +1282,7 @@ export class Input implements ComponentInterface {
 
   private renderStartContainer() {
     return (
-      <div key="start" class="input-start" ref={(el) => (this.startContainerEl = el)}>
+      <div key="start" class="input-start" part="start" ref={(el) => (this.startContainerEl = el)}>
         <slot name="start"></slot>
       </div>
     );
@@ -1054,7 +1290,7 @@ export class Input implements ComponentInterface {
 
   private renderEndContainer() {
     return (
-      <div key="end" class="input-end" ref={(el) => (this.endContainerEl = el)}>
+      <div key="end" class="input-end" part="end" ref={(el) => (this.endContainerEl = el)}>
         {this.renderClearButton()}
         <slot name="end"></slot>
       </div>
@@ -1073,9 +1309,9 @@ export class Input implements ComponentInterface {
     return [
       hasOutlineFill && this.renderOutlineContainer(),
       this.renderStartContainer(),
-      <div key="control" class="input-control">
+      <div key="control" class="input-control" part="control">
         {this.renderLabel()}
-        <div class="native-wrapper" onClick={this.onLabelClick}>
+        <div class="native-wrapper" part="container">
           {this.renderNativeInput()}
         </div>
       </div>,
@@ -1104,8 +1340,33 @@ export class Input implements ComponentInterface {
     return config.get('inputClearIcon', defaultIcon);
   }
 
+  /**
+   * Renders the text referenced by the `aria-labelledby` and
+   * `aria-describedby` set on the host, so the native input can reference it
+   * from inside the shadow root. The elements are hidden, since hidden
+   * elements still provide their text when referenced by ID.
+   */
+  private renderAriaReferences() {
+    const { ariaReferenceController, labelledByIds, describedByIds, referencedLabelId, referencedDescriptionId } = this;
+    const labelText = ariaReferenceController.getText(labelledByIds);
+    const descriptionText = ariaReferenceController.getText(describedByIds);
+
+    return [
+      labelText !== '' && (
+        <span id={referencedLabelId} hidden>
+          {labelText}
+        </span>
+      ),
+      descriptionText !== '' && (
+        <span id={referencedDescriptionId} hidden>
+          {descriptionText}
+        </span>
+      ),
+    ];
+  }
+
   render() {
-    const { disabled, readonly, inputId, hasFocus } = this;
+    const { isDisabled, readonly, inputId, hasFocus, color } = this;
     const theme = getIonTheme(this);
     const fill = this.getFill();
     const size = this.getSize();
@@ -1125,7 +1386,7 @@ export class Input implements ComponentInterface {
 
     return (
       <Host
-        class={createColorClasses(this.color, {
+        class={createColorClasses(color, {
           [theme]: true,
           'has-value': hasValue,
           'has-focus': hasFocus,
@@ -1136,7 +1397,7 @@ export class Input implements ComponentInterface {
           [`input-label-placement-${labelPlacement}`]: true,
           'in-item': inItem,
           'in-item-color': hostContext('ion-item.ion-color', this.el),
-          'input-disabled': disabled,
+          'input-disabled': isDisabled,
           'input-readonly': readonly,
         })}
       >
@@ -1146,11 +1407,18 @@ export class Input implements ComponentInterface {
          * interactable, clicking the label would focus that instead
          * since it comes before the input in the DOM.
          */}
-        <label class="input-wrapper" htmlFor={inputId} onClick={this.onLabelClick}>
+        <label
+          class="input-wrapper"
+          htmlFor={inputId}
+          onMouseDown={this.onLabelMouseDown}
+          onClick={this.onLabelClick}
+          part="wrapper"
+        >
           {this.renderField()}
           {shouldRenderHighlight && <div class="input-highlight"></div>}
         </label>
         {this.renderBottomContent()}
+        {this.renderAriaReferences()}
       </Host>
     );
   }

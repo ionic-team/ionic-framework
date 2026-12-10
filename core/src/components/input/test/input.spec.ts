@@ -9,7 +9,8 @@ describe('input: rendering', () => {
       html: '<ion-input title="my title" tabindex="-1" data-form-type="password"></ion-input>',
     });
 
-    const nativeEl = page.body.querySelector('ion-input input')!;
+    const inputEl = page.body.querySelector('ion-input')!;
+    const nativeEl = inputEl.shadowRoot!.querySelector('input')!;
     expect(nativeEl.getAttribute('title')).toBe('my title');
     expect(nativeEl.getAttribute('tabindex')).toBe('-1');
     expect(nativeEl.getAttribute('data-form-type')).toBe('password');
@@ -21,7 +22,8 @@ describe('input: rendering', () => {
       html: `<ion-input label="Input" helper-text="Helper Text"></ion-input>`,
     });
 
-    const bottomContent = page.body.querySelector('ion-input .input-bottom');
+    const inputEl = page.body.querySelector('ion-input')!;
+    const bottomContent = inputEl.shadowRoot!.querySelector('.input-bottom');
     expect(bottomContent).not.toBe(null);
   });
 
@@ -31,7 +33,8 @@ describe('input: rendering', () => {
       html: `<ion-input label="Input"></ion-input>`,
     });
 
-    const bottomContent = page.body.querySelector('ion-input .input-bottom');
+    const inputEl = page.body.querySelector('ion-input')!;
+    const bottomContent = inputEl.shadowRoot!.querySelector('.input-bottom');
     expect(bottomContent).toBe(null);
   });
 
@@ -41,7 +44,8 @@ describe('input: rendering', () => {
       html: `<ion-input label="Input" helper-text=""></ion-input>`,
     });
 
-    const bottomContent = page.body.querySelector('ion-input .input-bottom');
+    const inputEl = page.body.querySelector('ion-input')!;
+    const bottomContent = inputEl.shadowRoot!.querySelector('.input-bottom');
     expect(bottomContent).toBe(null);
   });
 
@@ -52,7 +56,7 @@ describe('input: rendering', () => {
     });
 
     const inputEl = page.body.querySelector('ion-input')!;
-    const nativeEl = inputEl.querySelector('input')!;
+    const nativeEl = inputEl.shadowRoot!.querySelector('input')!;
 
     expect(nativeEl.getAttribute('dir')).toBe('ltr');
 
@@ -64,15 +68,6 @@ describe('input: rendering', () => {
   });
 });
 
-/**
- * Input uses emulated slots, so the internal
- * behavior will not exactly match Select's slots.
- * For example, Input does not render an actual `<slot>` element
- * internally, so we do not check for that here. Instead,
- * we check to see which label text is being used.
- * If Input is updated to use Shadow DOM (and therefore native slots),
- * then we can update these tests to more closely match the Select tests.
- **/
 describe('input: label rendering', () => {
   it('should render label prop if only prop provided', async () => {
     const page = await newSpecPage({
@@ -84,7 +79,7 @@ describe('input: label rendering', () => {
 
     const input = page.body.querySelector('ion-input')!;
 
-    const labelText = input.querySelector('.label-text-wrapper')!;
+    const labelText = input.shadowRoot!.querySelector('.label-text-wrapper')!;
 
     expect(labelText.textContent).toBe('Label Prop Text');
   });
@@ -98,9 +93,15 @@ describe('input: label rendering', () => {
 
     const input = page.body.querySelector('ion-input')!;
 
-    const labelText = input.querySelector('.label-text-wrapper')!;
+    // Slotted content stays in the light DOM, so the slot and the slotted
+    // element are checked separately.
+    const slotEl = input.shadowRoot!.querySelector('slot[name="label"]');
+    const propEl = input.shadowRoot!.querySelector('.label-text');
+    const slottedContent = input.querySelector('[slot="label"]');
 
-    expect(labelText.textContent).toBe('Label Slot Text');
+    expect(slotEl).not.toBe(null);
+    expect(propEl).toBe(null);
+    expect(slottedContent?.textContent).toBe('Label Slot Text');
   });
   it('should render label prop if both prop and slot provided', async () => {
     const page = await newSpecPage({
@@ -112,7 +113,7 @@ describe('input: label rendering', () => {
 
     const input = page.body.querySelector('ion-input')!;
 
-    const labelText = input.querySelector('.label-text-wrapper')!;
+    const labelText = input.shadowRoot!.querySelector('.label-text-wrapper')!;
 
     expect(labelText.textContent).toBe('Label Prop Text');
   });
@@ -128,7 +129,8 @@ describe('input: clear icon', () => {
       `,
     });
 
-    const icon = page.body.querySelector<HTMLIonIconElement>('ion-input ion-icon')!;
+    const input = page.body.querySelector('ion-input')!;
+    const icon = input.shadowRoot!.querySelector<HTMLIonIconElement>('ion-icon')!;
 
     expect(icon.getAttribute('icon')).toBe('foo');
   });
@@ -143,7 +145,7 @@ describe('input: back/forward cache restore', () => {
     const page = await newSpecPage({ components: [Input], html });
 
     const inputEl = page.body.querySelector('ion-input')!;
-    const nativeEl = inputEl.querySelector('input')!;
+    const nativeEl = inputEl.shadowRoot!.querySelector('input')!;
     const ionInputSpy = jest.fn();
     inputEl.addEventListener('ionInput', ionInputSpy);
 

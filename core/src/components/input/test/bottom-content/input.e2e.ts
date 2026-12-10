@@ -155,7 +155,7 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, screenshot, co
       await page.setContent(
         `
         <style>
-          ion-input.custom-input.md .input-bottom .helper-text {
+          ion-input.custom-input::part(helper-text) {
             font-size: 20px;
             color: green;
           }
@@ -172,7 +172,7 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, screenshot, co
       await page.setContent(
         `
         <style>
-          ion-input.custom-input.md .input-bottom .error-text {
+          ion-input.custom-input::part(error-text) {
             font-size: 20px;
             color: purple;
           }

@@ -113,7 +113,8 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       // Focus the native input directly without dispatching a click; mimics
       // tab navigation landing on an offscreen input.
       await page.evaluate(() => {
-        const native = document.querySelector('#target ion-input input') as HTMLInputElement;
+        const inputEl = document.querySelector('#target ion-input')!;
+        const native = inputEl.shadowRoot!.querySelector('input') as HTMLInputElement;
         native.focus();
       });
       await flushAnimationFrames(page);

@@ -16,7 +16,7 @@ import {
 } from '@stencil/core';
 import type { AttributeController } from '@utils/attribute-controller';
 import { createAttributeController } from '@utils/attribute-controller';
-import { checkInvalidState, reportValidityToElementInternals } from '@utils/forms';
+import { checkInvalidState, syncFormInternals } from '@utils/forms';
 import type { Attributes } from '@utils/helpers';
 import { ariaAttributes } from '@utils/helpers';
 import { printIonError, printIonWarning } from '@utils/logging';
@@ -112,12 +112,11 @@ export class InputOTP implements ComponentInterface {
   @Prop({ reflect: true }) disabled = false;
 
   /**
-   * Update element internals when disabled prop changes
+   * `true` when the input is disabled by an ancestor `<fieldset disabled>`.
+   * The browser does not disable the native inputs inside a shadow root along
+   * with the fieldset, so the state is tracked here instead.
    */
-  @Watch('disabled')
-  protected disabledChanged() {
-    this.updateElementInternals();
-  }
+  @State() fieldsetDisabled = false;
 
   /**
    * Text that is placed under the input boxes and displayed when an error is detected.
@@ -276,7 +275,6 @@ export class InputOTP implements ComponentInterface {
   valueChanged() {
     this.initializeValues();
     this.updateTabIndexes();
-    this.updateElementInternals();
   }
 
   @Watch('length')
@@ -398,7 +396,6 @@ export class InputOTP implements ComponentInterface {
 
   componentDidLoad() {
     this.updateTabIndexes();
-    this.updateElementInternals();
   }
 
   componentDidRender() {
@@ -406,6 +403,21 @@ export class InputOTP implements ComponentInterface {
       this.updateTabIndexesAfterRender = false;
       this.updateTabIndexes();
     }
+
+    /**
+     * Every constraint attribute on the native inputs is current after a
+     * render. The first input is used for validity since all of the inputs
+     * share the same validation state.
+     */
+    syncFormInternals(this.internals, this.getValue(), this.isDisabled, this.inputRefs[0] ?? null);
+  }
+
+  /**
+   * Called when the disabled state of the input changes, including when an
+   * ancestor fieldset is disabled or enabled.
+   */
+  formDisabledCallback(disabled: boolean) {
+    this.fieldsetDisabled = disabled;
   }
 
   /**
@@ -515,23 +527,11 @@ export class InputOTP implements ComponentInterface {
   }
 
   /**
-   * Updates the form value and reports validity state to the browser via
-   * ElementInternals. This should be called when the component loads, when
-   * the disabled prop changes, and when the value changes to ensure the form
-   * value stays in sync and validation state is updated.
+   * `true` when the input is disabled directly or through an ancestor
+   * fieldset.
    */
-  private updateElementInternals() {
-    // Disabled form controls should not be included in form data
-    // Pass null to setFormValue when disabled to exclude it from form submission
-    const value = this.disabled ? null : this.getValue();
-    // ElementInternals may not be fully available in test environments
-    // so we need to check if the method exists before calling it
-    if (typeof this.internals.setFormValue === 'function') {
-      this.internals.setFormValue(value);
-    }
-    // Use the first input element for validity reporting since all inputs
-    // share the same validation state
-    reportValidityToElementInternals(this.inputRefs[0] ?? null, this.internals);
+  private get isDisabled() {
+    return this.disabled || this.fieldsetDisabled;
   }
 
   /**
@@ -714,11 +714,11 @@ export class InputOTP implements ComponentInterface {
    * - Tab: Allows normal tab navigation between components
    */
   private onKeyDown = (index: number) => (event: KeyboardEvent) => {
-    const { disabled, length, readonly } = this;
+    const { isDisabled, length, readonly } = this;
     const rtl = isRTL(this.el);
     const input = event.target as HTMLInputElement;
 
-    if (disabled) {
+    if (isDisabled) {
       return;
     }
 
@@ -793,12 +793,12 @@ export class InputOTP implements ComponentInterface {
    * 5. Single character replacement
    */
   private onInput = (index: number) => (event: InputEvent) => {
-    const { disabled, length, readonly, validKeyPattern } = this;
+    const { isDisabled, length, readonly, validKeyPattern } = this;
     const input = event.target as HTMLInputElement;
     const value = input.value;
     const previousValue = this.previousInputValues[index] || '';
 
-    if (disabled || readonly) {
+    if (isDisabled || readonly) {
       return;
     }
 
@@ -929,11 +929,11 @@ export class InputOTP implements ComponentInterface {
    * the next empty input after pasting.
    */
   private onPaste = (event: ClipboardEvent) => {
-    const { disabled, inputRefs, length, readonly, validKeyPattern } = this;
+    const { isDisabled, inputRefs, length, readonly, validKeyPattern } = this;
 
     event.preventDefault();
 
-    if (disabled || readonly) {
+    if (isDisabled || readonly) {
       return;
     }
 
@@ -1055,7 +1055,7 @@ export class InputOTP implements ComponentInterface {
       autocapitalize,
       color,
       descriptionId,
-      disabled,
+      isDisabled,
       el,
       fill,
       hasFocus,
@@ -1095,7 +1095,7 @@ export class InputOTP implements ComponentInterface {
           [`input-otp-size-${size}`]: true,
           [`input-otp-shape-${shape}`]: true,
           [`input-otp-fill-${fill}`]: true,
-          'input-otp-disabled': disabled,
+          'input-otp-disabled': isDisabled,
           'input-otp-readonly': readonly,
         })}
       >
@@ -1123,7 +1123,7 @@ export class InputOTP implements ComponentInterface {
                   autoCapitalize={autocapitalize}
                   inputmode={inputmode}
                   pattern={pattern}
-                  disabled={disabled}
+                  disabled={isDisabled}
                   readOnly={readonly}
                   tabIndex={index === tabbableIndex ? 0 : -1}
                   value={inputValues[index] || ''}

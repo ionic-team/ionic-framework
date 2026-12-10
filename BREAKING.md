@@ -23,6 +23,7 @@ This is a comprehensive list of the breaking changes introduced in the major ver
   - [Chip](#version-10x-chip)
   - [Datetime](#version-10x-datetime)
   - [Grid](#version-10x-grid)
+  - [Input](#version-10x-input)
   - [Input Otp](#version-10x-input-otp)
   - [Item Sliding](#version-10x-item-sliding)
   - [Label](#version-10x-label)
@@ -241,6 +242,39 @@ To reorder two columns where column 1 has `size="9" push="3"` and column 2 has `
   </ion-row>
 </ion-grid>
 ```
+
+<h4 id="version-10x-input">Input</h4>
+
+Converted `ion-input` to use [Shadow DOM](https://developer.mozilla.org/en-US/docs/Web/Web_Components/Using_shadow_DOM).
+
+If you were targeting the internals of `ion-input` in your CSS, you will need to target the `wrapper`, `container`, `label`, `native`, `supporting-text`, `helper-text`, `error-text`, `counter`, `bottom`, `start`, `control`, `end`, or `clear-button` [Shadow Parts](https://ionicframework.com/docs/theming/css-shadow-parts) instead, or use the provided CSS Variables.
+
+The internal wrappers are no longer reachable as descendants. Slotted content stays in the light DOM, so it is still reachable directly:
+
+```diff
+-ion-input .input-control .native-wrapper { }
++ion-input::part(container) { }
+
+-ion-input input { }
++ion-input::part(native) { }
+
+-ion-input .input-start [slot="start"] { }
++ion-input [slot="start"] { }
+
+-ion-input .input-end [slot="end"] { }
++ion-input [slot="end"] { }
+```
+
+To style the wrappers themselves rather than the slotted content, use `part="start"` and `part="end"`.
+
+The native `<input>` is no longer reachable with DOM queries such as `querySelector`. Use the `getInputElement()` method to access it instead:
+
+```diff
+- const nativeInput = ionInput.querySelector('input');
++ const nativeInput = await ionInput.getInputElement();
+```
+
+When a label is passed to the `label` slot, `ion-input` no longer assigns an `id` to the slotted element or references it with `aria-labelledby`. The visible text of the slotted label is set as the `aria-label` of the native input instead.
 
 <h4 id="version-10x-input-otp">Input Otp</h4>
 

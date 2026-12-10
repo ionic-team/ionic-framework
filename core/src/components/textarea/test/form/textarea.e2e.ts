@@ -256,5 +256,76 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       });
       expect(formData?.['textarea']).toBe('');
     });
+
+    test('should update validity when a required textarea is enabled', async ({ page }) => {
+      await page.setContent(
+        `
+        <form>
+          <ion-textarea label="textarea" name="textarea" required disabled></ion-textarea>
+        </form>
+      `,
+        config
+      );
+
+      const textarea = page.locator('ion-textarea');
+
+      await textarea.evaluate((el: HTMLIonTextareaElement) => (el.disabled = false));
+      await page.waitForChanges();
+
+      const isValid = await page.evaluate(() => document.querySelector('form')!.checkValidity());
+      expect(isValid).toBe(false);
+    });
+
+    test('should submit the value under a name set as a property', async ({ page }) => {
+      await page.setContent(
+        `
+        <form>
+          <ion-textarea label="textarea" value="Test value"></ion-textarea>
+        </form>
+      `,
+        config
+      );
+
+      const textarea = page.locator('ion-textarea');
+      await textarea.evaluate((el: HTMLIonTextareaElement) => (el.name = 'notes'));
+      await page.waitForChanges();
+
+      const formData = await page.evaluate(() => {
+        return Object.fromEntries(new FormData(document.querySelector('form')!).entries());
+      });
+
+      expect(formData).toEqual({ notes: 'Test value' });
+    });
+
+    test('should be disabled by a disabled fieldset', async ({ page }) => {
+      await page.setContent(
+        `
+        <form>
+          <fieldset disabled>
+            <ion-textarea label="textarea" name="textarea" value="Test value"></ion-textarea>
+          </fieldset>
+        </form>
+      `,
+        config
+      );
+
+      const textarea = page.locator('ion-textarea');
+      const nativeTextarea = textarea.locator('textarea');
+
+      await expect(textarea).toHaveClass(/textarea-disabled/);
+      await expect(nativeTextarea).toBeDisabled();
+
+      const getFormData = () =>
+        page.evaluate(() => Object.fromEntries(new FormData(document.querySelector('form')!).entries()));
+
+      expect(await getFormData()).toEqual({});
+
+      await page.evaluate(() => (document.querySelector('fieldset')!.disabled = false));
+      await page.waitForChanges();
+
+      await expect(textarea).not.toHaveClass(/textarea-disabled/);
+      await expect(nativeTextarea).toBeEnabled();
+      expect(await getFormData()).toEqual({ textarea: 'Test value' });
+    });
   });
 });
