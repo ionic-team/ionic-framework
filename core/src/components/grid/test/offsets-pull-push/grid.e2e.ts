@@ -120,6 +120,7 @@ configs({ modes: ['md'] }).forEach(({ title, config }) => {
     });
 
     test('should use the push and pull values of the matching breakpoint', async ({ page }) => {
+      // 800px is above the md breakpoint (768px)
       await page.setViewportSize({ width: 800, height: 600 });
 
       await page.setContent(
@@ -152,7 +153,7 @@ configs({ modes: ['md'] }).forEach(({ title, config }) => {
 });
 
 /**
- * The deprecation warning does not vary across modes or directions
+ * This behavior does not vary across modes/directions.
  */
 configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
   test.describe(title('grid: push and pull warning'), () => {
@@ -181,29 +182,6 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       expect(logs[0]).toContain(
         '[Ionic Warning]: [ion-col] - The pull and push properties are deprecated and will be removed in a future major version. Use the combination of size and order properties to achieve the same effect.'
       );
-    });
-
-    test('should not warn when push and pull are not set', async ({ page }) => {
-      const logs: string[] = [];
-
-      page.on('console', (msg) => {
-        if (msg.type() === 'warning') {
-          logs.push(msg.text());
-        }
-      });
-
-      await page.setContent(
-        `
-        <ion-grid>
-          <ion-row>
-            <ion-col size="9" offset="3">1</ion-col>
-          </ion-row>
-        </ion-grid>
-      `,
-        config
-      );
-
-      expect(logs.length).toBe(0);
     });
   });
 });

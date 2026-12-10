@@ -435,7 +435,7 @@ export class Col implements ComponentInterface {
     if (offset !== undefined) {
       style['--internal-col-margin'] = `${offset}`;
     }
-    // TODO(FW-7557): Remove this in v11.
+    // TODO(FW-7557): Remove push and pull in v11.
     if (push !== undefined) {
       style['--internal-col-push'] = `${push}`;
     }
@@ -462,7 +462,7 @@ export class Col implements ComponentInterface {
     const size = this.getColumnValue('size');
     const order = this.getColumnValue('order');
     const offset = this.getColumnValue('offset');
-    // TODO(FW-7557): Remove this in v11.
+    // TODO(FW-7557): Remove push and pull in v11.
     const push = this.getColumnValue('push');
     const pull = this.getColumnValue('pull');
     const isAutoSize = this.getColumns('size') === 'auto';
@@ -473,6 +473,7 @@ export class Col implements ComponentInterface {
           'col-size': size !== undefined,
           'col-auto': isAutoSize,
           'col-offset': offset !== undefined,
+          // TODO(FW-7557): Remove push and pull in v11.
           'col-push': push !== undefined,
           'col-pull': pull !== undefined,
         }}
