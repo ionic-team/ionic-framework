@@ -195,18 +195,13 @@ const setIonicClasses = (element: HTMLElement, isBlurEvent: boolean) => {
   requestAnimationFrame(() => {
     let isValid = false;
 
-    // Handle ion-textarea which uses shadow DOM
-    if (element.tagName === 'ION-TEXTAREA') {
-      const nativeTextarea = element.shadowRoot?.querySelector('textarea') as HTMLTextAreaElement | null;
-      if (nativeTextarea) {
-        isValid = nativeTextarea.checkValidity();
-      }
-    // Handle ion-input which uses scoped encapsulation
-    } else if (element.tagName === 'ION-INPUT') {
-      const nativeInput = element.querySelector('input') as HTMLInputElement | null;
-      if (nativeInput) {
-        isValid = nativeInput.checkValidity();
-      }
+    // ion-input and ion-textarea render their native control in the shadow root
+    const nativeControl = element.shadowRoot?.querySelector('input, textarea') as
+      | HTMLInputElement
+      | HTMLTextAreaElement
+      | null;
+    if (nativeControl) {
+      isValid = nativeControl.checkValidity();
     }
 
     // Remove validation classes

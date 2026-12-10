@@ -363,7 +363,7 @@ describe('Overlays', () => {
     cy.get('ion-modal').should('exist');
 
     cy.get('ion-modal ion-input').should('have.value', '');
-    cy.get('ion-modal ion-input').type('1');
+    cy.get('ion-modal ion-input').shadow().find('input').type('1');
 
     cy.get('ion-modal #dismiss').click();
 
@@ -382,7 +382,7 @@ describe('Overlays', () => {
     cy.get('ion-modal').should('exist');
 
     cy.get('ion-modal ion-input').should('have.value', '');
-    cy.get('ion-modal ion-input').type('1');
+    cy.get('ion-modal ion-input').shadow().find('input').type('1');
 
     cy.get('ion-modal #dismiss').click();
 
