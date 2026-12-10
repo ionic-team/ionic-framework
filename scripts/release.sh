@@ -876,9 +876,10 @@ fi
 if [[ "$RELEASE_TYPE" == minor ]]; then
   [[ -n "$PREV_PATCH_TAG" ]] || err "No v${MAJOR}.$(( MINOR - 1 )).* tag found to release on top of."
 
-  UNRELEASED=$(gh api "repos/$REPO/compare/${PREV_PATCH_TAG}...main" \
-    --jq '.commits[].commit.message | split("\n") | .[0]' 2>/dev/null | \
-    grep -E '^(feat|fix|perf)(\(|!?:)' || true)
+  MAIN_COMMITS=$(gh api "repos/$REPO/compare/${PREV_PATCH_TAG}...main" \
+    --jq '.commits[].commit.message | split("\n") | .[0]' 2>/dev/null) || \
+    err "Could not compare ${PREV_PATCH_TAG} with main. Rerun once GitHub responds."
+  UNRELEASED=$(echo "$MAIN_COMMITS" | grep -E '^(feat|fix|perf)(\(|!?:)' || true)
   if [[ -n "$UNRELEASED" ]]; then
     warn "main has customer-facing commits that are not in ${PREV_PATCH_TAG}:"
     echo "$UNRELEASED" | while IFS= read -r msg; do
@@ -1345,8 +1346,16 @@ docs_dev_build_files() {
 
 if [[ "$RELEASE_TYPE" == minor ]]; then
   echo -e "${BOLD}${CYAN}Docs${RESET}"
-  if ! gh api "repos/$DOCS_REPO/branches/$DOCS_BRANCH" --silent 2>/dev/null; then
-    info "ionic-docs has no ${DOCS_BRANCH} branch, so there are no docs to merge"
+  # Only a 404 means there is no docs branch. Any other failure lists the
+  # docs steps, so they aren't dropped from the wrap-up.
+  if ! DOCS_LOOKUP=$(gh api "repos/$DOCS_REPO/branches/$DOCS_BRANCH" --silent 2>&1); then
+    if [[ "$DOCS_LOOKUP" == *"HTTP 404"* ]]; then
+      info "ionic-docs has no ${DOCS_BRANCH} branch, so there are no docs to merge"
+    else
+      DOCS_STATE=manual
+      DOCS_BEHIND=unknown
+      warn "Could not check ionic-docs for a ${DOCS_BRANCH} branch, so the docs steps are listed below."
+    fi
   else
     DOCS_STATE=manual
     DOCS_BEHIND=$(gh api "repos/$DOCS_REPO/compare/${DOCS_BRANCH}...main" --jq '.ahead_by' 2>/dev/null || true)
