@@ -1979,7 +1979,6 @@ ion-refresher,event,ionPull,void,true
 ion-refresher,event,ionPullEnd,RefresherPullEndEventDetail,true
 ion-refresher,event,ionPullStart,void,true
 ion-refresher,event,ionRefresh,RefresherEventDetail,true
-ion-refresher,event,ionStart,void,true
 
 ion-refresher-content,none
 ion-refresher-content,prop,mode,"ios" | "md",undefined,false,false
