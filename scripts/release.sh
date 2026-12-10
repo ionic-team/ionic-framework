@@ -88,7 +88,8 @@ alert_box() {
   echo -e "  ${color}${BOLD}┌${rule}┐${RESET}"
   for line in "$@"; do
     # Pad by characters, not bytes: printf's width counts bytes, which leaves
-    # lines with an em dash or emoji short of the border.
+    # lines with an em dash short of the border. Emoji render two columns
+    # wide, so boxes use Slack shortcodes such as :tada: instead.
     padded=" $line$(printf '%*s' $(( width - ${#line} - 1 )) '')"
     echo -e "  ${color}${BOLD}│${RESET}${color}${padded}${RESET}${color}${BOLD}│${RESET}"
   done
@@ -1274,16 +1275,16 @@ fi
 echo -e "  Post this in the relevant Slack channels to end the code freeze:"
 alert_box "$GREEN" ":fire: Code unfreeze on ${UNFREEZE_BRANCHES} :fire:"
 
-# Release announcement. We post a link to the GitHub release
-# page with a random celebratory emoji (pick your own — this is just a suggestion).
-EMOJIS=(🎉 🚀 🥳 🎊 🙌 ✨ 🔥 🎈 🌮 🦄 🍾 ⭐ 💜 🕺 🐙 🧨)
+# Release announcement. We post a link to the GitHub release page with a
+# random celebratory emoji, written as a Slack shortcode so the box lines up.
+# Swap it for your own when you post.
+EMOJIS=(:tada: :rocket: :partying_face: :confetti_ball: :raised_hands: :sparkles: :fire: :balloon: :taco: :unicorn_face: :champagne: :star: :purple_heart: :man_dancing: :octopus: :firecracker:)
 SUGGESTED_EMOJI="${EMOJIS[$((RANDOM % ${#EMOJIS[@]}))]}"
 
 echo -e "  Also announce the release in ${BOLD}#${SLACK_ANNOUNCE_CHANNEL}${RESET}"
 echo -e "  (the version should link to the GitHub release page):"
 alert_box "$GREEN" "Ionic Framework v${VERSION} has been released! ${SUGGESTED_EMOJI}"
 info "Release link: ${GH_RELEASE_URL}"
-info "Suggested emoji: ${SUGGESTED_EMOJI}  (swap it for whatever's fun)"
 echo ""
 info "npm: https://www.npmjs.com/package/@ionic/core/v/${VERSION}"
 info "GH release: ${GH_RELEASE_URL}"
