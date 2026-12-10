@@ -8,7 +8,7 @@ import {
   warnDeprecatedBreakpointProps,
   warnDeprecatedPushPullProps,
 } from './col.deprecations';
-import type { IonColProperty, IonColStyle, IonColValue } from './col.interface';
+import type { IonColResolvableProperty, IonColStyle, IonColValue } from './col.interface';
 
 /**
  * @virtualProp {"ios" | "md"} mode - The mode determines the platform behaviors of the component.
@@ -367,7 +367,7 @@ export class Col implements ComponentInterface {
    * breakpoint object takes precedence over the deprecated suffixed properties,
    * which in turn narrow the unsuffixed value.
    */
-  private getColumns(property: IonColProperty): string | number | null | undefined {
+  private getColumns(property: IonColResolvableProperty): string | number | null | undefined {
     const value: IonColValue | undefined = this[property];
 
     if (isBreakpointMap<string | number | null>(value)) {
@@ -387,7 +387,7 @@ export class Col implements ComponentInterface {
    * @return The column count, or `undefined` when the property is unset or
    * does not resolve to a number.
    */
-  private getColumnValue(property: IonColProperty): number | undefined {
+  private getColumnValue(property: IonColResolvableProperty): number | undefined {
     const colPropertyValue = this.getColumns(property);
 
     /**
@@ -412,10 +412,18 @@ export class Col implements ComponentInterface {
    * for default flex.
    * @param order The flex order position of the column.
    * @param offset The number of columns to offset (margin) the column by.
+   * @param push The number of columns to shift the column towards the end.
+   * @param pull The number of columns to shift the column towards the start.
    * @return An object containing the custom properties to apply to the column's
    * style.
    */
-  private getColumnStyle(size: number | undefined, order: number | undefined, offset: number | undefined): IonColStyle {
+  private getColumnStyle(
+    size: number | undefined,
+    order: number | undefined,
+    offset: number | undefined,
+    push: number | undefined,
+    pull: number | undefined
+  ): IonColStyle {
     const style: IonColStyle = {};
 
     if (size !== undefined) {
@@ -426,6 +434,13 @@ export class Col implements ComponentInterface {
     }
     if (offset !== undefined) {
       style['--internal-col-margin'] = `${offset}`;
+    }
+    // TODO(FW-7557): Remove this in v11.
+    if (push !== undefined) {
+      style['--internal-col-push'] = `${push}`;
+    }
+    if (pull !== undefined) {
+      style['--internal-col-pull'] = `${pull}`;
     }
 
     return style;
@@ -447,6 +462,9 @@ export class Col implements ComponentInterface {
     const size = this.getColumnValue('size');
     const order = this.getColumnValue('order');
     const offset = this.getColumnValue('offset');
+    // TODO(FW-7557): Remove this in v11.
+    const push = this.getColumnValue('push');
+    const pull = this.getColumnValue('pull');
     const isAutoSize = this.getColumns('size') === 'auto';
 
     return (
@@ -455,8 +473,10 @@ export class Col implements ComponentInterface {
           'col-size': size !== undefined,
           'col-auto': isAutoSize,
           'col-offset': offset !== undefined,
+          'col-push': push !== undefined,
+          'col-pull': pull !== undefined,
         }}
-        style={this.getColumnStyle(size, order, offset)}
+        style={this.getColumnStyle(size, order, offset, push, pull)}
       >
         <slot></slot>
       </Host>
