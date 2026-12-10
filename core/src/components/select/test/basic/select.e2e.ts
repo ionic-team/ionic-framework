@@ -1840,6 +1840,35 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       await expect(select).not.toHaveClass(/ion-focused/);
     });
 
+    test('should mark the item as focused when tabbing to a select beside another input', async ({
+      page,
+      pageUtils,
+    }) => {
+      await page.setContent(
+        `
+        <ion-item>
+          <ion-input aria-label="Name"></ion-input>
+          <ion-select aria-label="Fruit" interface="alert">
+            <ion-select-option value="apple">Apple</ion-select-option>
+          </ion-select>
+        </ion-item>
+      `,
+        config
+      );
+
+      const item = page.locator('ion-item');
+      const select = page.locator('ion-select');
+
+      // With two inputs the item has no cover, so it only becomes focusable
+      // because it recognizes the select as a focusable child.
+      await expect(item).toHaveClass(/item-multiple-inputs/);
+
+      await pageUtils.pressKeys('Tab');
+      await pageUtils.pressKeys('Tab');
+      await expect(select).toHaveClass(/has-focus/);
+      await expect(item).toHaveClass(/ion-focused/);
+    });
+
     test('should have the focus class after clicking to close', async ({ page }) => {
       await page.setContent(
         `
@@ -1863,43 +1892,49 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       await expect(select).toHaveClass(/has-focus/);
     });
 
-    test('should be a tab stop inside an overlay focus trap', async ({ page, pageUtils }) => {
-      await page.setContent(
-        `
-        <ion-modal>
-          <button id="first">First</button>
-          <ion-select aria-label="Fruit" interface="alert">
-            <ion-select-option value="apple">Apple</ion-select-option>
-          </ion-select>
-        </ion-modal>
-      `,
-        config
-      );
+    [
+      { suffix: '', attrs: '' },
+      { suffix: ' with disabled="false"', attrs: ' disabled="false"' },
+    ].forEach(({ suffix, attrs }) => {
+      test(`should be a tab stop inside an overlay focus trap${suffix}`, async ({ page, pageUtils }) => {
+        await page.setContent(
+          `
+          <ion-modal>
+            <button id="first">First</button>
+            <ion-select aria-label="Fruit" interface="alert"${attrs}>
+              <ion-select-option value="apple">Apple</ion-select-option>
+            </ion-select>
+          </ion-modal>
+        `,
+          config
+        );
 
-      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
-      const modal = page.locator('ion-modal');
-      const wrapper = modal.locator('.modal-wrapper');
-      const firstButton = page.locator('#first');
-      const select = page.locator('ion-select');
+        const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+        const modal = page.locator('ion-modal');
+        const wrapper = modal.locator('.modal-wrapper');
+        const firstButton = page.locator('#first');
+        const select = page.locator('ion-select');
 
-      await modal.evaluate((el: HTMLIonModalElement) => el.present());
-      await ionModalDidPresent.next();
-      await expect(wrapper).toBeFocused();
+        await modal.evaluate((el: HTMLIonModalElement) => el.present());
+        await ionModalDidPresent.next();
+        await expect(wrapper).toBeFocused();
 
-      await firstButton.focus();
+        await firstButton.focus();
 
-      // The select is the last focusable element, so tabbing backwards from
-      // the first one wraps to it only if the focus trap knows about it.
-      await pageUtils.pressKeys('Shift+Tab');
-      await expect(select).toHaveClass(/has-focus/);
+        // The select is the last focusable element, so tabbing backwards from
+        // the first one wraps to it only if the focus trap knows about it.
+        await pageUtils.pressKeys('Shift+Tab');
+        await expect(select).toHaveClass(/has-focus/);
+      });
     });
 
-    test('should be a tab stop inside an overlay focus trap with disabled="false"', async ({ page, pageUtils }) => {
+    test('should not be a tab stop inside an overlay focus trap when disabled', async ({ page, pageUtils }) => {
       await page.setContent(
         `
         <ion-modal>
           <button id="first">First</button>
-          <ion-select aria-label="Fruit" interface="alert" disabled="false">
+          <button id="last">Last</button>
+          <ion-select aria-label="Fruit" interface="alert" disabled="true">
             <ion-select-option value="apple">Apple</ion-select-option>
           </ion-select>
         </ion-modal>
@@ -1911,6 +1946,7 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       const modal = page.locator('ion-modal');
       const wrapper = modal.locator('.modal-wrapper');
       const firstButton = page.locator('#first');
+      const lastButton = page.locator('#last');
       const select = page.locator('ion-select');
 
       await modal.evaluate((el: HTMLIonModalElement) => el.present());
@@ -1919,8 +1955,11 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
 
       await firstButton.focus();
 
+      // The disabled select is the last element, so tabbing backwards from
+      // the first one lands on the last button only if the trap skips it.
       await pageUtils.pressKeys('Shift+Tab');
-      await expect(select).toHaveClass(/has-focus/);
+      await expect(lastButton).toBeFocused();
+      await expect(select).not.toHaveClass(/has-focus/);
     });
   });
 });
@@ -2068,6 +2107,37 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       await ionAlertDidPresent.next();
 
       await expect(page.locator('ion-alert')).toBeVisible();
+    });
+  });
+
+  /**
+   * A select never carries the `ion-focusable` class, so a select slotted
+   * into another select is recognized as interactive content by its tag.
+   */
+  test.describe(title('select: slotted select'), () => {
+    test('should open a slotted select without opening the outer select', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-select label="Fruit" interface="alert">
+          <ion-select slot="end" aria-label="Unit" interface="popover">
+            <ion-select-option value="kg">kg</ion-select-option>
+          </ion-select>
+          <ion-select-option value="apple">Apple</ion-select-option>
+        </ion-select>
+      `,
+        config
+      );
+
+      const ionPopoverDidPresent = await page.spyOnEvent('ionPopoverDidPresent');
+      const outerSelect = page.locator('ion-select:not([slot])');
+      const innerSelect = page.locator('ion-select[slot="end"]');
+
+      await innerSelect.click();
+      await ionPopoverDidPresent.next();
+
+      await expect(innerSelect).toHaveClass(/select-expanded/);
+      await expect(outerSelect).not.toHaveClass(/select-expanded/);
+      await expect(page.locator('ion-alert')).toHaveCount(0);
     });
   });
 
