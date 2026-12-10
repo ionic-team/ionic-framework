@@ -20,9 +20,9 @@
 # version branch (X.Y.x) off the previous one. After a minor, it offers to
 # merge ionic-docs' feature-X.Y into its main, syncing main into it first.
 #
-# The Jira site comes from ~/.config/ionic-release.env
-# (override with IONIC_RELEASE_CONFIG), and the script stops without it. It also
-# needs admin on the repo. See scripts/release.env.example.
+# The Jira site and Slack channel come from ~/.config/ionic-release.env
+# (override with IONIC_RELEASE_CONFIG), and the script stops without them. It
+# also needs admin on the repo. See scripts/release.env.example.
 #
 # Examples:
 #   ./scripts/release.sh
@@ -418,8 +418,8 @@ fi
 
 # ── Internal config ───────────────────────────────────────────────────────────
 # The Jira site and Slack channel are internal, so they live in a local file
-# instead of this script. Copy scripts/release.env.example to the path below and fill it in
-# from the Releases page on Confluence. Nothing runs without it.
+# instead of this script. Copy scripts/release.env.example to the path below
+# and fill it in from the Releases page on Confluence. Nothing runs without it.
 RELEASE_CONFIG="${IONIC_RELEASE_CONFIG:-$HOME/.config/ionic-release.env}"
 if [[ ! -f "$RELEASE_CONFIG" ]]; then
   echo "Error: no release config at ${RELEASE_CONFIG}."
@@ -952,7 +952,7 @@ confirm "Press Enter once you've posted the code freeze message..."
 
 fi # end step 3
 
-# ── Step 4: Create release branch ─────────────────────────────────────────────
+# ── Step 4: Create branches ───────────────────────────────────────────────────
 if [[ $START_STEP -le 4 ]]; then
 
 step 4 $TOTAL_STEPS "Create branches"
@@ -1298,8 +1298,8 @@ echo ""
 DOCS_REPO="ionic-team/ionic-docs"
 DOCS_BRANCH="feature-${MAJOR}.${MINOR}"
 DOCS_SYNC_BRANCH="sync-${DOCS_BRANCH}-with-main"
-# none: no docs feature branch. manual: the wrap-up lists the steps. done:
-# merged here.
+# none: no docs feature branch. manual: the wrap-up lists the steps. auto:
+# this script merges them. done: merged here, or previewed in a dry run.
 DOCS_STATE=none
 DOCS_BEHIND=0
 
