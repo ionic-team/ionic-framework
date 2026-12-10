@@ -204,7 +204,7 @@ export class Platform {
    *
    * @param el The element to resolve the direction for. Elements inherit the nearest `dir` setting.
    */
-  isRTL(el: Element = this.doc.documentElement): boolean {
+  isRTL(el: Element): boolean {
     return isRTL(el);
   }
 
