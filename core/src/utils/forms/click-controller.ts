@@ -85,8 +85,9 @@ const isInteractiveSlottedClick = (ev: Event, slotted: HTMLElement | null): bool
  * path, because its click is retargeted to the host. That click is already
  * emitted from the host, so only the duplicate is suppressed.
  *
- * Components using `delegatesFocus`, such as ion-textarea, can reject the focus
- * a press on interactive slotted content moves to the native control by calling
+ * Components whose label wraps a native control in their shadow root, such as
+ * ion-input and ion-textarea, can reject the focus that moves to the native
+ * control when interactive slotted content is pressed. To do this, call
  * `handleMouseDown` from the label and `rejectFocus` from the focus handler.
  *
  * @internal

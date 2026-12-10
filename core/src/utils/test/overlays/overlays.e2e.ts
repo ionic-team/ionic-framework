@@ -202,6 +202,54 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await expect(disabledFalseButton).toBeFocused();
     });
 
+    test('should tab through the start content, native input, and clear button of an input in rendered order', async ({
+      page,
+      pageUtils,
+    }) => {
+      await page.setContent(
+        `
+        <ion-button id="open-modal">Show Modal</ion-button>
+        <ion-modal trigger="open-modal">
+          <ion-content>
+            <button id="before">Before</button>
+            <ion-input label="Email" value="hi@ionic.io" clear-input="true">
+              <button slot="start" id="start">Start</button>
+            </ion-input>
+            <button id="after">After</button>
+          </ion-content>
+        </ion-modal>
+      `,
+        config
+      );
+
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      await page.locator('ion-button#open-modal').click();
+      await ionModalDidPresent.next();
+
+      const beforeButton = page.locator('#before');
+      const startButton = page.locator('#start');
+      const nativeInput = page.locator('ion-input input');
+      const clearButton = page.locator('ion-input .input-clear-icon');
+      const afterButton = page.locator('#after');
+
+      await beforeButton.focus();
+
+      await pageUtils.pressKeys('Tab');
+      await expect(startButton).toBeFocused();
+
+      await pageUtils.pressKeys('Tab');
+      await expect(nativeInput).toBeFocused();
+
+      await pageUtils.pressKeys('Tab');
+      await expect(clearButton).toBeFocused();
+
+      await pageUtils.pressKeys('Tab');
+      await expect(afterButton).toBeFocused();
+
+      await pageUtils.pressKeys('Shift+Tab');
+      await expect(clearButton).toBeFocused();
+    });
+
     test('toast should not cause focus trapping', async ({ page }) => {
       await page.goto('/src/utils/test/overlays', config);
       const ionToastDidPresent = await page.spyOnEvent('ionToastDidPresent');

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Input - Form</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <link href="../../../../../css/ionic.bundle.css" rel="stylesheet" />
+    <link href="../../../../../scripts/testing/styles.css" rel="stylesheet" />
+    <script src="../../../../../scripts/testing/scripts.js"></script>
+    <script nomodule src="../../../../../dist/ionic/ionic.js"></script>
+    <script type="module" src="../../../../../dist/ionic/ionic.esm.js"></script>
+
+    <style>
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 6px;
+      }
+
+      input {
+        width: 100%;
+        padding: 8px;
+      }
+
+      .sign-in-forms[hidden] {
+        display: none;
+      }
+
+      .sign-in-form,
+      .compare-form {
+        display: flex;
+
+        flex-direction: column;
+
+        gap: 8px;
+      }
+
+      .required-label {
+        display: none;
+      }
+
+      .input-required .required-label {
+        display: inline;
+        color: #b80000;
+      }
+
+      ion-content button.reset-button {
+        background: #960101;
+        border-color: #650000;
+      }
+    </style>
+  </head>
+
+  <body>
+    <ion-app>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Input - Form</ion-title>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content id="content" class="ion-padding">
+        <h2>Form Submission and Address Autofill</h2>
+
+        <p>
+          Both forms have the same fields, labels and autocomplete values, so the Native inputs form is the baseline for
+          the Ionic inputs form. Submitting a form shows its values below it, and the disabled field is never included.
+          Email and Quantity block submission when their values do not match their type or range. Toggle Required makes
+          Name required in both forms. Reset clears the fields and the submitted values.
+        </p>
+
+        <button type="button" id="toggle-required" onClick="toggleRequired()">Toggle Required (Name): Off</button>
+
+        <div class="grid">
+          <form class="compare-form" id="ionic-form" onsubmit="return onFormSubmit(event)" onreset="onFormReset(event)">
+            <h3>Ionic inputs</h3>
+            <ion-input
+              fill="outline"
+              label-placement="stacked"
+              name="ionic-name"
+              autocomplete="name"
+              helper-text="Toggle Required makes this field required"
+              counter="true"
+              maxlength="99"
+            >
+              <div slot="label">Name <span class="required-label">(Required) *</span></div>
+            </ion-input>
+            <ion-input
+              fill="outline"
+              label="Email"
+              label-placement="stacked"
+              name="ionic-email"
+              type="email"
+              autocomplete="email"
+            ></ion-input>
+            <ion-input
+              fill="outline"
+              label="Street Address"
+              label-placement="stacked"
+              name="ionic-street-address"
+              autocomplete="street-address"
+            ></ion-input>
+            <ion-input
+              fill="outline"
+              label="City"
+              label-placement="stacked"
+              name="ionic-city"
+              autocomplete="address-level2"
+            ></ion-input>
+            <ion-input
+              fill="outline"
+              label="Postal Code"
+              label-placement="stacked"
+              name="ionic-postal-code"
+              autocomplete="postal-code"
+            ></ion-input>
+            <ion-input
+              fill="outline"
+              label="Quantity (1-10)"
+              label-placement="stacked"
+              name="ionic-quantity"
+              type="number"
+              min="1"
+              max="10"
+            ></ion-input>
+            <ion-input
+              fill="outline"
+              label="Disabled"
+              label-placement="stacked"
+              name="ionic-disabled"
+              value="Excluded from form data"
+              disabled="true"
+            ></ion-input>
+            <button type="submit">Submit</button>
+            <button type="reset" class="reset-button">Reset</button>
+            <pre id="ionic-form-values"></pre>
+          </form>
+
+          <form
+            class="compare-form"
+            id="native-form"
+            onsubmit="return onFormSubmit(event)"
+            onreset="onFormReset(event)"
+          >
+            <h3>Native inputs</h3>
+            <input name="native-name" placeholder="Name" autocomplete="name" maxlength="99" />
+            <input name="native-email" placeholder="Email" type="email" autocomplete="email" />
+            <input name="native-street-address" placeholder="Street Address" autocomplete="street-address" />
+            <input name="native-city" placeholder="City" autocomplete="address-level2" />
+            <input name="native-postal-code" placeholder="Postal Code" autocomplete="postal-code" />
+            <input name="native-quantity" placeholder="Quantity (1-10)" type="number" min="1" max="10" />
+            <input name="native-disabled" placeholder="Disabled" value="Excluded from form data" disabled />
+            <button type="submit">Submit</button>
+            <button type="reset" class="reset-button">Reset</button>
+            <pre id="native-form-values"></pre>
+          </form>
+        </div>
+
+        <h2>Sign In Autofill</h2>
+
+        <p>
+          These sign in forms check how the browser autofills and saves credentials. Each form is hidden after it is
+          submitted, which browsers treat as a successful sign in, and the Sign Out button shows it again. Saved
+          credentials are shared by all three forms because they are on the same page.
+        </p>
+
+        <div class="grid sign-in-forms">
+          <form class="sign-in-form" id="ionic-sign-in" onsubmit="return onSignIn(event)">
+            <h3>Ionic inputs</h3>
+            <ion-input
+              fill="outline"
+              label="Username"
+              label-placement="stacked"
+              name="ionic-username"
+              autocomplete="username"
+            ></ion-input>
+            <ion-input
+              fill="outline"
+              label="Password"
+              label-placement="stacked"
+              type="password"
+              name="ionic-password"
+              autocomplete="current-password"
+            >
+              <ion-input-password-toggle slot="end"></ion-input-password-toggle>
+            </ion-input>
+            <button type="submit">Sign In</button>
+          </form>
+
+          <form class="sign-in-form" id="native-sign-in" onsubmit="return onSignIn(event)">
+            <h3>Native inputs</h3>
+            <input name="native-username" placeholder="Username" autocomplete="username" />
+            <input name="native-password" placeholder="Password" type="password" autocomplete="current-password" />
+            <button type="submit">Sign In</button>
+          </form>
+
+          <form class="sign-in-form" id="mixed-sign-in" onsubmit="return onSignIn(event)">
+            <h3>Native inputs followed by an Ionic input</h3>
+            <input name="mixed-username" placeholder="Username" autocomplete="username" />
+            <input name="mixed-password" placeholder="Password" type="password" autocomplete="current-password" />
+            <ion-input
+              fill="outline"
+              label="Display Name"
+              label-placement="stacked"
+              name="mixed-display-name"
+              autocomplete="nickname"
+            ></ion-input>
+            <button type="submit">Sign In</button>
+          </form>
+        </div>
+
+        <p id="signed-in" hidden>
+          Signed in. Check whether the browser offered to save the password.
+          <button type="button" onClick="onSignOut()">Sign Out</button>
+        </p>
+        <pre id="signed-in-values"></pre>
+      </ion-content>
+    </ion-app>
+
+    <script>
+      function onFormSubmit(event) {
+        event.preventDefault();
+        showValues(`#${event.target.id}-values`, getFormData(event.target));
+        return true;
+      }
+
+      function onFormReset(event) {
+        document.querySelector(`#${event.target.id}-values`).textContent = '';
+      }
+
+      /**
+       * Hides the submitted form so the browser treats the submission as a
+       * successful sign in and offers to save the credentials.
+       */
+      function onSignIn(event) {
+        event.preventDefault();
+        showValues('#signed-in-values', getFormData(event.target));
+        document.querySelector('.sign-in-forms').hidden = true;
+        document.querySelector('#signed-in').hidden = false;
+        return true;
+      }
+
+      function onSignOut() {
+        document.querySelectorAll('.sign-in-form').forEach((signInForm) => signInForm.reset());
+        document.querySelector('.sign-in-forms').hidden = false;
+        document.querySelector('#signed-in').hidden = true;
+        document.querySelector('#signed-in-values').textContent = '';
+      }
+
+      /**
+       * Shows the submitted values on the page so they can be checked
+       * without opening the console.
+       */
+      function showValues(selector, values) {
+        document.querySelector(selector).textContent = JSON.stringify(values, null, 2);
+      }
+
+      function toggleRequired() {
+        const inputs = document.querySelectorAll('[name="ionic-name"], [name="native-name"]');
+        const required = !inputs[0].required;
+        inputs.forEach((input) => {
+          input.required = required;
+          input.classList.toggle('input-required', required);
+        });
+        document.querySelector('[name="native-name"]').placeholder = required ? 'Name (Required) *' : 'Name';
+        document.querySelector('#toggle-required').textContent = `Toggle Required (Name): ${required ? 'On' : 'Off'}`;
+      }
+
+      // Helper function to get the form data as a plain object
+      function getFormData(form) {
+        const formData = new FormData(form);
+        // Convert FormData to a plain object for easier inspection
+        const formDataEntries = {};
+        for (const [key, value] of formData.entries()) {
+          formDataEntries[key] = value;
+        }
+        return formDataEntries;
+      }
+    </script>
+  </body>
+</html>
