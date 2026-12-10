@@ -261,16 +261,17 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
             - textbox "Input 1 of 4"
           - text: Enter the code sent to your phone
           - group "One-time password input":
-            - textbox "Input 1 of 4":
-              - text: "1"
-            - textbox "Input 2 of 4":
-              - text: "2"
+            - textbox "Input 1 of 4": "1"
+            - textbox "Input 2 of 4": "2"
             - textbox "Input 3 of 4"
           - group "Verification code":
-            - textbox "Input 1 of 4"
+            - textbox "Verification code 1 of 4"
           - group "One-time password input":
             - textbox "Input 1 of 4" [disabled]
       `);
+
+      // Snapshots leave out descriptions, so check the group's separately
+      await expect(page.getByRole('group').first()).toHaveAccessibleDescription('Enter the code sent to your phone');
     });
   });
 });
