@@ -11,14 +11,12 @@ export class RtlComponent implements AfterViewInit {
   @ViewChild('rightLabel', { read: ElementRef }) rightLabel!: ElementRef<HTMLElement>;
   @ViewChild('leftLabel', { read: ElementRef }) leftLabel!: ElementRef<HTMLElement>;
 
-  documentIsRTL?: boolean;
   rightLabelIsRTL?: boolean;
   leftLabelIsRTL?: boolean;
 
   constructor(private platform: Platform, private cdr: ChangeDetectorRef) {}
 
   ngAfterViewInit() {
-    this.documentIsRTL = this.platform.isRTL();
     this.rightLabelIsRTL = this.platform.isRTL(this.rightLabel.nativeElement);
     this.leftLabelIsRTL = this.platform.isRTL(this.leftLabel.nativeElement);
     this.cdr.detectChanges();
