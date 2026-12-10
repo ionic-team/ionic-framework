@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { NgZone, Inject, Injectable } from '@angular/core';
-import { getPlatforms, isPlatform } from '@ionic/core/components';
+import { getPlatforms, isPlatform, isRTL } from '@ionic/core/components';
 import type { BackButtonEventDetail, KeyboardEventDetail, Platforms } from '@ionic/core/components';
 import { Subscription, Subject } from 'rxjs';
 
@@ -197,13 +197,15 @@ export class Platform {
   }
 
   /**
-   * Returns if this app is using right-to-left language direction or not.
+   * Returns if this element is using right-to-left language direction or not.
    * We recommend the app's `index.html` file already has the correct `dir`
    * attribute value set, such as `<html dir="ltr">` or `<html dir="rtl">`.
    * [W3C: Structural markup and right-to-left text in HTML](http://www.w3.org/International/questions/qa-html-dir)
+   *
+   * @param el The element to resolve the direction for. Elements inherit the nearest `dir` setting.
    */
-  get isRTL(): boolean {
-    return this.doc.dir === 'rtl';
+  isRTL(el: Element = this.doc.documentElement): boolean {
+    return isRTL(el);
   }
 
   /**

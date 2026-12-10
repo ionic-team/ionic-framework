@@ -384,3 +384,18 @@ error TS2322: Type 'number' is not assignable to type 'string | boolean | null |
 Coerce the expression to a boolean, with an explicit comparison or `!!value`. Bindings that already pass a boolean, a string, `null` or `undefined` are unaffected.
 
 Coercion also moves from Stencil to Angular, which changes the result for numbers. `0` and `NaN` previously became `false` and now become `true`, matching Angular's own `booleanAttribute`. An app without `strictTemplates` gets no compile error for the binding above, so an empty list now renders the item as tappable rather than plain. Coercing the expression fixes both the type error and the runtime change.
+
+**Platform `isRTL` Is a Function**
+
+`Platform.isRTL` is now a function that takes an element, instead of a getter. It resolves the direction from the nearest ancestor with a `dir` attribute, starting with the element itself, and falls back to the document's `dir`. Previously it only compared `document.dir` to `'rtl'`, so it ignored `dir` set on other elements.
+
+```diff
+- if (this.platform.isRTL) {
++ if (this.platform.isRTL(el)) {
+```
+
+Pass an element to get the direction that applies to it, such as one inside a `dir="rtl"` container:
+
+```ts
+const rtl = this.platform.isRTL(this.elementRef.nativeElement);
+```

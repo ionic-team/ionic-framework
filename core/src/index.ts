@@ -10,6 +10,7 @@ export { initialize } from './global/ionic-global';
 export { componentOnReady } from './utils/helpers';
 export { LogLevel, printIonWarning, printIonError } from './utils/logging';
 export { isPlatform, Platforms, PlatformConfig, getPlatforms } from './utils/platform';
+export { isRTL } from './utils/rtl/dir';
 export { IonicSafeString } from './utils/sanitization';
 export { IonicConfig, getMode, setupConfig } from './utils/config';
 export { openURL } from './utils/theme';
