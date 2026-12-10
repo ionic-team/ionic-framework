@@ -50,7 +50,7 @@ comment:
 
 releaseComment:
   message: >
-    Thanks for the issue! A fix for this issue is available in
+    Thanks for the issue! This has been resolved in
     [{version}]({releaseUrl}).
   skipPrereleases: true
   dryRun: false
