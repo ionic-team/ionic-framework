@@ -897,7 +897,7 @@ if [[ "$RELEASE_TYPE" == minor ]]; then
   if [[ ! "$MISSING" =~ ^[0-9]+$ ]]; then
     err "Could not compare ${BASE_BRANCH} with main. Rerun once GitHub responds."
   elif [[ "$MISSING" -gt 0 ]]; then
-    err "${BASE_BRANCH} is missing ${MISSING} commit(s) from main. Sync main into it, then rerun."
+    err "${BASE_BRANCH} is missing ${MISSING} commit(s) from main. Merge main into it through a PR with a regular merge commit (not squash), then rerun. If a sync was already squashed, see 'Recovering from a Squashed Sync PR' on the Releases page."
   fi
   ok "${BASE_BRANCH} has everything on main"
 
