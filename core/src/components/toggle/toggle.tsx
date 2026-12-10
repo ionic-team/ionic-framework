@@ -108,6 +108,22 @@ export class Toggle implements ComponentInterface {
   @Prop() enableOnOffLabels: boolean | undefined = config.get('toggleOnOffLabels');
 
   /**
+   * The built-in named SVG icon name or the exact `src` of an SVG file
+   * to use when the toggle is checked. Only shown when
+   * `enableOnOffLabels` is `true`. Defaults to `checkmark-outline` in
+   * the `md` and `ionic` themes and a vertical line in the `ios` theme.
+   */
+  @Prop() checkedIcon?: string;
+
+  /**
+   * The built-in named SVG icon name or the exact `src` of an SVG file
+   * to use when the toggle is unchecked. Only shown when
+   * `enableOnOffLabels` is `true`. Defaults to `remove-outline` in
+   * the `md` and `ionic` themes and `ellipse-outline` in the `ios` theme.
+   */
+  @Prop() uncheckedIcon?: string;
+
+  /**
    * Where to place the label relative to the input.
    * `"start"`: The label will appear to the left of the toggle in LTR and to the right in RTL.
    * `"end"`: The label will appear to the right of the toggle in LTR and to the left in RTL.
@@ -296,7 +312,7 @@ export class Toggle implements ComponentInterface {
   private onMove(detail: GestureDetail) {
     if (shouldToggle(isRTL(this.el), this.checked, detail.deltaX, -10)) {
       this.toggleChecked();
-      hapticSelection();
+      hapticSelection(this.el);
     }
   }
 
@@ -340,7 +356,7 @@ export class Toggle implements ComponentInterface {
 
     if (this.lastDrag + 300 < Date.now()) {
       this.toggleChecked();
-      enableHaptics && hapticSelection();
+      enableHaptics && hapticSelection(this.el);
     }
   };
 
@@ -360,60 +376,33 @@ export class Toggle implements ComponentInterface {
     this.ionBlur.emit();
   };
 
-  private getSwitchLabelIcon = (checked: boolean) => {
-    return checked ? this.toggleCheckedIcon : this.toggleUncheckedIcon;
+  private getCustomSwitchLabelIcon = (checked: boolean): string | undefined => {
+    const { checkedIcon, uncheckedIcon } = this;
+
+    return checked
+      ? checkedIcon ?? config.get('toggleCheckedIcon')
+      : uncheckedIcon ?? config.get('toggleUncheckedIcon');
   };
 
-  /**
-   * Get the default icon to use for the checked icon based on the theme.
-   */
-  get toggleDefaultCheckedIcon(): string {
-    // Determine the theme and map to the default icon
+  private getDefaultSwitchLabelIcon = (checked: boolean) => {
     const theme = getIonTheme(this);
-    return theme === 'ios' ? removeOutline : checkmarkOutline;
-  }
 
-  /**
-   * Get the icon to use for the checked icon.
-   * Use the icon set in the config.
-   * If no icon is set in the config, use the default icon.
-   */
-  get toggleCheckedIcon(): string {
-    return config.get('toggleCheckedIcon', this.toggleDefaultCheckedIcon);
-  }
-
-  /**
-   * Get the icon to use for the unchecked icon.
-   * Use the icon set in the config.
-   * If no icon is set in the config, use the default icon.
-   */
-  get toggleUncheckedIcon(): string {
-    // Determine the theme and map to the default icon
-    const theme = getIonTheme(this);
-    const defaultIcon = theme === 'ios' ? ellipseOutline : removeOutline;
-
-    return config.get('toggleUncheckedIcon', defaultIcon);
-  }
+    if (theme === 'ios') {
+      return checked ? removeOutline : ellipseOutline;
+    }
+    return checked ? checkmarkOutline : removeOutline;
+  };
 
   private renderOnOffSwitchLabels(checked: boolean) {
-    const icon = this.getSwitchLabelIcon(checked);
+    const customIcon = this.getCustomSwitchLabelIcon(checked);
+    const icon = customIcon ?? this.getDefaultSwitchLabelIcon(checked);
 
     return (
       <ion-icon
         class={{
           'toggle-switch-icon': true,
           'toggle-switch-icon-checked': checked,
-          /**
-           * The default checked icon is being modified with
-           * styling that causes it to rotate by 90 degrees
-           * when the theme is `ios`.
-           *
-           * To prevent any rotation on a custom icon that is
-           * set through the config, we need to apply a class
-           * that handles the styling only when the default
-           * checked icon is being used.
-           */
-          'toggle-switch-icon-checked-default': checked && icon === this.toggleDefaultCheckedIcon,
+          'toggle-switch-icon-custom': customIcon != null,
         }}
         icon={icon}
         aria-hidden="true"
