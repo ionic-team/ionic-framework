@@ -1476,18 +1476,22 @@ fi
 if [[ "$RELEASE_TYPE" == minor ]]; then
   echo -e "  Wrap up the minor:"
   if [[ "$DOCS_STATE" == manual ]]; then
+    echo -e "    ${CYAN}□${RESET} Turn on 'Allow merge commits' in ionic-docs' settings for the docs merges"
+    echo -e "        (https://github.com/${DOCS_REPO}/settings), and off again after"
     if [[ "$DOCS_BEHIND" != 0 ]]; then
       echo -e "    ${CYAN}□${RESET} Sync main into ionic-docs' ${DOCS_BRANCH} with a regular merge commit"
     fi
     echo -e "    ${CYAN}□${RESET} In ionic-docs' ${DOCS_BRANCH}, replace dev build versions: ${VERSION} in"
     echo -e "        StackBlitz package.json and lockfiles, @ionic/core@${MAJOR} in usage demo CDN links"
-    echo -e "    ${CYAN}□${RESET} Merge ionic-docs' ${DOCS_BRANCH} into its main with a regular merge commit"
+    echo -e "    ${CYAN}□${RESET} Merge ionic-docs' ${DOCS_BRANCH} into its main with a regular merge commit,"
+    echo -e "        bypassing branch protections"
   fi
   echo -e "    ${CYAN}□${RESET} Publish the v${MAJOR}.${MINOR} release blog post"
   echo -e "    ${CYAN}□${RESET} Mark the Ionic Framework v${MAJOR}.${MINOR} epic and its child tasks Done"
   echo -e "    ${CYAN}□${RESET} Create the Ionic Framework v${MAJOR}.$(( MINOR + 1 )) epic if it doesn't exist"
   echo -e "    ${CYAN}□${RESET} Clone the v${MAJOR}.${MINOR} release blog task into the v${MAJOR}.$(( MINOR + 1 )) epic"
   echo -e "    ${CYAN}□${RESET} Optional: sync main into the major branches, next in ionic-framework"
-  echo -e "        and major-* in ionic-docs"
+  echo -e "        and major-* in ionic-docs, each through a PR with a regular merge commit"
+  echo -e "        (turn on 'Allow merge commits' for it, never squash)"
   echo ""
 fi
