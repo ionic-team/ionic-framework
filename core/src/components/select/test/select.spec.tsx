@@ -7,6 +7,17 @@ import { SelectOption } from '../../select-option/select-option';
 import { Select } from '../select';
 
 describe('ion-select', () => {
+  it('should not have the ion-focusable class', async () => {
+    const page = await newSpecPage({
+      components: [Select],
+      template: () => <ion-select></ion-select>,
+    });
+
+    const select = page.body.querySelector('ion-select')!;
+
+    expect(select).not.toHaveClass('ion-focusable');
+  });
+
   it('should render hidden input for form validation', async () => {
     const page = await newSpecPage({
       components: [Select],

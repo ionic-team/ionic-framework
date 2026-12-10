@@ -13,7 +13,7 @@ export interface ClickController {
  * the form control.
  */
 const INTERACTIVE_CONTENT =
-  'a[href], button, details, embed, iframe, select, textarea, input:not([type="hidden"]), audio[controls], video[controls], [contenteditable]:not([contenteditable="false"]), .ion-activatable, .ion-focusable';
+  'a[href], button, details, embed, iframe, select, textarea, input:not([type="hidden"]), audio[controls], video[controls], [contenteditable]:not([contenteditable="false"]), ion-select, .ion-activatable, .ion-focusable';
 
 /**
  * The content slotted into a form control's start or end slot that a click

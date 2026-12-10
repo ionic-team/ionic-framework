@@ -42,6 +42,7 @@ This is a comprehensive list of the breaking changes introduced in the major ver
   - [Route Redirect](#version-10x-route-redirect)
   - [Router Link](#version-10x-router-link)
   - [Row](#version-10x-row)
+  - [Select](#version-10x-select)
   - [Skeleton Text](#version-10x-skeleton-text)
   - [Spinner](#version-10x-spinner)
   - [Split Pane](#version-10x-split-pane)
@@ -926,6 +927,19 @@ The following breaking changes apply to `ion-row`:
 <h5 id="version-10x-row-mode-classes">Mode classes</h5>
 
 Remove any instances that target the mode classes: `ion-row.md`, `ion-row.ios`.
+
+<h4 id="version-10x-select">Select</h4>
+
+- The `ion-focusable` class is no longer added to `ion-select`. As a result, the `ion-focused` class is no longer applied to the host when the select receives keyboard focus. Use the `has-focus` class instead, which is applied whenever the select is focused, whether via keyboard or pointer, in line with `ion-input` and `ion-textarea`:
+
+  ```diff
+  - ion-select.ion-focused {
+  -   --border-color: red;
+  - }
+  + ion-select.has-focus {
+  +   --border-color: red;
+  + }
+  ```
 
 <h4 id="version-10x-skeleton-text">Skeleton Text</h4>
 
