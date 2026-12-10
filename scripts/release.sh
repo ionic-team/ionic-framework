@@ -1426,7 +1426,7 @@ if [[ "$RELEASE_TYPE" == minor ]]; then
     if [[ "$DOCS_STATE" == auto ]]; then
       DOCS_SYNC_NUM=$(grep -oE '[0-9]+$' <<< "$DOCS_SYNC_URL")
       docs_wait_for_checks "$DOCS_SYNC_NUM" "$DOCS_SYNC_URL"
-      docs_merge_pr "$DOCS_SYNC_NUM" "$DOCS_SYNC_URL" "chore(merge): merge main into ${DOCS_BRANCH} (#${DOCS_SYNC_NUM})" \
+      docs_merge_pr "$DOCS_SYNC_NUM" "$DOCS_SYNC_URL" "chore(merge): merge main into ${DOCS_BRANCH}" \
         "Sync ${DOCS_BRANCH} with main."
     fi
   fi
@@ -1467,8 +1467,7 @@ if [[ "$RELEASE_TYPE" == minor ]]; then
       fi
       DOCS_MAIN_NUM=$(grep -oE '[0-9]+$' <<< "$DOCS_MAIN_URL")
       docs_wait_for_checks "$DOCS_MAIN_NUM" "$DOCS_MAIN_URL"
-      docs_merge_pr "$DOCS_MAIN_NUM" "$DOCS_MAIN_URL" "merge ${DOCS_BRANCH} (#${DOCS_MAIN_NUM})" \
-        "Docs for v${MAJOR}.${MINOR}."
+      docs_merge_pr "$DOCS_MAIN_NUM" "$DOCS_MAIN_URL" "merge ${DOCS_BRANCH}" ""
     fi
     DOCS_STATE=done
     # ionic-docs deletes a merged PR's branch on its own, unless a setting or
