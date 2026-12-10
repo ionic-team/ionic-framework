@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { NgZone, Inject, Injectable } from '@angular/core';
-import { getPlatforms, isPlatform, isRTL } from '@ionic/core/components';
+import { getPlatforms, isPlatform, isRTL as coreIsRTL } from '@ionic/core/components';
 import type { BackButtonEventDetail, KeyboardEventDetail, Platforms } from '@ionic/core/components';
 import { Subscription, Subject } from 'rxjs';
 
@@ -205,7 +205,7 @@ export class Platform {
    * @param el The element to resolve the direction for. Elements inherit the nearest `dir` setting.
    */
   isRTL(el: Element): boolean {
-    return isRTL(el);
+    return coreIsRTL(el);
   }
 
   /**
