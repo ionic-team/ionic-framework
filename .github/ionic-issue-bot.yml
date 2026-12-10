@@ -48,6 +48,13 @@ comment:
         Thank you!
   dryRun: false
 
+releaseComment:
+  message: >
+    Thanks for the issue! A fix for this issue is available in
+    [{version}]({releaseUrl}).
+  skipPrereleases: true
+  dryRun: false
+
 closeAndLock:
   labels:
     - label: "ionitron: support"
