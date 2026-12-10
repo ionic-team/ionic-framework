@@ -34,6 +34,11 @@ export const defaultTheme: DefaultTheme = {
 
   config: {
     components: {
+      IonAvatar: {
+        shape: 'round',
+        size: 'medium',
+      },
+
       IonBadge: {
         hue: 'bold',
         shape: 'round',
@@ -140,6 +145,60 @@ export const defaultTheme: DefaultTheme = {
   },
 
   components: {
+    IonAvatar: {
+      shape: {
+        rectangular: {
+          border: {
+            radius: 'var(--ion-radii-xxxxs)',
+          },
+        },
+
+        round: {
+          border: {
+            radius: 'var(--ion-radii-xxxxl)',
+          },
+        },
+
+        soft: {
+          border: {
+            radius: 'var(--ion-radii-sm)',
+          },
+        },
+      },
+
+      size: {
+        xxsmall: {
+          height: 'var(--ion-scaling-400)',
+          width: 'var(--ion-scaling-400)',
+        },
+
+        xsmall: {
+          height: 'var(--ion-scaling-xs)',
+          width: 'var(--ion-scaling-xs)',
+        },
+
+        small: {
+          height: 'var(--ion-scaling-750)',
+          width: 'var(--ion-scaling-750)',
+        },
+
+        medium: {
+          height: 'var(--ion-scaling-lg)',
+          width: 'var(--ion-scaling-lg)',
+        },
+
+        large: {
+          height: 'var(--ion-scaling-xxl)',
+          width: 'var(--ion-scaling-xxl)',
+        },
+
+        xlarge: {
+          height: '52px',
+          width: '52px',
+        },
+      },
+    },
+
     IonBackdrop: {
       background: baseColors.black,
     },
@@ -1936,11 +1995,6 @@ export const defaultTheme: DefaultTheme = {
             start: 'var(--ion-spacing-xxs)',
           },
         },
-      },
-
-      avatar: {
-        height: `${24 / components.chip.font.size}em`,
-        width: `${24 / components.chip.font.size}em`,
       },
     },
 

@@ -132,8 +132,6 @@
    * @prop --ion-chip-icon-trailing-margin-start: Left margin if direction is left-to-right, and right margin if direction is right-to-left of the slotted `ion-icon` when it is the last child
    *
    * Slotted Avatar
-   * @prop --ion-chip-avatar-width: Width of the slotted `ion-avatar`
-   * @prop --ion-chip-avatar-height: Height of the slotted `ion-avatar`
    */
 
   @include mixins.font-smoothing();
@@ -583,9 +581,6 @@
 // Avatar
 ::slotted(ion-avatar) {
   flex-shrink: 0;
-
-  width: var(--ion-chip-avatar-width, revert-layer);
-  height: var(--ion-chip-avatar-height, revert-layer);
 }
 
 @each $size in (small, large) {

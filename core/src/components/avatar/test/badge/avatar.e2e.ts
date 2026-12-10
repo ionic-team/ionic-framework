@@ -2,10 +2,11 @@ import { expect } from '@playwright/test';
 import { configs, test } from '@utils/test/playwright';
 
 import { ION_BADGE_SIZES, ION_BADGE_VERTICAL_POSITIONS } from '../../../badge/badge.interface';
+import { ION_AVATAR_SIZES } from '../../avatar.interface';
 
 configs({ modes: ['md', 'ios', 'ionic-md'] }).forEach(({ config, screenshot, title }) => {
   test.describe(title('avatar: badge'), () => {
-    ['xxsmall', 'xsmall', 'small', 'medium', 'large', 'xlarge'].forEach((avatarSize) => {
+    ION_AVATAR_SIZES.forEach((avatarSize) => {
       test(`${avatarSize} - should not have visual regressions with badges`, async ({ page }) => {
         const contents = ['', '1', '999+', '<ion-icon icon="star"></ion-icon>'];
 
@@ -76,16 +77,14 @@ configs({ modes: ['md', 'ios', 'ionic-md'] }).forEach(({ config, screenshot, tit
 configs({ modes: ['md', 'ios', 'ionic-md'], directions: ['ltr'] }).forEach(({ config, screenshot, title }) => {
   test.describe(title('avatar: badge without vertical position'), () => {
     test('should not change the avatar size', async ({ page }) => {
-      const avatars = ['xxsmall', 'xsmall', 'small', 'medium', 'large', 'xlarge']
-        .map(
-          (avatarSize) => `
+      const avatars = ION_AVATAR_SIZES.map(
+        (avatarSize) => `
             <ion-avatar size="${avatarSize}">
               <img src="/src/components/avatar/test/avatar.svg" />
               <ion-badge hue="bold" color="danger" shape="round">1</ion-badge>
             </ion-avatar>
           `
-        )
-        .join('');
+      ).join('');
 
       await page.setContent(
         `
@@ -93,9 +92,11 @@ configs({ modes: ['md', 'ios', 'ionic-md'], directions: ['ltr'] }).forEach(({ co
             #container {
               display: flex;
               align-items: flex-start;
-              gap: 10px;
+              gap: 30px;
 
               width: max-content;
+
+              padding: 16px;
             }
           </style>
 

@@ -1,0 +1,70 @@
+/**
+ * @prop --ion-avatar-background: Background of the avatar behind its initials or icon
+ * @prop --ion-avatar-color: Color of the initials and icon
+ * @prop --ion-avatar-font-family: Font family of the initials
+ * @prop --ion-avatar-letter-spacing: Letter spacing of the initials
+ * @prop --ion-avatar-shape-round-border-radius: Corner radius of the `round` shape, also applied to the slotted image or skeleton text
+ * @prop --ion-avatar-shape-soft-border-radius: Corner radius of the `soft` shape, also applied to the slotted image or skeleton text
+ * @prop --ion-avatar-shape-rectangular-border-radius: Corner radius of the `rectangular` shape, also applied to the slotted image or skeleton text
+ * @prop --ion-avatar-size-xxsmall-height: Height of the `xxsmall` size
+ * @prop --ion-avatar-size-xxsmall-icon-font-size: Size of the slotted `ion-icon` of the `xxsmall` size
+ * @prop --ion-avatar-size-xxsmall-initials-font-size: Font size of the initials of the `xxsmall` size
+ * @prop --ion-avatar-size-xxsmall-initials-font-weight: Font weight of the initials of the `xxsmall` size
+ * @prop --ion-avatar-size-xxsmall-initials-line-height: Line height of the initials of the `xxsmall` size
+ * @prop --ion-avatar-size-xxsmall-initials-padding-top: Top padding of the initials of the `xxsmall` size
+ * @prop --ion-avatar-size-xxsmall-initials-padding-end: Right padding if direction is left-to-right, and left padding if direction is right-to-left of the initials of the `xxsmall` size
+ * @prop --ion-avatar-size-xxsmall-initials-padding-bottom: Bottom padding of the initials of the `xxsmall` size
+ * @prop --ion-avatar-size-xxsmall-initials-padding-start: Left padding if direction is left-to-right, and right padding if direction is right-to-left of the initials of the `xxsmall` size
+ * @prop --ion-avatar-size-xxsmall-width: Width of the `xxsmall` size
+ * @prop --ion-avatar-size-xsmall-height: Height of the `xsmall` size
+ * @prop --ion-avatar-size-xsmall-icon-font-size: Size of the slotted `ion-icon` of the `xsmall` size
+ * @prop --ion-avatar-size-xsmall-initials-font-size: Font size of the initials of the `xsmall` size
+ * @prop --ion-avatar-size-xsmall-initials-font-weight: Font weight of the initials of the `xsmall` size
+ * @prop --ion-avatar-size-xsmall-initials-line-height: Line height of the initials of the `xsmall` size
+ * @prop --ion-avatar-size-xsmall-initials-padding-top: Top padding of the initials of the `xsmall` size
+ * @prop --ion-avatar-size-xsmall-initials-padding-end: Right padding if direction is left-to-right, and left padding if direction is right-to-left of the initials of the `xsmall` size
+ * @prop --ion-avatar-size-xsmall-initials-padding-bottom: Bottom padding of the initials of the `xsmall` size
+ * @prop --ion-avatar-size-xsmall-initials-padding-start: Left padding if direction is left-to-right, and right padding if direction is right-to-left of the initials of the `xsmall` size
+ * @prop --ion-avatar-size-xsmall-width: Width of the `xsmall` size
+ * @prop --ion-avatar-size-small-height: Height of the `small` size
+ * @prop --ion-avatar-size-small-icon-font-size: Size of the slotted `ion-icon` of the `small` size
+ * @prop --ion-avatar-size-small-initials-font-size: Font size of the initials of the `small` size
+ * @prop --ion-avatar-size-small-initials-font-weight: Font weight of the initials of the `small` size
+ * @prop --ion-avatar-size-small-initials-line-height: Line height of the initials of the `small` size
+ * @prop --ion-avatar-size-small-initials-padding-top: Top padding of the initials of the `small` size
+ * @prop --ion-avatar-size-small-initials-padding-end: Right padding if direction is left-to-right, and left padding if direction is right-to-left of the initials of the `small` size
+ * @prop --ion-avatar-size-small-initials-padding-bottom: Bottom padding of the initials of the `small` size
+ * @prop --ion-avatar-size-small-initials-padding-start: Left padding if direction is left-to-right, and right padding if direction is right-to-left of the initials of the `small` size
+ * @prop --ion-avatar-size-small-width: Width of the `small` size
+ * @prop --ion-avatar-size-medium-height: Height of the `medium` size
+ * @prop --ion-avatar-size-medium-icon-font-size: Size of the slotted `ion-icon` of the `medium` size
+ * @prop --ion-avatar-size-medium-initials-font-size: Font size of the initials of the `medium` size
+ * @prop --ion-avatar-size-medium-initials-font-weight: Font weight of the initials of the `medium` size
+ * @prop --ion-avatar-size-medium-initials-line-height: Line height of the initials of the `medium` size
+ * @prop --ion-avatar-size-medium-initials-padding-top: Top padding of the initials of the `medium` size
+ * @prop --ion-avatar-size-medium-initials-padding-end: Right padding if direction is left-to-right, and left padding if direction is right-to-left of the initials of the `medium` size
+ * @prop --ion-avatar-size-medium-initials-padding-bottom: Bottom padding of the initials of the `medium` size
+ * @prop --ion-avatar-size-medium-initials-padding-start: Left padding if direction is left-to-right, and right padding if direction is right-to-left of the initials of the `medium` size
+ * @prop --ion-avatar-size-medium-width: Width of the `medium` size
+ * @prop --ion-avatar-size-large-height: Height of the `large` size
+ * @prop --ion-avatar-size-large-icon-font-size: Size of the slotted `ion-icon` of the `large` size
+ * @prop --ion-avatar-size-large-initials-font-size: Font size of the initials of the `large` size
+ * @prop --ion-avatar-size-large-initials-font-weight: Font weight of the initials of the `large` size
+ * @prop --ion-avatar-size-large-initials-line-height: Line height of the initials of the `large` size
+ * @prop --ion-avatar-size-large-initials-padding-top: Top padding of the initials of the `large` size
+ * @prop --ion-avatar-size-large-initials-padding-end: Right padding if direction is left-to-right, and left padding if direction is right-to-left of the initials of the `large` size
+ * @prop --ion-avatar-size-large-initials-padding-bottom: Bottom padding of the initials of the `large` size
+ * @prop --ion-avatar-size-large-initials-padding-start: Left padding if direction is left-to-right, and right padding if direction is right-to-left of the initials of the `large` size
+ * @prop --ion-avatar-size-large-width: Width of the `large` size
+ * @prop --ion-avatar-size-xlarge-height: Height of the `xlarge` size
+ * @prop --ion-avatar-size-xlarge-icon-font-size: Size of the slotted `ion-icon` of the `xlarge` size
+ * @prop --ion-avatar-size-xlarge-initials-font-size: Font size of the initials of the `xlarge` size
+ * @prop --ion-avatar-size-xlarge-initials-font-weight: Font weight of the initials of the `xlarge` size
+ * @prop --ion-avatar-size-xlarge-initials-line-height: Line height of the initials of the `xlarge` size
+ * @prop --ion-avatar-size-xlarge-initials-padding-top: Top padding of the initials of the `xlarge` size
+ * @prop --ion-avatar-size-xlarge-initials-padding-end: Right padding if direction is left-to-right, and left padding if direction is right-to-left of the initials of the `xlarge` size
+ * @prop --ion-avatar-size-xlarge-initials-padding-bottom: Bottom padding of the initials of the `xlarge` size
+ * @prop --ion-avatar-size-xlarge-initials-padding-start: Left padding if direction is left-to-right, and right padding if direction is right-to-left of the initials of the `xlarge` size
+ * @prop --ion-avatar-size-xlarge-width: Width of the `xlarge` size
+ * @prop --ion-avatar-state-disabled-overlay-background: Background of the layer drawn over a disabled avatar
+ */

@@ -22,3 +22,60 @@ configs({ directions: ['ltr'], modes: ['ionic-md', 'md', 'ios'] }).forEach(({ co
     });
   });
 });
+
+/**
+ * This behavior does not vary across modes/directions
+ */
+configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ config, title }) => {
+  test.describe(title('avatar: skeleton text'), () => {
+    test('should not apply the initials padding to skeleton text', async ({ page }) => {
+      await page.setContent(
+        `
+          <style>
+            ion-avatar {
+              --ion-avatar-size-medium-initials-padding-start: 8px;
+              --ion-avatar-size-medium-initials-padding-end: 8px;
+            }
+          </style>
+
+          <ion-avatar>
+            <ion-skeleton-text></ion-skeleton-text>
+          </ion-avatar>
+        `,
+        config
+      );
+
+      const avatar = page.locator('ion-avatar');
+      const skeleton = page.locator('ion-avatar ion-skeleton-text');
+
+      const avatarBox = await avatar.boundingBox();
+      const skeletonBox = await skeleton.boundingBox();
+
+      expect(skeletonBox!.width).toBe(avatarBox!.width);
+    });
+
+    test('should update its classes when skeleton text is replaced by an image', async ({ page }) => {
+      await page.setContent(
+        `
+          <ion-avatar>
+            <ion-skeleton-text></ion-skeleton-text>
+          </ion-avatar>
+        `,
+        config
+      );
+
+      const avatar = page.locator('ion-avatar');
+
+      await expect(avatar).toHaveClass(/avatar-skeleton/);
+
+      await avatar.evaluate((el: HTMLElement) => {
+        const img = document.createElement('img');
+        img.src = '/src/components/avatar/test/avatar.svg';
+        el.querySelector('ion-skeleton-text')!.replaceWith(img);
+      });
+
+      await expect(avatar).toHaveClass(/avatar-image/);
+      await expect(avatar).not.toHaveClass(/avatar-skeleton/);
+    });
+  });
+});

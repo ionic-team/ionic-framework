@@ -62,8 +62,6 @@
    * @prop --ion-item-divider-avatar-margin-end: Right margin if direction is left-to-right, and left margin if direction is right-to-left of the slotted ion-avatar
    * @prop --ion-item-divider-avatar-margin-bottom: Bottom margin of the slotted ion-avatar
    * @prop --ion-item-divider-avatar-margin-start: Left margin if direction is left-to-right, and right margin if direction is right-to-left of the slotted ion-avatar
-   * @prop --ion-item-divider-avatar-width: Width of the slotted ion-avatar
-   * @prop --ion-item-divider-avatar-height: Height of the slotted ion-avatar
    * @prop --ion-item-divider-avatar-start-slotted-margin-start: Left margin if direction is left-to-right, and right margin if direction is right-to-left of the slotted ion-avatar when it is in the start slot of the item divider
    * @prop --ion-item-divider-avatar-start-slotted-margin-end: Right margin if direction is left-to-right, and left margin if direction is right-to-left of the slotted ion-avatar when it is in the start slot of the item divider
    * @prop --ion-item-divider-avatar-end-slotted-margin-start: Left margin if direction is left-to-right, and right margin if direction is right-to-left of the slotted ion-avatar when it is in the end slot of the item divider
@@ -273,9 +271,6 @@
     var(--ion-item-divider-avatar-margin-bottom),
     var(--ion-item-divider-avatar-margin-start)
   );
-
-  width: var(--ion-item-divider-avatar-width, revert-layer);
-  height: var(--ion-item-divider-avatar-height, revert-layer);
 }
 
 ::slotted(ion-avatar[slot="start"]) {

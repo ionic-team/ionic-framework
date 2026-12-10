@@ -39,7 +39,6 @@ export type IonChipRecipe = {
   };
 
   icon?: IonChipIconDefinition;
-  avatar?: IonChipAvatarDefinition;
 };
 
 type IonChipFillDefinition = {
@@ -112,11 +111,6 @@ type IonChipMediaDefinition = {
 
 type IonChipIconDefinition = IonChipMediaDefinition & {
   color?: string;
-};
-
-type IonChipAvatarDefinition = {
-  height?: string | number;
-  width?: string | number;
 };
 
 export type IonChipConfig = {

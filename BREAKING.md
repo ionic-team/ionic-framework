@@ -18,6 +18,7 @@ This is a comprehensive list of the breaking changes introduced in the major ver
 - [Browser and Platform Support](#version-10x-browser-platform-support)
 - [Global Styles](#version-10x-global-styles)
 - [Components](#version-10x-components)
+  - [Avatar](#version-10x-avatar)
   - [Backdrop](#version-10x-backdrop)
   - [Button](#version-10x-button)
   - [Card](#version-10x-card)
@@ -76,6 +77,42 @@ This section details the desktop browser and mobile platform versions that are s
 - The deprecated color step CSS variables, `--ion-color-step-[number]`, have been removed and should be replaced with either `--ion-background-color-step-[number]` or `--ion-text-color-step-[number]` depending on the specific use case, as outlined in the [migration guide](https://ionicframework.com/docs/updating/8-0#step-color-tokens).
 
 <h2 id="version-10x-components">Components</h2>
+
+<h4 id="version-10x-avatar">Avatar</h4>
+
+The following breaking changes apply to `ion-avatar`:
+
+1. `--border-radius` has been replaced. <sup>[1](#version-10x-avatar-replaced-css-variables)</sup>
+2. In the `md` and `ios` themes, an avatar without a `size` is now smaller. <sup>[2](#version-10x-avatar-default-size)</sup>
+3. In the `md` and `ios` themes, initials and icons are now centered in the avatar. <sup>[3](#version-10x-avatar-centered-content)</sup>
+4. In the `md` and `ios` themes, an `ion-badge` without a `vertical` position now sits on the top corner of the avatar. <sup>[4](#version-10x-avatar-badge-position)</sup>
+5. Mode classes (`ion-avatar.md`, `ion-avatar.ios`) are no longer supported. <sup>[5](#version-10x-avatar-mode-classes)</sup>
+
+<h5 id="version-10x-avatar-replaced-css-variables">Replaced CSS variables</h5>
+
+Use the new token structure for global styles, or the corresponding CSS variable for component-specific overrides. Replace `<shape>` with `round`, `soft` or `rectangular`; an avatar without a `shape` is `round`.
+
+| Old (9.x) | New token (global) | New CSS variable (component-specific) |
+|---|---|---|
+| `--border-radius` | `IonAvatar.shape.<shape>.border.radius` | `--ion-avatar-shape-<shape>-border-radius` |
+
+<h5 id="version-10x-avatar-default-size">Default size</h5>
+
+The `size` property now applies in every theme, and an avatar without one is `medium`. In the `md` theme, `medium` is `40px` instead of `64px`, the size of a list avatar in the Material Design 2 guidelines. In the `ios` theme, it is `36px` instead of `48px`, the size of a circular image in the iOS guidelines. To revert to the previous appearance, set `IonAvatar.size.medium.width` and `IonAvatar.size.medium.height` to `64px` in `md` or `48px` in `ios` for global styles, or `--ion-avatar-size-medium-width` and `--ion-avatar-size-medium-height` for component-specific styles.
+
+An avatar inside `ion-item` keeps the size the item gives it.
+
+<h5 id="version-10x-avatar-centered-content">Centered content</h5>
+
+In the `md` and `ios` themes, initials and an `ion-icon` are now centered in the avatar, as in the `ionic` theme, instead of sitting in its top left corner, or top right in right-to-left. An avatar with an image looks the same. To revert to the previous appearance, set `display: block` on `ion-avatar`.
+
+<h5 id="version-10x-avatar-badge-position">Badge position</h5>
+
+In the `md` and `ios` themes, an `ion-badge` in an avatar without a `vertical` position now overlays the top corner of the avatar, as a badge with `vertical="top"` does, instead of sitting next to the avatar's content. To revert to the previous appearance, set `position: static` on the `ion-badge`.
+
+<h5 id="version-10x-avatar-mode-classes">Mode classes</h5>
+
+Remove any instances that target the mode classes: `ion-avatar.md`, `ion-avatar.ios`.
 
 <h4 id="version-10x-backdrop">Backdrop</h4>
 
@@ -361,7 +398,8 @@ The `default` value of the `fill` property is deprecated. It logs a warning and 
   - `IonChip.hue.bold.outline.activated.background` to `rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.08)`
   - `IonChip.hue.bold.solid.semantic.activated.background` and `IonChip.hue.bold.outline.semantic.activated.background` to `rgba(var(--ion-color-base-rgb), 0.16)`
 - In the `md` theme, a disabled chip now has an opacity of `0.38` instead of `0.4`, in accordance with the Material Design 2 guidelines. To revert to the previous appearance, set `IonChip.state.disabled.opacity` to `0.4` for global styles, or `--ion-chip-state-disabled-opacity` for component-specific styles.
-- In the `ios` theme, the chip is now `28px` tall instead of `32px`, with `4px` `10px` padding instead of `6px` `12px`, and its label is `15px` with a `20px` line height and `-0.016em` letter spacing instead of `14px` with inherited line height and letter spacing, in accordance with the iOS guidelines for small bezeled buttons. To revert to the previous appearance, set `IonChip.size.large.min.height` to `32px`, `IonChip.size.large.padding` to `6px` on the top and bottom and `12px` on the start and end, `IonChip.size.large.font.size` to `clamp(13px, 0.875rem, 22px)`, `IonChip.size.large.line.height` and `IonChip.size.large.letterSpacing` to `inherit`, `IonChip.size.large.icon.font.size` to `1.43em`, and `IonChip.avatar.width` and `IonChip.avatar.height` to `1.71em` for global styles, or the matching `--ion-chip-size-large-*` and `--ion-chip-avatar-*` variables for component-specific styles.
+- In the `ios` theme, the chip is now `28px` tall instead of `32px`, with `4px` `10px` padding instead of `6px` `12px`, and its label is `15px` with a `20px` line height and `-0.016em` letter spacing instead of `14px` with inherited line height and letter spacing, in accordance with the iOS guidelines for small bezeled buttons. To revert to the previous appearance, set `IonChip.size.large.min.height` to `32px`, `IonChip.size.large.padding` to `6px` on the top and bottom and `12px` on the start and end, `IonChip.size.large.font.size` to `clamp(13px, 0.875rem, 22px)`, `IonChip.size.large.line.height` and `IonChip.size.large.letterSpacing` to `inherit`, `IonChip.size.large.icon.font.size` to `1.43em` for global styles, or the matching `--ion-chip-size-large-*` variables for component-specific styles.
+- In the `md` and `ios` themes, the chip no longer sets the size of a slotted `ion-avatar`, so the avatar's `size` property decides it. An avatar without a `size` is now `40px` in `md` and `36px` in `ios` instead of `24px`. To keep the previous size, set `size="xsmall"` on the avatar.
 - In the `ios` theme, a slotted `ion-icon` now has `4px` of space between it and the label instead of `8px`, in accordance with the iOS guidelines for buttons with an icon and a label. To revert to the previous appearance, set `IonChip.icon.leading.margin.end` and `IonChip.icon.trailing.margin.start` to `8px` for global styles, or `--ion-chip-icon-leading-margin-end` and `--ion-chip-icon-trailing-margin-start` for component-specific styles.
 - In the `ios` theme, a chip with a `color` now has a background of `15%` of the color instead of `8%`, in accordance with the iOS guidelines for bezeled buttons. Its hover and focus backgrounds are now `19%` instead of `12%`, and its pressed background `23%` instead of `16%`. To revert to the previous appearance, set `IonChip.hue.bold.solid.semantic.default.background`, `IonChip.hue.bold.solid.semantic.hover.background`, `IonChip.hue.bold.solid.semantic.focus.background` and `IonChip.hue.bold.solid.semantic.activated.background` for global styles, or the matching `--ion-chip-hue-bold-solid-semantic-*-background` variables for component-specific styles.
 - In the `ios` theme, a disabled chip now has an opacity of `0.5` instead of `0.4`, to match the disabled `ios` button. To revert to the previous appearance, set `IonChip.state.disabled.opacity` to `0.4` for global styles, or `--ion-chip-state-disabled-opacity` for component-specific styles.

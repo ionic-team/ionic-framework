@@ -26,6 +26,11 @@ export const defaultTheme: DefaultTheme = {
     rippleEffect: true,
 
     components: {
+      IonAvatar: {
+        shape: 'round',
+        size: 'medium',
+      },
+
       IonBadge: {
         hue: 'bold',
         shape: 'round',
@@ -132,6 +137,60 @@ export const defaultTheme: DefaultTheme = {
   },
 
   components: {
+    IonAvatar: {
+      shape: {
+        rectangular: {
+          border: {
+            radius: 'var(--ion-radii-xxxxs)',
+          },
+        },
+
+        round: {
+          border: {
+            radius: 'var(--ion-radii-xxxxl)',
+          },
+        },
+
+        soft: {
+          border: {
+            radius: 'var(--ion-radii-sm)',
+          },
+        },
+      },
+
+      size: {
+        xxsmall: {
+          height: 'var(--ion-scaling-xxxs)',
+          width: 'var(--ion-scaling-xxxs)',
+        },
+
+        xsmall: {
+          height: 'var(--ion-scaling-xs)',
+          width: 'var(--ion-scaling-xs)',
+        },
+
+        small: {
+          height: 'var(--ion-scaling-md)',
+          width: 'var(--ion-scaling-md)',
+        },
+
+        medium: {
+          height: 'var(--ion-scaling-xl)',
+          width: 'var(--ion-scaling-xl)',
+        },
+
+        large: {
+          height: 'var(--ion-scaling-xxxl)',
+          width: 'var(--ion-scaling-xxxl)',
+        },
+
+        xlarge: {
+          height: 'var(--ion-scaling-1400)',
+          width: 'var(--ion-scaling-1400)',
+        },
+      },
+    },
+
     IonBackdrop: {
       background: baseColors.black,
     },
@@ -2061,11 +2120,6 @@ export const defaultTheme: DefaultTheme = {
           },
         },
       },
-
-      avatar: {
-        height: `${24 / components.chip.font.size}em`,
-        width: `${24 / components.chip.font.size}em`,
-      },
     },
 
     IonCol: {
@@ -2342,9 +2396,6 @@ export const defaultTheme: DefaultTheme = {
       },
 
       avatar: {
-        height: components.item.avatar.height,
-        width: components.item.avatar.width,
-
         margin: {
           top: components.item.media.slot.margin.top,
           bottom: components.item.media.slot.margin.bottom,

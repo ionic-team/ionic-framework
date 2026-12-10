@@ -1,4 +1,4 @@
-import { currentColor, mix, dynamicFont, ionColor } from '../../utils/theme';
+import { currentColor, mix, dynamicFont, ionColor, rgba } from '../../utils/theme';
 import { defaultTheme as baseDefaultTheme } from '../base/default.tokens';
 import { colors as baseColors } from '../base/shared.tokens';
 import type { DefaultTheme } from '../themes.interfaces';
@@ -22,6 +22,11 @@ export const defaultTheme: DefaultTheme = {
     rippleEffect: true,
 
     components: {
+      IonAvatar: {
+        shape: 'round',
+        size: 'medium',
+      },
+
       IonBadge: {
         hue: 'subtle',
         shape: 'round',
@@ -129,6 +134,227 @@ export const defaultTheme: DefaultTheme = {
   },
 
   components: {
+    IonAvatar: {
+      background: '#f6f7fa',
+      color: '#383e45',
+
+      font: {
+        family: 'var(--ion-font-family)',
+      },
+
+      letterSpacing: '0',
+
+      shape: {
+        rectangular: {
+          border: {
+            radius: 'var(--ion-radii-xxxxs)',
+          },
+        },
+
+        round: {
+          border: {
+            radius: 'var(--ion-radii-xxxxl)',
+          },
+        },
+
+        soft: {
+          border: {
+            radius: 'var(--ion-radii-md)',
+          },
+        },
+      },
+
+      size: {
+        xxsmall: {
+          height: 'var(--ion-scaling-xxxs)',
+
+          icon: {
+            font: {
+              size: dynamicFont(global.root, 12),
+            },
+          },
+
+          initials: {
+            font: {
+              size: dynamicFont(global.root, 12),
+              weight: 'var(--ion-font-weight-medium)',
+            },
+
+            line: {
+              height: 1.666667,
+            },
+
+            padding: {
+              top: 'var(--ion-spacing-0)',
+              end: 'var(--ion-spacing-xxxs)',
+              bottom: 'var(--ion-spacing-0)',
+              start: 'var(--ion-spacing-xxxs)',
+            },
+          },
+
+          width: 'var(--ion-scaling-xxxs)',
+        },
+
+        xsmall: {
+          height: 'var(--ion-scaling-xs)',
+
+          icon: {
+            font: {
+              size: dynamicFont(global.root, 16),
+            },
+          },
+
+          initials: {
+            font: {
+              size: dynamicFont(global.root, 12),
+              weight: 'var(--ion-font-weight-medium)',
+            },
+
+            line: {
+              height: 1.666667,
+            },
+
+            padding: {
+              top: 'var(--ion-spacing-0)',
+              end: 'var(--ion-spacing-xxxs)',
+              bottom: 'var(--ion-spacing-0)',
+              start: 'var(--ion-spacing-xxxs)',
+            },
+          },
+
+          width: 'var(--ion-scaling-xs)',
+        },
+
+        small: {
+          height: 'var(--ion-scaling-md)',
+
+          icon: {
+            font: {
+              size: dynamicFont(global.root, 20),
+            },
+          },
+
+          initials: {
+            font: {
+              size: dynamicFont(global.root, 16),
+              weight: 'var(--ion-font-weight-medium)',
+            },
+
+            line: {
+              height: 1.5,
+            },
+
+            padding: {
+              top: 'var(--ion-spacing-0)',
+              end: 'var(--ion-spacing-xs)',
+              bottom: 'var(--ion-spacing-0)',
+              start: 'var(--ion-spacing-xs)',
+            },
+          },
+
+          width: 'var(--ion-scaling-md)',
+        },
+
+        medium: {
+          height: 'var(--ion-scaling-lg)',
+
+          icon: {
+            font: {
+              size: dynamicFont(global.root, 24),
+            },
+          },
+
+          initials: {
+            font: {
+              size: dynamicFont(global.root, 18),
+              weight: 'var(--ion-font-weight-medium)',
+            },
+
+            line: {
+              height: 1.555556,
+            },
+
+            padding: {
+              top: 'var(--ion-spacing-0)',
+              end: 'var(--ion-spacing-sm)',
+              bottom: 'var(--ion-spacing-0)',
+              start: 'var(--ion-spacing-sm)',
+            },
+          },
+
+          width: 'var(--ion-scaling-lg)',
+        },
+
+        large: {
+          height: 'var(--ion-scaling-xl)',
+
+          icon: {
+            font: {
+              size: dynamicFont(global.root, 28),
+            },
+          },
+
+          initials: {
+            font: {
+              size: dynamicFont(global.root, 20),
+              weight: 'var(--ion-font-weight-medium)',
+            },
+
+            line: {
+              height: 1.4,
+            },
+
+            padding: {
+              top: 'var(--ion-spacing-0)',
+              end: 'var(--ion-spacing-250)',
+              bottom: 'var(--ion-spacing-0)',
+              start: 'var(--ion-spacing-250)',
+            },
+          },
+
+          width: 'var(--ion-scaling-xl)',
+        },
+
+        xlarge: {
+          height: 'var(--ion-scaling-xxl)',
+
+          icon: {
+            font: {
+              size: dynamicFont(global.root, 32),
+            },
+          },
+
+          initials: {
+            font: {
+              size: dynamicFont(global.root, 22),
+              weight: 'var(--ion-font-weight-medium)',
+            },
+
+            line: {
+              height: 1.272727,
+            },
+
+            padding: {
+              top: 'var(--ion-spacing-0)',
+              end: 'var(--ion-spacing-md)',
+              bottom: 'var(--ion-spacing-0)',
+              start: 'var(--ion-spacing-md)',
+            },
+          },
+
+          width: 'var(--ion-scaling-xxl)',
+        },
+      },
+
+      state: {
+        disabled: {
+          overlay: {
+            background: rgba('255, 255, 255', 0.6),
+          },
+        },
+      },
+    },
+
     IonBackdrop: {
       background: baseColors.black,
     },
@@ -1846,9 +2072,6 @@ export const defaultTheme: DefaultTheme = {
       },
 
       avatar: {
-        height: components.item.avatar.height,
-        width: components.item.avatar.width,
-
         margin: {
           top: components.item.media.slot.margin.top,
           bottom: components.item.media.slot.margin.bottom,
