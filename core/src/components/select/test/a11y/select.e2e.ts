@@ -198,7 +198,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
           - heading "Fruit" [level=2]
           - radiogroup:
             - radio "Apple" [checked]
-            - radio "Banana"
+            - radio "Banana" [checked=false]
           - button "Cancel"
           - button "OK"
       `);
@@ -219,7 +219,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
         - dialog:
           - radiogroup:
             - radio "Apple" [checked]
-            - radio "Banana"
+            - radio "Banana" [checked=false]
           - button "Cancel"
       `);
     });
@@ -240,7 +240,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
           - list:
             - radiogroup:
               - radio "Apple" [checked]
-              - radio "Banana"
+              - radio "Banana" [checked=false]
       `);
     });
 
@@ -262,7 +262,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
           - list:
             - radiogroup:
               - radio "Apple" [checked]
-              - radio "Banana"
+              - radio "Banana" [checked=false]
       `);
     });
 
@@ -281,9 +281,9 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
         - dialog:
           - list:
             - listitem:
-              - checkbox "Apple"
+              - checkbox "Apple" [checked=false]
             - listitem:
-              - checkbox "Banana"
+              - checkbox "Banana" [checked=false]
       `);
     });
   });
