@@ -479,8 +479,8 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
           - heading "Sort by" [level=2]
           - radiogroup:
             - radio "Name" [checked]
-            - radio "Date"
-            - radio "Size" [disabled]
+            - radio "Date" [checked=false]
+            - radio "Size" [checked=false] [disabled]
           - button "OK"
       `);
     });
@@ -514,8 +514,8 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
           - /children: deep-equal
           - heading "Notifications" [level=2]
           - checkbox "Email" [checked]
-          - checkbox "Push"
-          - checkbox "SMS" [disabled]
+          - checkbox "Push" [checked=false]
+          - checkbox "SMS" [checked=false] [disabled]
           - button "OK"
       `);
     });
