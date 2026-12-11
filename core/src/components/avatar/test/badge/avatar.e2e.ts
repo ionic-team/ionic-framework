@@ -111,3 +111,45 @@ configs({ modes: ['md', 'ios', 'ionic-md'], directions: ['ltr'] }).forEach(({ co
     });
   });
 });
+
+/**
+ * This behavior does not vary across modes/directions.
+ */
+configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ config, title }) => {
+  test.describe(title('avatar: badge after moving'), () => {
+    test('should keep positioning the badge after the avatar is moved', async ({ page }) => {
+      await page.setContent(
+        `
+          <div id="first">
+            <ion-avatar size="small">
+              <img src="/src/components/avatar/test/avatar.svg" />
+              <ion-badge vertical="top">1</ion-badge>
+            </ion-avatar>
+          </div>
+          <div id="second"></div>
+        `,
+        config
+      );
+
+      const avatar = page.locator('ion-avatar');
+      const badge = page.locator('ion-badge');
+
+      const getStart = () => badge.evaluate((el: HTMLElement) => el.style.insetInlineStart);
+
+      await expect.poll(getStart).not.toBe('');
+
+      const startBefore = await getStart();
+
+      /**
+       * Moving the avatar disconnects and reconnects it, which
+       * stops and restarts the badge observer.
+       */
+      await avatar.evaluate((el: HTMLElement) => {
+        document.querySelector('#second')!.appendChild(el);
+        el.setAttribute('size', 'xlarge');
+      });
+
+      await expect.poll(getStart).not.toBe(startBefore);
+    });
+  });
+});
