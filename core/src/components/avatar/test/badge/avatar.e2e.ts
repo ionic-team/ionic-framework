@@ -92,7 +92,7 @@ configs({ modes: ['md', 'ios', 'ionic-md'], directions: ['ltr'] }).forEach(({ co
             #container {
               display: flex;
               align-items: flex-start;
-              gap: 30px;
+              gap: 24px;
 
               width: max-content;
 
