@@ -412,8 +412,8 @@ export class Col implements ComponentInterface {
    * for default flex.
    * @param order The flex order position of the column.
    * @param offset The number of columns to offset (margin) the column by.
-   * @param push The number of columns to shift the column towards the end.
-   * @param pull The number of columns to shift the column towards the start.
+   * @param push The number of columns to shift the column toward the end.
+   * @param pull The number of columns to shift the column toward the start.
    * @return An object containing the custom properties to apply to the column's
    * style.
    */
