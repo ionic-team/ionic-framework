@@ -1,4 +1,5 @@
 import type { IonPadding, IonMargin, Hue } from '../../themes/themes.interfaces';
+import type { IonAvatarSize } from '../avatar/avatar.interface';
 
 export type IonChipRecipe = {
   margin?: IonMargin;
@@ -88,7 +89,7 @@ type IonChipSizeDefinition = {
     };
   };
 
-  avatar?: IonChipMediaDefinition;
+  avatar?: IonChipAvatarDefinition;
 };
 
 type IonChipShapeDefinition = {
@@ -106,6 +107,16 @@ type IonChipMediaDefinition = {
   /** Targets `:last-child` */
   trailing?: {
     margin?: IonMargin;
+  };
+};
+
+type IonChipAvatarDefinition = IonChipMediaDefinition & {
+  /** Unset sizes keep the avatar's own size */
+  size?: {
+    [K in IonAvatarSize]?: {
+      height?: string | number;
+      width?: string | number;
+    };
   };
 };
 
