@@ -646,3 +646,61 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
     });
   });
 });
+
+/**
+ * This behavior does not vary across modes/directions
+ */
+configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('input: focus'), () => {
+    test('should focus the native input when focus is called on the host', async ({ page }) => {
+      await page.setContent(`<ion-input label="Email"></ion-input>`, config);
+
+      await page.locator('ion-input').evaluate((el: HTMLIonInputElement) => el.focus());
+
+      await expect(page.locator('ion-input input')).toBeFocused();
+    });
+
+    test('should not scroll when focus is called on the host with preventScroll', async ({ page }) => {
+      /**
+       * The input is placed outside of `ion-content` so scroll assist does not
+       * scroll it into view, leaving only the browser's focus scrolling.
+       */
+      await page.setContent(
+        `
+        <div style="height: 2000px"></div>
+        <ion-input label="Email"></ion-input>
+      `,
+        config
+      );
+
+      await page.locator('ion-input').evaluate((el: HTMLIonInputElement) => el.focus({ preventScroll: true }));
+
+      await expect(page.locator('ion-input input')).toBeFocused();
+
+      const scrollY = await page.evaluate(() => window.scrollY);
+      expect(scrollY).toBe(0);
+    });
+
+    test('should focus the input without selecting its value when the label is clicked', async ({ page, skip }) => {
+      /**
+       * Firefox and WebKit select the value of any input focused through a
+       * label click, so the caret placement only applies to Chromium.
+       */
+      skip.browser((browserName: string) => browserName !== 'chromium', 'Only Chromium keeps the caret on label click');
+
+      await page.setContent(`<ion-input label="Email" value="hi@ionic.io"></ion-input>`, config);
+
+      /**
+       * The click lands on the label text area of the wrapper, where a user
+       * would click to focus the input.
+       */
+      await page.locator('ion-input label.input-wrapper').click({ position: { x: 5, y: 5 } });
+
+      const nativeInput = page.locator('ion-input input');
+      await expect(nativeInput).toBeFocused();
+
+      const hasSelection = await nativeInput.evaluate((el: HTMLInputElement) => el.selectionStart !== el.selectionEnd);
+      expect(hasSelection).toBe(false);
+    });
+  });
+});

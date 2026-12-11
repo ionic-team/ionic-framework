@@ -62,7 +62,9 @@ configs({ directions: ['ltr'], modes: ['md'] }).forEach(({ title, config }) => {
     /**
      * Android TalkBack treats visible text elements as separate focusable items.
      * These tests verify that the label is hidden from a11y tree (aria-hidden)
-     * while remaining associated with the input via aria-labelledby.
+     * while the input is still named by it. The label prop is referenced with
+     * aria-labelledby. A slotted label is outside the shadow root, so its text
+     * is used as the aria-label instead.
      */
     test('label text wrapper should be hidden from accessibility tree when using label prop', async ({ page }) => {
       await page.setContent(
@@ -106,7 +108,20 @@ configs({ directions: ['ltr'], modes: ['md'] }).forEach(({ title, config }) => {
       await expect(nativeInput).toHaveAttribute('aria-labelledby', labelTextId!);
     });
 
-    test('native input should have aria-labelledby pointing to slotted label when using label slot', async ({
+    test('native input should be named by the label text when using label prop', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-input label="Email" value="test@example.com"></ion-input>
+        `,
+        config
+      );
+
+      const nativeInput = page.locator('ion-input input');
+
+      await expect(nativeInput).toHaveAccessibleName('Email');
+    });
+
+    test('native input should have aria-label set to the slotted label text when using label slot', async ({
       page,
     }) => {
       await page.setContent(
@@ -119,11 +134,68 @@ configs({ directions: ['ltr'], modes: ['md'] }).forEach(({ title, config }) => {
       );
 
       const nativeInput = page.locator('ion-input input');
-      const slottedLabel = page.locator('ion-input [slot="label"]');
 
-      const slottedLabelId = await slottedLabel.getAttribute('id');
-      expect(slottedLabelId).not.toBeNull();
-      await expect(nativeInput).toHaveAttribute('aria-labelledby', slottedLabelId!);
+      await expect(nativeInput).toHaveAttribute('aria-label', 'Email');
+      await expect(nativeInput).not.toHaveAttribute('aria-labelledby');
+      await expect(nativeInput).toHaveAccessibleName('Email');
+    });
+
+    test('native input should update its aria-label when the slotted label is replaced', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-input value="test@example.com">
+          <div slot="label">Email</div>
+        </ion-input>
+        `,
+        config
+      );
+
+      const nativeInput = page.locator('ion-input input');
+      await expect(nativeInput).toHaveAttribute('aria-label', 'Email');
+
+      await page.evaluate(() => {
+        const input = document.querySelector('ion-input')!;
+        const newLabel = document.createElement('div');
+        newLabel.slot = 'label';
+        newLabel.textContent = 'Username';
+        input.querySelector('[slot="label"]')!.replaceWith(newLabel);
+      });
+
+      await expect(nativeInput).toHaveAttribute('aria-label', 'Username');
+    });
+
+    test('native input should update its aria-label when the slotted label text changes in place', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-input value="test@example.com">
+          <div slot="label">Email</div>
+        </ion-input>
+        `,
+        config
+      );
+
+      const nativeInput = page.locator('ion-input input');
+      await expect(nativeInput).toHaveAttribute('aria-label', 'Email');
+
+      await page.evaluate(() => {
+        document.querySelector('ion-input [slot="label"]')!.firstChild!.nodeValue = 'Username';
+      });
+
+      await expect(nativeInput).toHaveAttribute('aria-label', 'Username');
+    });
+
+    test('native input should not be named by hidden text in the slotted label', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-input value="test@example.com">
+          <div slot="label">Email <span style="display: none">(Required)</span></div>
+        </ion-input>
+        `,
+        config
+      );
+
+      const nativeInput = page.locator('ion-input input');
+      await expect(nativeInput).toHaveAccessibleName('Email');
     });
 
     test('should not add aria-labelledby when aria-label is provided on host', async ({ page }) => {
@@ -151,6 +223,75 @@ configs({ directions: ['ltr'], modes: ['md'] }).forEach(({ title, config }) => {
       const labelTextWrapper = page.locator('ion-input .label-text-wrapper');
 
       await expect(labelTextWrapper).not.toHaveAttribute('aria-hidden', 'true');
+    });
+  });
+});
+
+/**
+ * This behavior does not vary across modes/directions
+ */
+configs({ directions: ['ltr'], modes: ['md'] }).forEach(({ title, config }) => {
+  test.describe(title('input: aria references'), () => {
+    test('native input should be named by the element referenced with aria-labelledby on the host', async ({
+      page,
+    }) => {
+      await page.setContent(
+        `
+        <span id="custom-label">Work email</span>
+        <ion-input label="Email" aria-labelledby="custom-label"></ion-input>
+        `,
+        config
+      );
+
+      await expect(page.locator('ion-input input')).toHaveAccessibleName('Work email');
+    });
+
+    test('native input should be described by the element referenced with aria-describedby on the host', async ({
+      page,
+    }) => {
+      await page.setContent(
+        `
+        <span id="custom-description">We never share your email</span>
+        <ion-input label="Email" aria-describedby="custom-description"></ion-input>
+        `,
+        config
+      );
+
+      await expect(page.locator('ion-input input')).toHaveAccessibleDescription('We never share your email');
+    });
+
+    test('native input should update its name when the referenced element text changes', async ({ page }) => {
+      await page.setContent(
+        `
+        <span id="custom-label">Work email</span>
+        <ion-input label="Email" aria-labelledby="custom-label"></ion-input>
+        `,
+        config
+      );
+
+      const native = page.locator('ion-input input');
+      await expect(native).toHaveAccessibleName('Work email');
+
+      await page.locator('#custom-label').evaluate((el: HTMLElement) => {
+        el.firstChild!.nodeValue = 'Personal email';
+      });
+
+      await expect(native).toHaveAccessibleName('Personal email');
+    });
+
+    test('native input should keep its label and helper text when the referenced elements do not exist', async ({
+      page,
+    }) => {
+      await page.setContent(
+        `
+        <ion-input label="Email" helper-text="Enter your email" aria-labelledby="missing-label" aria-describedby="missing-description"></ion-input>
+        `,
+        config
+      );
+
+      const native = page.locator('ion-input input');
+      await expect(native).toHaveAccessibleName('Email');
+      await expect(native).toHaveAccessibleDescription('Enter your email');
     });
   });
 });

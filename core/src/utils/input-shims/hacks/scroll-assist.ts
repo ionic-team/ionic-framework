@@ -169,20 +169,26 @@ export const enableScrollAssist = (
 /**
  * Use this function when you want to manually
  * focus an input but not have scroll assist run again.
+ *
+ * The native input renders inside the component's shadow root, so focus is
+ * compared against the active element of that root and the document's
+ * active element is the component host while focus is inside it.
  */
-const setManualFocus = (el: HTMLElement) => {
+const setManualFocus = (componentEl: HTMLElement, el: HTMLElement) => {
   /**
    * If element is already focused then
    * a new focusin event will not be dispatched
-   * to remove the SKIL_SCROLL_ASSIST attribute.
+   * to remove the SKIP_SCROLL_ASSIST attribute.
    */
-  if (document.activeElement === el) {
+  const root = el.getRootNode() as Document | ShadowRoot;
+  if (root.activeElement === el) {
     return;
   }
 
   /**
-   * Optimization for scenarios where the currently focused element is a sibling
-   * of the target element. In such cases, we avoid setting `SKIP_SCROLL_ASSIST`.
+   * Optimization for scenarios where focus is on another element inside the
+   * component, such as the clear button or slotted content. In such cases,
+   * we avoid setting `SKIP_SCROLL_ASSIST` and moving focus back to the input.
    *
    * This is crucial for accessibility: input elements can now contain focusable
    * siblings (e.g., clear buttons, slotted elements). If we didn't skip setting
@@ -194,13 +200,8 @@ const setManualFocus = (el: HTMLElement) => {
    * listener from incorrectly moving focus back to the input. That approach
    * would be less maintainable and more error-prone.
    */
-  const inputId = el.getAttribute('id');
-  const label = el.closest(`label[for="${inputId}"]`);
-  const activeElLabel = document.activeElement?.closest(`label[for="${inputId}"]`);
-
-  if (label !== null && label === activeElLabel) {
-    // If the label is the same as the active element label, then
-    // we don't need to set the `SKIP_SCROLL_ASSIST` and reset focus.
+  const activeElement = document.activeElement;
+  if (activeElement !== null && componentEl.contains(activeElement)) {
     return;
   }
 
@@ -227,7 +228,7 @@ const jsSetFocus = async (
   if (contentEl && Math.abs(scrollData.scrollAmount) < 4) {
     // the text input is in a safe position that doesn't
     // require it to be scrolled into view, just set focus now
-    setManualFocus(inputEl);
+    setManualFocus(componentEl, inputEl);
 
     /**
      * Even though the input does not need
@@ -250,7 +251,7 @@ const jsSetFocus = async (
   // doesn't freak out while it's trying to get the input in place
   // at this point the native text input still does not have focus
   relocateInput(componentEl, inputEl, true, scrollData.inputSafeY, disableClonedInput);
-  setManualFocus(inputEl);
+  setManualFocus(componentEl, inputEl);
 
   /**
    * If enabled, we can add scroll padding to
@@ -286,10 +287,11 @@ const jsSetFocus = async (
       /**
        * If focus has moved to another element while scroll assist was running,
        * don't steal focus back. This prevents focus jumping when users
-       * quickly switch between inputs or tap other elements.
+       * quickly switch between inputs or tap other elements. The input renders
+       * in a shadow root, so its focus is read from that root.
        */
-      if (document.activeElement === inputEl) {
-        setManualFocus(inputEl);
+      if ((inputEl.getRootNode() as Document | ShadowRoot).activeElement === inputEl) {
+        setManualFocus(componentEl, inputEl);
       }
 
       /**

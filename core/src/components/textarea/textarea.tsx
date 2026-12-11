@@ -17,15 +17,16 @@ import {
 } from '@stencil/core';
 import type { ClickController, NotchController, StartEndContainerController } from '@utils/forms';
 import {
+  createAriaReferenceController,
   createClickController,
   getSlottedClickContent,
   createNotchController,
   createStartEndContainerController,
   checkInvalidState,
-  reportValidityToElementInternals,
+  syncFormInternals,
 } from '@utils/forms';
 import type { Attributes } from '@utils/helpers';
-import { inheritAriaAttributes, debounceEvent, inheritAttributes, componentOnReady } from '@utils/helpers';
+import { inheritAriaAttributes, debounceEvent, inheritAttributes, componentOnReady, raf } from '@utils/helpers';
 import { createSlotMutationController } from '@utils/slot-mutation-controller';
 import type { SlotMutationController } from '@utils/slot-mutation-controller';
 import { createColorClasses, hostContext } from '@utils/theme';
@@ -74,6 +75,21 @@ export class Textarea implements ComponentInterface {
   private inputId = `ion-textarea-${textareaIds++}`;
   private helperTextId = `${this.inputId}-helper-text`;
   private errorTextId = `${this.inputId}-error-text`;
+  private referencedLabelId = `${this.inputId}-labelledby`;
+  private referencedDescriptionId = `${this.inputId}-describedby`;
+
+  /**
+   * The `aria-labelledby` and `aria-describedby` values set on the host. They
+   * are kept apart from the other inherited attributes because the IDs they
+   * reference cannot be reached from inside the shadow root.
+   */
+  private labelledByIds?: string;
+  private describedByIds?: string;
+
+  private readonly ariaReferenceController = createAriaReferenceController(
+    () => this.el,
+    () => forceUpdate(this)
+  );
   /**
    * `true` if the textarea was cleared as a result of the user typing
    * with `clearOnEdit` enabled.
@@ -167,12 +183,11 @@ export class Textarea implements ComponentInterface {
   @Prop({ reflect: true }) disabled = false;
 
   /**
-   * Update element internals when disabled prop changes
+   * `true` when the textarea is disabled by an ancestor `<fieldset disabled>`.
+   * The browser does not disable a native textarea inside a shadow root along
+   * with the fieldset, so the state is tracked here instead.
    */
-  @Watch('disabled')
-  protected disabledChanged() {
-    this.updateElementInternals();
-  }
+  @State() fieldsetDisabled = false;
 
   /**
    * The fill for the item. If `"solid"` the item will have a background. If
@@ -325,23 +340,7 @@ export class Textarea implements ComponentInterface {
     if (nativeInput && nativeInput.value !== value) {
       nativeInput.value = value;
     }
-    this.updateElementInternals();
     this.runAutoGrow();
-  }
-
-  /**
-   * Update native input and element internals when required prop changes
-   */
-  @Watch('required')
-  protected requiredChanged() {
-    // Explicitly update the native element's required attribute to ensure
-    // browser validation works correctly when required changes dynamically.
-    // While the template binding should handle this, we need to update it
-    // synchronously for the browser's validation to recognize the change.
-    if (this.nativeInput) {
-      this.nativeInput.required = this.required;
-    }
-    this.updateElementInternals();
   }
 
   /**
@@ -448,6 +447,8 @@ export class Textarea implements ComponentInterface {
   }
 
   disconnectedCallback() {
+    this.ariaReferenceController.destroy();
+
     if (this.clickController) {
       this.clickController.destroy();
       this.clickController = undefined;
@@ -484,28 +485,61 @@ export class Textarea implements ComponentInterface {
   }
 
   componentWillLoad() {
+    const {
+      'aria-labelledby': labelledByIds,
+      'aria-describedby': describedByIds,
+      ...ariaAttributes
+    } = inheritAriaAttributes(this.el);
+
+    this.labelledByIds = labelledByIds;
+    this.describedByIds = describedByIds;
     this.inheritedAttributes = {
-      ...inheritAriaAttributes(this.el),
+      ...ariaAttributes,
       ...inheritAttributes(this.el, ['data-form-type', 'title', 'tabindex', 'dir']),
     };
   }
 
   componentDidLoad() {
     this.originalIonInput = this.ionInput;
-    this.updateElementInternals();
     this.runAutoGrow();
 
     // Override focus() to delegate to the native textarea.
     // This is needed for Safari and Firefox which don't properly
     // delegate focus when calling focus() directly on the host.
-    this.el.focus = () => {
-      this.setFocus();
+    // Focus options such as `preventScroll` are passed along.
+    this.el.focus = (options?: FocusOptions) => {
+      this.focusNativeTextarea(options);
     };
+
+    /**
+     * Elements referenced by `aria-labelledby` or `aria-describedby` may be
+     * added to the page after the textarea loads. The textarea renders again
+     * on the next frame so it picks them up.
+     */
+    if (this.labelledByIds !== undefined || this.describedByIds !== undefined) {
+      raf(() => forceUpdate(this));
+    }
   }
 
   componentDidRender() {
     this.notchController?.calculateNotchWidth();
     this.startEndContainerController?.calculateContainerWidths();
+
+    /**
+     * Every constraint attribute on the native textarea is current after a
+     * render, so its validity reflects all of them.
+     */
+    syncFormInternals(this.internals, this.getValue(), this.isDisabled, this.nativeInput, this.name);
+
+    this.ariaReferenceController.observe([this.labelledByIds, this.describedByIds]);
+  }
+
+  /**
+   * Called when the disabled state of the textarea changes, including when
+   * an ancestor fieldset is disabled or enabled.
+   */
+  formDisabledCallback(disabled: boolean) {
+    this.fieldsetDisabled = disabled;
   }
 
   /**
@@ -516,12 +550,14 @@ export class Textarea implements ComponentInterface {
    */
   @Method()
   async setFocus() {
+    this.focusNativeTextarea();
+  }
+
+  private focusNativeTextarea(options?: FocusOptions) {
     // An explicit focus request is never the focus a gesture delegated here.
     this.clickController?.cancelFocusRejection();
 
-    if (this.nativeInput) {
-      this.nativeInput.focus();
-    }
+    this.nativeInput?.focus(options);
   }
 
   /**
@@ -643,21 +679,11 @@ export class Textarea implements ComponentInterface {
   }
 
   /**
-   * Updates the form value and reports validity state to the browser via
-   * ElementInternals. This should be called when the component loads, when
-   * the required prop changes, when the disabled prop changes, and when the value
-   * changes to ensure the form value stays in sync and validation state is updated.
+   * `true` when the textarea is disabled directly or through an ancestor
+   * fieldset.
    */
-  private updateElementInternals() {
-    // Disabled form controls should not be included in form data
-    // Pass null to setFormValue when disabled to exclude it from form submission
-    const value = this.disabled ? null : this.getValue();
-    // ElementInternals may not be fully available in test environments
-    // so we need to check if the method exists before calling it
-    if (typeof this.internals.setFormValue === 'function') {
-      this.internals.setFormValue(value);
-    }
-    reportValidityToElementInternals(this.nativeInput, this.internals);
+  private get isDisabled() {
+    return this.disabled || this.fieldsetDisabled;
   }
 
   // `Event` type is used instead of `InputEvent`
@@ -813,7 +839,7 @@ export class Textarea implements ComponentInterface {
   }
 
   private renderNativeTextarea() {
-    const { inputId, disabled } = this;
+    const { inputId, isDisabled } = this;
 
     return (
       <textarea
@@ -821,7 +847,7 @@ export class Textarea implements ComponentInterface {
         part="native"
         ref={(el) => (this.nativeInput = el)}
         id={inputId}
-        disabled={disabled}
+        disabled={isDisabled}
         autoCapitalize={this.autocapitalize}
         autoFocus={this.autofocus}
         enterKeyHint={this.enterkeyhint}
@@ -841,7 +867,14 @@ export class Textarea implements ComponentInterface {
         onBlur={this.onBlur}
         onFocus={this.onFocus}
         onKeyDown={this.onKeyDown}
-        aria-describedby={this.getHintTextID()}
+        aria-labelledby={
+          this.ariaReferenceController.getText(this.labelledByIds) !== '' ? this.referencedLabelId : undefined
+        }
+        aria-describedby={
+          this.ariaReferenceController.getText(this.describedByIds) !== ''
+            ? this.referencedDescriptionId
+            : this.getHintTextID()
+        }
         aria-invalid={this.isInvalid ? 'true' : undefined}
         {...this.inheritedAttributes}
       >
@@ -957,8 +990,33 @@ export class Textarea implements ComponentInterface {
     );
   }
 
+  /**
+   * Renders the text referenced by the `aria-labelledby` and
+   * `aria-describedby` set on the host, so the native textarea can reference
+   * it from inside the shadow root. The elements are hidden, since hidden
+   * elements still provide their text when referenced by ID.
+   */
+  private renderAriaReferences() {
+    const { ariaReferenceController, labelledByIds, describedByIds, referencedLabelId, referencedDescriptionId } = this;
+    const labelText = ariaReferenceController.getText(labelledByIds);
+    const descriptionText = ariaReferenceController.getText(describedByIds);
+
+    return [
+      labelText !== '' && (
+        <span id={referencedLabelId} hidden>
+          {labelText}
+        </span>
+      ),
+      descriptionText !== '' && (
+        <span id={referencedDescriptionId} hidden>
+          {descriptionText}
+        </span>
+      ),
+    ];
+  }
+
   render() {
-    const { inputId, disabled, readonly, size, labelPlacement, hasFocus } = this;
+    const { inputId, isDisabled, readonly, size, labelPlacement, hasFocus } = this;
     const theme = getIonTheme(this);
     const fill = this.getFill();
     const shape = this.getShape();
@@ -986,7 +1044,7 @@ export class Textarea implements ComponentInterface {
           [`textarea-size-${size}`]: true,
           [`textarea-label-placement-${labelPlacement}`]: true,
           'in-item': inItem,
-          'textarea-disabled': disabled,
+          'textarea-disabled': isDisabled,
           'textarea-readonly': readonly,
         })}
       >
@@ -1007,6 +1065,7 @@ export class Textarea implements ComponentInterface {
           {shouldRenderHighlight && <div class="textarea-highlight"></div>}
         </label>
         {this.renderBottomContent()}
+        {this.renderAriaReferences()}
       </Host>
     );
   }

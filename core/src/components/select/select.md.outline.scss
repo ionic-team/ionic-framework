@@ -191,9 +191,7 @@
    * `border-box` is applied in the global
    * Ionic stylesheet, but since this is in
    * the Shadow DOM, these elements do not
-   * receive the global style. The outline
-   * pieces for `ion-input` do because that
-   * component is in the Light DOM.
+   * receive the global style.
    */
   box-sizing: border-box;
 }
