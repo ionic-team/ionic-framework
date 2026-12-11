@@ -34,6 +34,44 @@ describe('avatar: classes', () => {
 
     expect(page.root!.classList.contains('avatar-skeleton')).toBe(true);
   });
+
+  it('should add the icon class when it contains an icon', async () => {
+    const page = await newSpecPage({
+      components: [Avatar],
+      html: `<ion-avatar><ion-icon></ion-icon></ion-avatar>`,
+    });
+
+    expect(page.root!.classList.contains('avatar-icon')).toBe(true);
+  });
+});
+
+describe('avatar: badge', () => {
+  let originalResizeObserver: typeof globalThis.ResizeObserver | undefined;
+
+  beforeEach(() => {
+    // The spec environment does not implement ResizeObserver, which the
+    // badge positioning relies on. Provide a no-op stand-in.
+    originalResizeObserver = globalThis.ResizeObserver;
+    (globalThis as any).ResizeObserver = class {
+      observe() {}
+      disconnect() {}
+    };
+  });
+
+  afterEach(() => {
+    (globalThis as any).ResizeObserver = originalResizeObserver;
+  });
+
+  it('should not add content classes for content inside a badge', async () => {
+    const page = await newSpecPage({
+      components: [Avatar],
+      html: `<ion-avatar>AB<ion-badge><ion-icon></ion-icon><img /><ion-skeleton-text></ion-skeleton-text></ion-badge></ion-avatar>`,
+    });
+
+    expect(page.root!.classList.contains('avatar-icon')).toBe(false);
+    expect(page.root!.classList.contains('avatar-image')).toBe(false);
+    expect(page.root!.classList.contains('avatar-skeleton')).toBe(false);
+  });
 });
 
 describe('avatar: config', () => {

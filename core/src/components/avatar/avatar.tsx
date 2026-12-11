@@ -72,16 +72,26 @@ export class Avatar implements ComponentInterface {
     this.badgeManager.destroy();
   }
 
+  /**
+   * Whether the avatar's own content matches the selector.
+   * Content inside a badge or a nested avatar belongs to that
+   * element, so an icon inside a badge doesn't make the
+   * avatar an icon avatar.
+   */
+  private hasContent(selector: string) {
+    return Array.from(this.el.querySelectorAll(selector)).some((el) => el.closest('ion-avatar, ion-badge') === this.el);
+  }
+
   get hasImage() {
-    return !!this.el.querySelector('ion-img') || !!this.el.querySelector('img');
+    return this.hasContent('ion-img, img');
   }
 
   get hasIcon() {
-    return !!this.el.querySelector('ion-icon');
+    return this.hasContent('ion-icon');
   }
 
   get hasSkeleton() {
-    return !!this.el.querySelector('ion-skeleton-text');
+    return this.hasContent('ion-skeleton-text');
   }
 
   private onSlotChanged = () => {
