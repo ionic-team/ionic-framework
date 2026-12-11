@@ -70,8 +70,8 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
 
       await expect(datetimeButton).toMatchAriaSnapshot(`
         - /children: deep-equal
-        - button "Jan 1, 2022"
-        - button "6:30 AM"
+        - button "Jan 1, 2022" [expanded=false]
+        - button "6:30 AM" [expanded=false]
       `);
     });
 
