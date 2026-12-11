@@ -362,13 +362,21 @@ export class StackController {
     return Promise.resolve(false);
   }
 
-  private async wait<T>(task: () => Promise<T>): Promise<T> {
-    if (this.runningTask !== undefined) {
-      await this.runningTask;
-      this.runningTask = undefined;
-    }
-    const promise = (this.runningTask = task());
-    promise.finally(() => (this.runningTask = undefined));
+  /**
+   * Runs the task after every task queued before it. Chaining onto the last
+   * queued task, rather than the one running, keeps transitions started
+   * during a transition from running at the same time.
+   */
+  private wait<T>(task: () => Promise<T>): Promise<T> {
+    const previousTask = this.runningTask;
+    const promise = previousTask !== undefined ? previousTask.then(task, task) : task();
+    this.runningTask = promise;
+    promise.finally(() => {
+      // Don't clear a task queued after this one.
+      if (this.runningTask === promise) {
+        this.runningTask = undefined;
+      }
+    });
     return promise;
   }
 }
