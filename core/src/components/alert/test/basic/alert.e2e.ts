@@ -165,10 +165,7 @@ configs({ directions: ['ltr'] }).forEach(({ config, screenshot, title }) => {
         description: 'https://github.com/ionic-team/ionic-framework/issues/26367',
       });
 
-      await openAlert(page, [
-        { text: 'Cancel Cancel Cancel Cancel', role: 'cancel' },
-        { text: 'Confirm' },
-      ]);
+      await openAlert(page, [{ text: 'Cancel Cancel Cancel Cancel', role: 'cancel' }, { text: 'Confirm' }]);
 
       await expect(page.locator('ion-alert .alert-button-group')).toHaveClass(/alert-button-group-vertical/);
       expect(await getStackedOrder(page)).toEqual(['Confirm', 'Cancel Cancel Cancel Cancel']);
