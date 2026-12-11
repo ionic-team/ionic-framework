@@ -107,13 +107,21 @@
       margin: 0;
     }
 
-    .ios ion-item:last-of-type {
-      --inner-border-width: 0;
+    /* Each line comes with the space the item keeps below it */
+    ion-item:last-of-type::part(inner-line) {
+      display: none;
     }
 
-    .md ion-item:last-of-type {
-      --inner-border-width: 0;
-      --border-width: 0 0 1px 0;
+    ion-item:last-of-type::part(inner) {
+      padding-bottom: var(--inner-padding-bottom);
+    }
+
+    .md ion-item:last-of-type::part(line) {
+      display: block;
+    }
+
+    .md ion-item:last-of-type::part(native) {
+      padding-bottom: calc(var(--padding-bottom) + 1px);
     }
   </style>
 </html>
