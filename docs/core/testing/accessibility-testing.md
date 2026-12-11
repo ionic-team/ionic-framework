@@ -92,3 +92,11 @@ await expect(page.locator('ion-breadcrumbs')).toMatchAriaSnapshot(`
 ```
 
 For a full example, refer to [Breadcrumbs](/core/src/components/breadcrumbs/test/a11y/breadcrumbs.e2e.ts).
+
+### Updating snapshots
+
+Aria snapshots are written inline in the test file, so the screenshot update scripts and the CI update job don't change them. Under `--update-snapshots`, which those scripts pass, a failing aria snapshot is reported as passing and its received tree is written to `test-results/rebaselines.patch` instead.
+
+To update a snapshot, run its test with `--update-snapshots`, review the patch and apply it by hand. The patch drops `/children` lines and states written by hand, such as `[expanded=false]`, so keep those.
+
+When a snapshot records a known bug, add a `TODO` with the ticket key above the assertion, so the fix updates the snapshot on purpose.
