@@ -76,7 +76,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
           - textbox "Password":
             - /placeholder: ""
             - text: secret
-          - button "Show password"
+          - button "Show password" [pressed=false]
       `);
 
       await page.locator('ion-input-password-toggle button').click();

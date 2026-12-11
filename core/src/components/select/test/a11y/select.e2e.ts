@@ -142,6 +142,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
       );
 
       // The selected text and the toggle icon should not be announced on their own
+      // TODO(FW-7029): the label should not also be exposed as text
       await expect(page.locator('main')).toMatchAriaSnapshot(`
         - main:
           - /children: deep-equal
@@ -176,6 +177,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
     });
   });
 
+  // TODO(FW-8177): the action sheet, popover and modal dialogs should be named after the select's label
   test.describe(title('select: interfaces accessibility tree'), () => {
     const options = `
       <ion-select-option value="apple">Apple</ion-select-option>
@@ -198,7 +200,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
           - heading "Fruit" [level=2]
           - radiogroup:
             - radio "Apple" [checked]
-            - radio "Banana"
+            - radio "Banana" [checked=false]
           - button "Cancel"
           - button "OK"
       `);
@@ -219,7 +221,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
         - dialog:
           - radiogroup:
             - radio "Apple" [checked]
-            - radio "Banana"
+            - radio "Banana" [checked=false]
           - button "Cancel"
       `);
     });
@@ -240,7 +242,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
           - list:
             - radiogroup:
               - radio "Apple" [checked]
-              - radio "Banana"
+              - radio "Banana" [checked=false]
       `);
     });
 
@@ -262,7 +264,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
           - list:
             - radiogroup:
               - radio "Apple" [checked]
-              - radio "Banana"
+              - radio "Banana" [checked=false]
       `);
     });
 
@@ -281,9 +283,9 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
         - dialog:
           - list:
             - listitem:
-              - checkbox "Apple"
+              - checkbox "Apple" [checked=false]
             - listitem:
-              - checkbox "Banana"
+              - checkbox "Banana" [checked=false]
       `);
     });
   });
