@@ -17,6 +17,7 @@ import MultipleTabs from './pages/muiltiple-tabs/MultipleTabs';
 import NestedOutlet from './pages/nested-outlet/NestedOutlet';
 import NestedOutlet2 from './pages/nested-outlet/NestedOutlet2';
 import NestedParams from './pages/nested-params/NestedParams';
+import RelativeLinksDeep from './pages/relative-links-deep/RelativeLinksDeep';
 import RelativePaths from './pages/relative-paths/RelativePaths';
 import { OutletRef } from './pages/outlet-ref/OutletRef';
 import Params from './pages/params/Params';
@@ -29,6 +30,8 @@ import Tabs from './pages/tabs/Tabs';
 import TabsSecondary from './pages/tabs/TabsSecondary';
 import TabHistoryIsolation from './pages/tab-history-isolation/TabHistoryIsolation';
 import Overlays from './pages/overlays/Overlays';
+import ModalIonPage from './pages/overlays/ModalIonPage';
+import ModalRouterOutlet from './pages/overlays/ModalRouterOutlet';
 import NestedTabsRelativeLinks from './pages/nested-tabs-relative-links/NestedTabsRelativeLinks';
 import RootSplatTabs from './pages/root-splat-tabs/RootSplatTabs';
 import ContentChangeNavigation from './pages/content-change-navigation/ContentChangeNavigation';
@@ -64,6 +67,16 @@ import SplatSibling from './pages/splat-sibling/SplatSibling';
 import StaleRegister from './pages/stale-register/StaleRegister';
 import { EmptyPathSibling, IndexSibling } from './pages/index-sibling/IndexSibling';
 import RedirectStaleCommit from './pages/redirect-stale-commit/RedirectStaleCommit';
+import {
+  ReplaceSiblingDetail,
+  ReplaceSiblingGateTarget,
+  ReplaceSiblingHome,
+  ReplaceSiblingHop,
+  ReplaceSiblingLessonContent,
+  ReplaceSiblingLessonQuiz,
+  ReplaceSiblingList,
+  ReplaceSiblingNew,
+} from './pages/replace-sibling/ReplaceSibling';
 
 const App: React.FC = () => {
   return (
@@ -94,8 +107,11 @@ const App: React.FC = () => {
           <Route path="/tab-history-isolation/*" element={<TabHistoryIsolation />} />
           <Route path="/refs/*" element={<Refs />} />
           <Route path="/overlays" element={<Overlays />} />
+          <Route path="/overlays/modal-ionpage" element={<ModalIonPage />} />
+          <Route path="/overlays/modal-outlet/*" element={<ModalRouterOutlet />} />
           <Route path="/params/:id" element={<Params />} />
           <Route path="/nested-params/*" element={<NestedParams />} />
+          <Route path="/relative-links-deep/*" element={<RelativeLinksDeep />} />
           {/* Test root-level relative path - no leading slash */}
           <Route path="relative-paths/*" element={<RelativePaths />} />
           <Route path="/nested-tabs-relative-links/*" element={<NestedTabsRelativeLinks />} />
@@ -143,6 +159,18 @@ const App: React.FC = () => {
           <Route path="/index-sibling/*" element={<IndexSibling />} />
           <Route path="/empty-path-sibling/*" element={<EmptyPathSibling />} />
           <Route path="/redirect-stale-commit/*" element={<RedirectStaleCommit />} />
+          <Route path="/replace-sibling/home" element={<ReplaceSiblingHome />} />
+          <Route path="/replace-sibling/detail" element={<ReplaceSiblingDetail />} />
+          <Route path="/replace-sibling/new" element={<ReplaceSiblingNew />} />
+          <Route path="/replace-sibling/list" element={<ReplaceSiblingList />} />
+          <Route path="/replace-sibling-redirect" element={<Navigate to="/replace-sibling/list" replace />} />
+          <Route path="/replace-sibling/hop1" element={<ReplaceSiblingHop to="/replace-sibling/hop2" />} />
+          <Route path="/replace-sibling/hop2" element={<ReplaceSiblingHop to="/replace-sibling/list" />} />
+          {/* Outside /replace-sibling so Home isn't a sibling of the target and only the page-less view cleanup can unmount it */}
+          <Route path="/replace-sibling-gate" element={<ReplaceSiblingHop to="/replace-sibling-gate/target" />} />
+          <Route path="/replace-sibling-gate/target" element={<ReplaceSiblingGateTarget />} />
+          <Route path="/replace-sibling/lesson/:lessonId/content" element={<ReplaceSiblingLessonContent />} />
+          <Route path="/replace-sibling/lesson/:lessonId/quiz/:questionId" element={<ReplaceSiblingLessonQuiz />} />
         </IonRouterOutlet>
       </IonReactRouter>
     </IonApp>
