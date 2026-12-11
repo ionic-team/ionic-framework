@@ -454,15 +454,16 @@ export class Menu implements ComponentInterface, MenuI {
        * before we can run the code after that. We cache the value
        * here to avoid that.
        */
+      const lastFocus = this.lastFocus;
+
       focusFirstDescendant(el);
 
       /**
-       * If the cached last focused element is the same as the now-
-       * active element, that means the user was on the first element
-       * already and pressed Shift + Tab, so we need to wrap to the
-       * last descendant.
+       * If the cached last focused element is the menu itself or the
+       * now-active first element, the user pressed Shift + Tab from
+       * the start of the menu, so we need to wrap to the last descendant.
        */
-      if (this.lastFocus === doc.activeElement) {
+      if (lastFocus === el || lastFocus === doc.activeElement) {
         focusLastDescendant(el);
       }
     }
@@ -791,6 +792,13 @@ export class Menu implements ComponentInterface, MenuI {
       if (focusedMenu !== this.el) {
         this.el.focus();
       }
+
+      /**
+       * The focus listener is not attached yet, so record the starting
+       * focus here. Otherwise Shift + Tab right after opening would not
+       * be recognized as leaving from the start of the menu.
+       */
+      this.lastFocus = document.activeElement as HTMLElement;
 
       // start focus trapping
       document.addEventListener('focus', this.handleFocus, true);

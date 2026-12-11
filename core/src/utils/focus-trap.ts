@@ -16,6 +16,34 @@ export const focusableQueryString =
   '[tabindex]:not([tabindex^="-"]):not([hidden]):not([disabled]), input:not([type=hidden]):not([tabindex^="-"]):not([hidden]):not([disabled]), textarea:not([tabindex^="-"]):not([hidden]):not([disabled]), button:not([tabindex^="-"]):not([hidden]):not([disabled]), select:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-checkbox:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-radio:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-textarea:not([tabindex^="-"]):not([hidden]):not([disabled]), .ion-focusable:not([tabindex^="-"]):not([hidden]):not([disabled]), .ion-focusable[disabled="false"]:not([tabindex^="-"]):not([hidden])';
 
 /**
+ * Whether an element matched by `focusableQueryString` can take focus.
+ * `.ion-focusable` only marks where the focus indicator is drawn: an
+ * `ion-item` wrapping a single control carries it on the control's behalf,
+ * but has no `tabindex` and nothing focusable in its shadow root, so it
+ * must not become a tab stop. Only shadow hosts are checked; every other
+ * match is kept.
+ */
+export const canReceiveFocus = (el: HTMLElement): boolean => {
+  const shadowRoot = el.shadowRoot;
+  if (!shadowRoot || el.hasAttribute('tabindex')) {
+    return true;
+  }
+
+  /**
+   * `a[href]` is not in `focusableQueryString`, so add it here to keep hosts
+   * that render only a link (e.g. `ion-button` with `href`) in the list.
+   */
+  return shadowRoot.querySelector(`${focusableQueryString}, a[href]:not([tabindex^="-"]):not([hidden])`) !== null;
+};
+
+/**
+ * Returns the descendants of `ref` that can receive focus, in document order.
+ */
+const getFocusableDescendants = (ref: Element): HTMLElement[] => {
+  return Array.from(ref.querySelectorAll<HTMLElement>(focusableQueryString)).filter(canReceiveFocus);
+};
+
+/**
  * Focuses the first descendant in a context
  * that can receive focus. If none exists,
  * a fallback element will be focused.
@@ -26,7 +54,7 @@ export const focusableQueryString =
  * If no fallback is specified then we focus the container itself.
  */
 export const focusFirstDescendant = <R extends HTMLElement, T extends HTMLElement>(ref: R, fallbackElement?: T) => {
-  const firstInput = ref.querySelector<HTMLElement>(focusableQueryString);
+  const firstInput = getFocusableDescendants(ref)[0] ?? null;
 
   focusElementInContext(firstInput, fallbackElement ?? ref);
 };
@@ -42,7 +70,7 @@ export const focusFirstDescendant = <R extends HTMLElement, T extends HTMLElemen
  * If no fallback is specified then we focus the container itself.
  */
 export const focusLastDescendant = <R extends HTMLElement, T extends HTMLElement>(ref: R, fallbackElement?: T) => {
-  const inputs = Array.from(ref.querySelectorAll<HTMLElement>(focusableQueryString));
+  const inputs = getFocusableDescendants(ref);
   const lastInput = inputs.length > 0 ? inputs[inputs.length - 1] : null;
 
   focusElementInContext(lastInput, fallbackElement ?? ref);

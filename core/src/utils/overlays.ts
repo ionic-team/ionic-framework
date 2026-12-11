@@ -1,5 +1,5 @@
 import { doc } from '@utils/browser';
-import { focusFirstDescendant, focusLastDescendant, focusableQueryString } from '@utils/focus-trap';
+import { canReceiveFocus, focusFirstDescendant, focusLastDescendant, focusableQueryString } from '@utils/focus-trap';
 import type { BackButtonEvent } from '@utils/hardware-back-button';
 import { addCloseWatcherCondition, shouldUseCloseWatcher, updateCloseWatcher } from '@utils/hardware-back-button';
 import { printIonError, printIonWarning } from '@utils/logging';
@@ -548,22 +548,25 @@ const connectListeners = (doc: Document) => {
         ];
 
         /**
-         * Some elements match `focusableQueryString` but are not
-         * intended tab stops (e.g. the `ion-item` wrappers a select
-         * modal renders around its options). Components opt these out
-         * with `data-focus-ignore` so Tab can move between the real
-         * controls.
+         * Drop elements that match the query but cannot take focus, such
+         * as an `ion-item` that carries `ion-focusable` on behalf of its
+         * control. Focusing one would leave focus where it is.
+         */
+        allFocusable = allFocusable.filter(canReceiveFocus);
+
+        /**
+         * Some elements can take focus but are not intended tab stops.
+         * Components opt these out with `data-focus-ignore` so Tab can
+         * move between the real controls.
          */
         allFocusable = allFocusable.filter((el) => !el.matches(FOCUS_IGNORE_SELECTOR));
 
         /**
          * A roving-focus group is a single tab stop: only its currently
          * tabbable member (`tabIndex >= 0`) participates. Other
-         * focusables inside the group are not independent tab stops —
-         * this includes inactive members and focusable wrappers such as
-         * the `ion-item` that carries `ion-focusable` on behalf of a
-         * radio. Drop them so Tab moves between the group and the
-         * surrounding controls (e.g. the handle), not into the wrappers.
+         * matches inside the group are not independent tab stops. Drop
+         * them so Tab moves between the group and the surrounding
+         * controls (e.g. the handle).
          */
         allFocusable = allFocusable.filter((el) => !isRovingFocusItem(el) || el.tabIndex >= 0);
 
