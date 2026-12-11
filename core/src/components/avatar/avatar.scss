@@ -71,7 +71,6 @@ $sizes: (
  */
 @each $shape in $shapes {
   :host(.avatar-shape-#{$shape}),
-  :host(.avatar-shape-#{$shape})::after,
   :host(.avatar-shape-#{$shape}) ::slotted(ion-img),
   :host(.avatar-shape-#{$shape}) ::slotted(img),
   :host(.avatar-shape-#{$shape}) ::slotted(ion-skeleton-text) {
@@ -112,14 +111,10 @@ $sizes: (
 // Avatar Disabled
 // --------------------------------------------------
 
-:host(.avatar-disabled)::after {
-  @include mixins.position(0, 0, 0, 0);
-
-  position: absolute;
-
-  background: var(--ion-avatar-state-disabled-overlay-background);
-
-  content: "";
-
-  pointer-events: none;
+/**
+ * Opacity fades the badge with the avatar, and fades both
+ * toward whatever is behind them.
+ */
+:host(.avatar-disabled) {
+  opacity: var(--ion-avatar-state-disabled-opacity);
 }
