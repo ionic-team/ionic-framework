@@ -167,11 +167,11 @@ configs({ directions: ['ltr'] }).forEach(({ config, screenshot, title }) => {
     test('should render the cancel button last when two buttons wrap', async ({ page }) => {
       await openAlert(page, [
         { text: 'Cancel Cancel Cancel Cancel', role: 'cancel' },
-        { text: 'Confirm Confirm Confirm Confirm' },
+        { text: 'Confirm' },
       ]);
 
       await expect(page.locator('ion-alert .alert-button-group')).toHaveClass(/alert-button-group-vertical/);
-      expect(await getStackedOrder(page)).toEqual(['Confirm Confirm Confirm Confirm', 'Cancel Cancel Cancel Cancel']);
+      expect(await getStackedOrder(page)).toEqual(['Confirm', 'Cancel Cancel Cancel Cancel']);
       await expect(page.locator('ion-alert .alert-wrapper')).toHaveScreenshot(screenshot('alert-stacked-cancel-last'));
     });
 
