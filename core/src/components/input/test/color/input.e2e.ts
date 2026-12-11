@@ -186,3 +186,32 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, screenshot, co
     });
   });
 });
+
+/**
+ * The ionic theme sets its own focus border, so the color only
+ * reaches the caret and needs a separate check from md.
+ */
+configs({ modes: ['ionic-md'], directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('input: color'), () => {
+    test('should use the color for the caret on focus', async ({ page }) => {
+      await page.setContent(
+        `
+        <style>
+          .ion-color-custom {
+            --ion-color-base: #ff0000;
+          }
+        </style>
+        <ion-input class="has-focus" color="custom" label="Email" value="hi@ionic.io"></ion-input>
+      `,
+        config
+      );
+
+      // The test harness hides the caret, so check the variable it reads.
+      const input = page.locator('ion-input');
+      const highlightColor = await input.evaluate((el) =>
+        getComputedStyle(el).getPropertyValue('--highlight-color').trim()
+      );
+      expect(highlightColor).toBe('#ff0000');
+    });
+  });
+});

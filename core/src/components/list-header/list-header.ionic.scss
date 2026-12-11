@@ -30,8 +30,8 @@
 }
 
 :host(.ion-color) {
-  background: current-color(base);
-  color: current-color(contrast);
+  background: globals.current-color(base);
+  color: globals.current-color(contrast);
 }
 
 // List Header: Slotted Components
