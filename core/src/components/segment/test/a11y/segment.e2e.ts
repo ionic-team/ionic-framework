@@ -119,8 +119,8 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
           - tablist "Tab options":
             - /children: equal
             - tab "Bookmarks" [selected]
-            - tab "Reading list"
-            - tab "Shared links" [disabled]
+            - tab "Reading list" [selected=false]
+            - tab "Shared links" [disabled] [selected=false]
       `);
     });
   });

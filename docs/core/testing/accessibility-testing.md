@@ -82,6 +82,8 @@ Use [`toMatchAriaSnapshot`](https://playwright.dev/docs/aria-snapshots) to check
 
 Use `- /children: equal` when the test checks what is exposed, such as elements that should be hidden. Without it, the snapshot still passes when the page exposes extra elements, such as a separator. It only applies to direct children; use `deep-equal` to check every level. Leave it off when the test only checks one element's name, role or state, so unrelated content changes don't break it.
 
+A state left out of the snapshot matches any value, so `- checkbox "Unchecked"` also passes when the checkbox is checked. When the test is about a state, write its false value too, such as `[checked=false]` or `[expanded=false]`.
+
 ```ts
 await expect(page.locator('ion-breadcrumbs')).toMatchAriaSnapshot(`
   - /children: equal
@@ -92,3 +94,11 @@ await expect(page.locator('ion-breadcrumbs')).toMatchAriaSnapshot(`
 ```
 
 For a full example, refer to [Breadcrumbs](/core/src/components/breadcrumbs/test/a11y/breadcrumbs.e2e.ts).
+
+### Updating snapshots
+
+Aria snapshots are written inline in the test file, so the screenshot update scripts and the CI update job don't change them. Under `--update-snapshots`, which those scripts pass, a failing aria snapshot is reported as passing and its received tree is written to `test-results/rebaselines.patch` instead.
+
+To update a snapshot, run its test with `--update-snapshots`, review the patch and apply it by hand. The patch drops `/children` lines and states written by hand, such as `[expanded=false]`, so keep those.
+
+When a snapshot records a known bug, add a `TODO` with the ticket key above the assertion, so the fix updates the snapshot on purpose.
