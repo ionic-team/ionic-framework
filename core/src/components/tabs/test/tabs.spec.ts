@@ -80,6 +80,8 @@ describe('ion-tabs', () => {
 
       expect(result).toBe(true);
       expect(await tabsEl.getSelected()).toBe('tab-two');
+      expect(page.body.querySelector<HTMLIonTabElement>('ion-tab[tab="tab-two"]')!.active).toBe(true);
+      expect(page.body.querySelector<HTMLIonTabElement>('ion-tab[tab="tab-one"]')!.active).toBe(false);
     });
 
     it('should return false when selecting the already active tab', async () => {
@@ -318,20 +320,5 @@ describe('tabs: select', () => {
     await expect(nested).resolves.toBe(true);
     expect(router.navigateToRouteId).toHaveBeenCalledTimes(2);
     expect(tabOne.active).toBe(true);
-  });
-
-  it('should switch the view locally when no ion-router is present', async () => {
-    const { tabs, tabOne, tabTwo } = await setup(`
-      <ion-tabs>
-        <ion-tab tab="one">One</ion-tab>
-        <ion-tab tab="two">Two</ion-tab>
-      </ion-tabs>
-    `);
-
-    await expect(tabs.select('two')).resolves.toBe(true);
-
-    expect(tabTwo.active).toBe(true);
-    expect(tabOne.active).toBe(false);
-    expect(await tabs.getSelected()).toBe('two');
   });
 });

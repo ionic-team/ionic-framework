@@ -412,7 +412,9 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await expect(page.locator('tab-two')).toBeVisible();
       await expect(page.locator('ion-tab[tab="tab-unrouted"]')).toBeHidden();
       expect(page.url()).toContain('#/two');
-      expect(warnings.some((w) => w.includes('No matching URL') && w.includes('no-router'))).toBe(true);
+      expect(warnings.some((w) => w.includes('No matching URL') && w.includes('Add an ion-route'))).toBe(true);
+      // no-router would turn routing off for every tab in this ion-tabs, so it is not suggested here.
+      expect(warnings.some((w) => w.includes('No matching URL') && w.includes('no-router'))).toBe(false);
     });
 
     test('should not select a tab when the tabs are outside the routed outlets', async ({ page }) => {

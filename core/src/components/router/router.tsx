@@ -223,8 +223,7 @@ export class Router implements ComponentInterface {
     // findChainForIDs returns the best prefix match, so make sure the requested route is part of it.
     if (!chain || chain[overrideIndex]?.id !== routeId.id.toLowerCase()) {
       printIonWarning(
-        '[ion-router] - No matching URL, navigation was cancelled. Add an ion-route for the selected view, ' +
-          'or the "no-router" attribute to outlets that ion-router should not control. Route ids:',
+        '[ion-router] - No matching URL, navigation was cancelled. Add an ion-route for the selected view. Route ids:',
         ids.map((i) => i.id)
       );
       return false;

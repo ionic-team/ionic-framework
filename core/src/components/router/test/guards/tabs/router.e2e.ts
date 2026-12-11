@@ -48,6 +48,25 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       expect(page.url()).toContain('#/three');
     });
 
+    test('should ignore another tab selected while a slow beforeEnter guard is still pending', async ({ page }) => {
+      await page.goto('/src/components/router/test/guards/tabs', config);
+      await page.evaluate(() => {
+        document.querySelector<HTMLIonRouteElement>('ion-route[component="tab-two"]')!.beforeEnter = () =>
+          new Promise((resolve) => setTimeout(() => resolve(true), 500));
+      });
+
+      const [selectedTwo, selectedThree] = await page.evaluate(() => {
+        const tabs = document.querySelector('ion-tabs')!;
+        return Promise.all([tabs.select('tab-two'), tabs.select('tab-three')]);
+      });
+
+      expect(selectedTwo).toBe(true);
+      expect(selectedThree).toBe(false);
+      await expect(page.locator('ion-tab[tab="tab-two"]')).toBeVisible();
+      await expect(page.locator('ion-tab[tab="tab-three"]')).toBeHidden();
+      expect(page.url()).toContain('#/two');
+    });
+
     test('should keep the selected tab when a guard redirects to it', async ({ page }) => {
       await page.goto('/src/components/router/test/guards/tabs#/three', config);
       await expect(page.locator('ion-tab[tab="tab-three"]')).toBeVisible();
