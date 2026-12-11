@@ -10,7 +10,7 @@ import type { NavigationHookResult } from '../route/route-interface';
 import { ROUTER_INTENT_BACK, ROUTER_INTENT_FORWARD, ROUTER_INTENT_NONE } from './utils/constants';
 import { printRedirects, printRoutes } from './utils/debug';
 import { readNavState, scrollToFragment, waitUntilNavNode, writeNavState } from './utils/dom';
-import type { RouteChain, RouterDirection, RouterEventDetail } from './utils/interface';
+import type { RouteChain, RouteID, RouterDirection, RouterEventDetail } from './utils/interface';
 import { findChainForIDs, findChainForSegments, findRouteRedirect } from './utils/matching';
 import { readRedirects, readRoutes } from './utils/parser';
 import { chainToSegments, generatePath, parsePath, readSegments, writeSegments } from './utils/path';
@@ -186,39 +186,51 @@ export class Router implements ComponentInterface {
     printRedirects(readRedirects(this.el));
   }
 
-  /** @internal */
+  /**
+   * Navigates to the URL that results from `routeId` becoming the active route of `outlet`,
+   * keeping the route ids of the outlets around it (parent outlets and the outlets nested in
+   * `routeId.element`). Outlets such as `ion-tabs` call this when the user selects a view so
+   * that guards, redirects and the URL are handled by the router before the outlet is updated
+   * through `setRouteId`.
+   *
+   * Resolves to `false` when the outlet is not part of the routed tree, when no route matches
+   * or when the navigation is blocked.
+   *
+   * @internal
+   */
   @Method()
-  async navChanged(direction: RouterDirection): Promise<boolean> {
-    if (this.busy) {
-      printIonWarning('[ion-router] - Router is busy, navChanged was cancelled.');
+  async navigateToRouteId(
+    outlet: HTMLElement,
+    routeId: RouteID,
+    direction: RouterDirection = ROUTER_INTENT_FORWARD
+  ): Promise<boolean> {
+    const { ids, overrideIndex } = await readNavState(window.document.body, { outlet, routeId });
+    if (overrideIndex === -1) {
+      printIonWarning(
+        '[ion-router] - The outlet is not part of the routed outlet tree, navigation was cancelled. ' +
+          'Add the "no-router" attribute to outlets that ion-router should not control.'
+      );
       return false;
     }
-    const { ids, outlet } = await readNavState(window.document.body);
-    const routes = readRoutes(this.el);
+
+    // Skip routes that cannot build a URL from the known params, such as a child route
+    // with a required param when the selected view has not rendered its nested outlet yet.
+    const routes = readRoutes(this.el).filter((route) => {
+      const mapped = findChainForIDs(ids, [route]);
+      return !mapped || chainToSegments(mapped) !== null;
+    });
     const chain = findChainForIDs(ids, routes);
-    if (!chain) {
+    // findChainForIDs returns the best prefix match, so make sure the requested route is part of it.
+    if (!chain || chain[overrideIndex]?.id !== routeId.id.toLowerCase()) {
       printIonWarning(
-        '[ion-router] - No matching URL for',
+        '[ion-router] - No matching URL, navigation was cancelled. Add an ion-route for the selected view, ' +
+          'or the "no-router" attribute to outlets that ion-router should not control. Route ids:',
         ids.map((i) => i.id)
       );
       return false;
     }
 
-    const segments = chainToSegments(chain);
-    if (!segments) {
-      printIonWarning('[ion-router] - Router could not match path because some required param is missing.');
-      return false;
-    }
-
-    // navChanged is an outlet-driven URL sync. Only keep the fragment when
-    // the path is unchanged; on a real navigation it refers to an anchor on
-    // the page being left and would be stale.
-    const newPath = generatePath(segments);
-    const fragment = newPath === this.previousPath ? this.getFragment() : undefined;
-    this.setSegments(segments, direction, undefined, fragment);
-
-    await this.safeWriteNavState(outlet, chain, ROUTER_INTENT_NONE, segments, null, ids.length);
-    return true;
+    return this.push(generatePath(chainToSegments(chain)!), direction);
   }
 
   /** This handler gets called when a `ion-route-redirect` component is added to the DOM or if the from or to property of such node changes. */

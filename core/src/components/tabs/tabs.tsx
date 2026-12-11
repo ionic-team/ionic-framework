@@ -19,6 +19,7 @@ import type { TabButtonClickEventDetail } from '../tab-bar/tab-bar-interface';
 })
 export class Tabs implements NavOutlet {
   private transitioning = false;
+  private navigatingTo?: HTMLIonTabElement;
   private leavingTab?: HTMLIonTabElement;
 
   @Element() el!: HTMLIonTabsElement;
@@ -99,6 +100,12 @@ export class Tabs implements NavOutlet {
   /**
    * Select a tab by the value of its `tab` property or an element reference.
    *
+   * When `ion-router` is used, the selection is a router navigation: the navigation guards run,
+   * the URL is updated and the router then activates the tab. Resolves to `false` when the
+   * navigation is blocked or when no route matches the tab. When a guard or an `ion-route-redirect`
+   * redirects the navigation, the redirect target is activated instead of the requested tab and the
+   * method resolves to `true`, or to `false` when the redirect target is already the selected tab.
+   *
    * In React and Vue, this method only works when tabs are used without a router outlet. With a router outlet,
    * tabs are coupled to the framework's router, so navigate with the router instead.
    *
@@ -110,8 +117,25 @@ export class Tabs implements NavOutlet {
     if (!this.shouldSwitch(selectedTab)) {
       return false;
     }
+
+    const router = this.useRouter ? this.router : null;
+    if (router) {
+      // Drop selections made before the router activates the pending tab.
+      if (this.navigatingTo) {
+        return false;
+      }
+      this.navigatingTo = selectedTab;
+      try {
+        return await router.navigateToRouteId(this.el, { id: selectedTab.tab, element: selectedTab });
+      } finally {
+        // A selection made from a change listener may have started its own navigation.
+        if (this.navigatingTo === selectedTab) {
+          this.navigatingTo = undefined;
+        }
+      }
+    }
+
     await this.setActive(selectedTab);
-    await this.notifyRouter();
     this.tabSwitch();
 
     return true;
@@ -142,7 +166,12 @@ export class Tabs implements NavOutlet {
   /** @internal */
   @Method()
   async setRouteId(id: string): Promise<RouteWrite> {
-    const selectedTab = getTab(this.tabs, id);
+    // The router is activating a tab, so later selections start a new navigation.
+    this.navigatingTo = undefined;
+
+    // The router lowercases route ids, so match the tab name ignoring case.
+    const routedTab = this.tabs.find((t) => t.tab.toLowerCase() === id.toLowerCase());
+    const selectedTab = getTab(this.tabs, routedTab ?? id);
     if (!this.shouldSwitch(selectedTab)) {
       return { changed: false, element: this.selectedTab };
     }
@@ -192,13 +221,6 @@ export class Tabs implements NavOutlet {
       }
       this.ionTabsDidChange.emit({ tab: selectedTab.tab });
     }
-  }
-
-  private notifyRouter() {
-    if (this.useRouter) {
-      return this.router?.navChanged('forward');
-    }
-    return Promise.resolve(false);
   }
 
   private shouldSwitch(selectedTab: HTMLIonTabElement | undefined): selectedTab is HTMLIonTabElement {

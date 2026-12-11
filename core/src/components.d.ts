@@ -3312,7 +3312,10 @@ export namespace Components {
           * The mode determines the platform behaviors of the component.
          */
         "mode"?: "ios" | "md";
-        "navChanged": (direction: RouterDirection) => Promise<boolean>;
+        /**
+          * Navigates to the URL that results from `routeId` becoming the active route of `outlet`, keeping the route ids of the outlets around it (parent outlets and the outlets nested in `routeId.element`). Outlets such as `ion-tabs` call this when the user selects a view so that guards, redirects and the URL are handled by the router before the outlet is updated through `setRouteId`.  Resolves to `false` when the outlet is not part of the routed tree, when no route matches or when the navigation is blocked.
+         */
+        "navigateToRouteId": (outlet: HTMLElement, routeId: RouteID, direction?: RouterDirection) => Promise<boolean>;
         "printDebug": () => Promise<void>;
         /**
           * Navigate to the specified path.
@@ -4012,7 +4015,7 @@ export namespace Components {
          */
         "mode"?: "ios" | "md";
         /**
-          * Select a tab by the value of its `tab` property or an element reference.  In React and Vue, this method only works when tabs are used without a router outlet. With a router outlet, tabs are coupled to the framework's router, so navigate with the router instead.
+          * Select a tab by the value of its `tab` property or an element reference.  When `ion-router` is used, the selection is a router navigation: the navigation guards run, the URL is updated and the router then activates the tab. Resolves to `false` when the navigation is blocked or when no route matches the tab. When a guard or an `ion-route-redirect` redirects the navigation, the redirect target is activated instead of the requested tab and the method resolves to `true`, or to `false` when the redirect target is already the selected tab.  In React and Vue, this method only works when tabs are used without a router outlet. With a router outlet, tabs are coupled to the framework's router, so navigate with the router instead.
           * @param tab The tab instance to select. If passed a string, it should be the value of the tab's `tab` property.
          */
         "select": (tab: string | HTMLIonTabElement) => Promise<boolean>;

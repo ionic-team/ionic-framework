@@ -43,6 +43,7 @@ This is a comprehensive list of the breaking changes introduced in the major ver
   - [Skeleton Text](#version-10x-skeleton-text)
   - [Spinner](#version-10x-spinner)
   - [Split Pane](#version-10x-split-pane)
+  - [Tabs](#version-10x-tabs)
   - [Text](#version-10x-text)
   - [Textarea](#version-10x-textarea)
   - [Thumbnail](#version-10x-thumbnail)
@@ -954,6 +955,14 @@ Remove any instances that target the mode classes: `ion-skeleton-text.md`, `ion-
 <h4 id="version-10x-split-pane">Split Pane</h4>
 
 - The default value of the `when` property changed from `'(min-width: 992px)'` to the equivalent `'lg'` shortcut. The default behavior is unchanged, but the shortcut now resolves through the global `screenBreakpoints` config, so overriding `lg` also changes when the split pane becomes visible. Code that compares `when` against the literal `'(min-width: 992px)'` should be updated.
+
+<h4 id="version-10x-tabs">Tabs</h4>
+
+When `ion-tabs` is used with `ion-router`, selecting a tab (clicking an `ion-tab-button` without an `href`, or calling `select()`) now navigates through the router before the tab is activated, the same way tab buttons with an `href`, browser history and deep links already did. Previously the tab was activated first and the URL was updated afterwards.
+
+- The `beforeEnter` and `beforeLeave` guards of `ion-route`, as well as `ion-route-redirect`, now apply to tab selections. When a guard blocks the navigation the tab is not activated and `select()` resolves to `false`.
+- `ionTabsWillChange` is now emitted after the URL has been updated and after `ionRouteWillChange`. `ionTabsDidChange` is emitted before `ionRouteDidChange`.
+- A tab whose `tab` value does not match any `ion-route` can no longer be selected while an `ion-router` is present. Add an `ion-route` for the tab, or add the `no-router` attribute to `ion-tabs` (or to one of its ancestors) when the tabs are not part of the routed tree.
 
 <h4 id="version-10x-text">Text</h4>
 

@@ -195,3 +195,143 @@ describe('tabs: getTab', () => {
     consoleError.mockRestore();
   });
 });
+
+describe('tabs: select', () => {
+  const tabsWithRouter = `
+    <ion-router></ion-router>
+    <ion-tabs>
+      <ion-tab tab="one">One</ion-tab>
+      <ion-tab tab="two">Two</ion-tab>
+    </ion-tabs>
+  `;
+
+  const setup = async (html: string) => {
+    const page = await newSpecPage({ components: [Tabs, Tab], html });
+    const router = page.body.querySelector('ion-router') as any;
+    const tabs = page.body.querySelector('ion-tabs')!;
+    const tabOne = page.body.querySelector<HTMLIonTabElement>('ion-tab[tab="one"]')!;
+    const tabTwo = page.body.querySelector<HTMLIonTabElement>('ion-tab[tab="two"]')!;
+    return { page, router, tabs, tabOne, tabTwo };
+  };
+
+  it('should delegate the selection to the router instead of switching the view', async () => {
+    const { router, tabs, tabTwo } = await setup(tabsWithRouter);
+    router.navigateToRouteId = jest.fn().mockResolvedValue(true);
+
+    await expect(tabs.select('two')).resolves.toBe(true);
+
+    expect(router.navigateToRouteId).toHaveBeenCalledWith(tabs, { id: 'two', element: tabTwo });
+    expect(tabTwo.active).toBe(false);
+    expect(await tabs.getSelected()).toBeUndefined();
+  });
+
+  it('should not select the tab when the router rejects the navigation', async () => {
+    const { router, tabs, tabTwo } = await setup(tabsWithRouter);
+    router.navigateToRouteId = jest.fn().mockResolvedValue(false);
+
+    await expect(tabs.select('two')).resolves.toBe(false);
+
+    expect(tabTwo.active).toBe(false);
+    expect(await tabs.getSelected()).toBeUndefined();
+  });
+
+  it('should activate the tab when the router calls setRouteId', async () => {
+    const { tabs, tabTwo } = await setup(tabsWithRouter);
+
+    const result = await tabs.setRouteId('two');
+    await result.markVisible!();
+
+    expect(result.changed).toBe(true);
+    expect(tabTwo.active).toBe(true);
+    expect(await tabs.getSelected()).toBe('two');
+  });
+
+  it('should activate a tab with a mixed-case name from the lowercased route id', async () => {
+    const page = await newSpecPage({
+      components: [Tabs, Tab],
+      html: `
+        <ion-router></ion-router>
+        <ion-tabs>
+          <ion-tab tab="TabOne">One</ion-tab>
+          <ion-tab tab="TabTwo">Two</ion-tab>
+        </ion-tabs>
+      `,
+    });
+    const tabs = page.body.querySelector('ion-tabs')!;
+    const tabTwo = page.body.querySelector<HTMLIonTabElement>('ion-tab[tab="TabTwo"]')!;
+
+    const result = await tabs.setRouteId('tabtwo');
+    await result.markVisible!();
+
+    expect(result.changed).toBe(true);
+    expect(tabTwo.active).toBe(true);
+    expect(await tabs.getSelected()).toBe('TabTwo');
+  });
+
+  it('should switch the view locally when the tabs have the no-router attribute', async () => {
+    const { router, tabs, tabOne, tabTwo } = await setup(`
+      <ion-router></ion-router>
+      <ion-tabs no-router>
+        <ion-tab tab="one">One</ion-tab>
+        <ion-tab tab="two">Two</ion-tab>
+      </ion-tabs>
+    `);
+    router.navigateToRouteId = jest.fn().mockResolvedValue(true);
+
+    await expect(tabs.select('two')).resolves.toBe(true);
+
+    expect(router.navigateToRouteId).not.toHaveBeenCalled();
+    expect(tabTwo.active).toBe(true);
+    expect(tabOne.active).toBe(false);
+  });
+
+  it('should drop a selection while a router navigation is in flight', async () => {
+    const { router, tabs } = await setup(tabsWithRouter);
+    let finish!: (value: boolean) => void;
+    router.navigateToRouteId = jest.fn().mockReturnValue(new Promise<boolean>((resolve) => (finish = resolve)));
+
+    const first = tabs.select('two');
+    const second = tabs.select('one');
+    finish(true);
+
+    await expect(second).resolves.toBe(false);
+    await expect(first).resolves.toBe(true);
+    expect(router.navigateToRouteId).toHaveBeenCalledTimes(1);
+  });
+
+  it('should allow a selection from an ionTabsDidChange listener once the router has activated the tab', async () => {
+    const { router, tabs, tabOne } = await setup(tabsWithRouter);
+    router.navigateToRouteId = jest.fn(async (_outlet: HTMLElement, routeId: { id: string }) => {
+      const result = await tabs.setRouteId(routeId.id);
+      await result.markVisible!();
+      return true;
+    });
+    let nested: Promise<boolean> | undefined;
+    tabs.addEventListener('ionTabsDidChange', (ev: any) => {
+      if (ev.detail.tab === 'two') {
+        nested = tabs.select('one');
+      }
+    });
+
+    await expect(tabs.select('two')).resolves.toBe(true);
+
+    await expect(nested).resolves.toBe(true);
+    expect(router.navigateToRouteId).toHaveBeenCalledTimes(2);
+    expect(tabOne.active).toBe(true);
+  });
+
+  it('should switch the view locally when no ion-router is present', async () => {
+    const { tabs, tabOne, tabTwo } = await setup(`
+      <ion-tabs>
+        <ion-tab tab="one">One</ion-tab>
+        <ion-tab tab="two">Two</ion-tab>
+      </ion-tabs>
+    `);
+
+    await expect(tabs.select('two')).resolves.toBe(true);
+
+    expect(tabTwo.active).toBe(true);
+    expect(tabOne.active).toBe(false);
+    expect(await tabs.getSelected()).toBe('two');
+  });
+});
