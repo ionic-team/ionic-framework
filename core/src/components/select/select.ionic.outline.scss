@@ -24,11 +24,13 @@
 // Focus
 // ---------------------------------------------
 
-:host(.has-focus.select-fill-outline) {
+:host(.has-focus.select-fill-outline),
+:host(.select-expanded.select-fill-outline) {
   --border-color: var(--highlight-color);
 }
 
-:host(.has-focus.select-fill-outline:not(.ion-invalid):not(.ion-valid)) {
+:host(.has-focus.select-fill-outline:not(.ion-valid):not(.ion-touched.ion-invalid)),
+:host(.select-expanded.select-fill-outline:not(.ion-valid):not(.ion-touched.ion-invalid)) {
   --border-width: #{globals.$ion-border-size-050};
 }
 
