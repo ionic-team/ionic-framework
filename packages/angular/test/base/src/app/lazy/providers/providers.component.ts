@@ -11,7 +11,10 @@ import {
   NavController,
   DomController,
   Config,
+  componentOnReady,
+  setNonce,
 } from '@ionic/angular/lazy';
+import type { OverlayEventDetail, RangeValue, SelectInterface } from '@ionic/angular/lazy';
 
 import { assertZoneContext } from '../../zone-assert.util';
 
@@ -33,6 +36,7 @@ export class ProvidersComponent {
   keyboardHeight = 0;
   queryParams = '';
   registeredMenuCount = 0;
+  coreExportsLoaded = false;
 
   constructor(
     private actionSheetCtrl: ActionSheetController,
@@ -65,6 +69,21 @@ export class ProvidersComponent {
     ) {
       this.isLoaded = true;
     }
+
+    /**
+     * The app fails to compile if any of these core APIs is no longer exported
+     * from `@ionic/angular/lazy`. `setNonce` is only checked, not called, so the
+     * test app does not get a nonce applied to its styles.
+     */
+    const detail: OverlayEventDetail<string> = { data: 'saved', role: 'confirm' };
+    const rangeValue: RangeValue = { lower: 10, upper: 50 };
+    const selectInterface: SelectInterface = 'popover';
+    this.coreExportsLoaded =
+      typeof componentOnReady === 'function' &&
+      typeof setNonce === 'function' &&
+      detail.role === 'confirm' &&
+      typeof rangeValue === 'object' &&
+      selectInterface === 'popover';
 
     // test platform ready()
     platform.ready().then(() => {

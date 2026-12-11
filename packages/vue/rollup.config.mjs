@@ -15,7 +15,7 @@ export default {
     },
   ],
   plugins: [
-    typescript(),
+    typescript({ exclude: ['**/*.type-test.ts'] }),
     resolve()
   ],
   external: (
