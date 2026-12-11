@@ -43,6 +43,21 @@ describe('avatar: classes', () => {
 
     expect(page.root!.classList.contains('avatar-icon')).toBe(true);
   });
+
+  [
+    { content: 'an img', html: '<img src="avatar.svg" />' },
+    { content: 'an ion-img', html: '<ion-img src="avatar.svg"></ion-img>' },
+    { content: 'an img inside a picture', html: '<picture><img src="avatar.svg" /></picture>' },
+  ].forEach(({ content, html }) => {
+    it(`should add the image class when it contains ${content}`, async () => {
+      const page = await newSpecPage({
+        components: [Avatar],
+        html: `<ion-avatar>${html}</ion-avatar>`,
+      });
+
+      expect(page.root!.classList.contains('avatar-image')).toBe(true);
+    });
+  });
 });
 
 describe('avatar: image', () => {
