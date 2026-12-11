@@ -42,6 +42,54 @@ const getResizeContainerHeight = (resizeMode?: KeyboardResize) => {
 };
 
 /**
+ * Input types that don't open a keyboard. Date and time inputs
+ * aren't listed because their picker opens where the keyboard does.
+ */
+const NON_KEYBOARD_INPUT_TYPES = [
+  'button',
+  'checkbox',
+  'color',
+  'file',
+  'hidden',
+  'image',
+  'radio',
+  'range',
+  'reset',
+  'submit',
+];
+
+/**
+ * We can't see what has focus inside an iframe, so a
+ * focused iframe counts as editable.
+ */
+const isEditableElement = (el: Element) => {
+  switch (el.tagName) {
+    case 'INPUT':
+      return !NON_KEYBOARD_INPUT_TYPES.includes((el as HTMLInputElement).type);
+    case 'TEXTAREA':
+    case 'SELECT':
+    case 'IFRAME':
+      return true;
+    default:
+      return (el as HTMLElement).isContentEditable === true;
+  }
+};
+
+const isEditableElementFocused = () => {
+  let activeElement = doc?.activeElement;
+
+  /**
+   * The document's active element stops at a shadow host,
+   * so walk down to the element that has focus.
+   */
+  while (activeElement?.shadowRoot?.activeElement) {
+    activeElement = activeElement.shadowRoot.activeElement;
+  }
+
+  return activeElement != null && isEditableElement(activeElement);
+};
+
+/**
  * Creates a controller that tracks and reacts to opening or closing the keyboard.
  *
  * @internal
@@ -64,6 +112,15 @@ export const createKeyboardController = async (
     const resizeMode = resizeOptions === undefined ? undefined : resizeOptions.mode;
 
     keyboardWillShowHandler = () => {
+      /**
+       * Some devices fire keyboardWillShow on rotation with no
+       * keyboard open, so ignore it unless something editable
+       * has focus.
+       */
+      if (!isEditableElementFocused()) {
+        return;
+      }
+
       /**
        * We need to compute initialResizeContainerHeight right before
        * the keyboard opens to guarantee the resize container is visible.
