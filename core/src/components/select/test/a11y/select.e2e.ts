@@ -142,6 +142,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
       );
 
       // The selected text and the toggle icon should not be announced on their own
+      // TODO(FW-7029): the label should not also be exposed as text
       await expect(page.locator('main')).toMatchAriaSnapshot(`
         - main:
           - /children: deep-equal
