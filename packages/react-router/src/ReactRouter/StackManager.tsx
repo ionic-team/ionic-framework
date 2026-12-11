@@ -1778,6 +1778,15 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
         showIonPageElement(leavingEl);
       }
 
+      /**
+       * Same idea for enteringEl: if a newer transition showed a different
+       * page, the core commit just made this stale page visible again. A
+       * redirect mid-transition would otherwise leave it on top.
+       */
+      if (myGeneration !== this.transitionGeneration && enteringEl !== this.transitionEnteringElement) {
+        hideIonPageElement(enteringEl);
+      }
+
       if (!progressAnimation) {
         enteringEl.classList.remove('ion-page-invisible');
       }
