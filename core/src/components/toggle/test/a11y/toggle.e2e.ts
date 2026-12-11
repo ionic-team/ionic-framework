@@ -140,10 +140,10 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
     });
   });
 
-  // TODO(FW-8172): remove the fixme once the description resolves. The host's
+  // TODO(FW-8172): switch to test() once the description resolves. The host's
   // aria-describedby points at the hint text inside the shadow root, so it's empty.
   test.describe(title('toggle: accessible description'), () => {
-    test.fixme('should describe the toggle with the helper text', async ({ page }) => {
+    test.fail('should describe the toggle with the helper text', async ({ page }) => {
       await page.setContent(
         `<ion-toggle helper-text="Helper text" error-text="Error text">Notifications</ion-toggle>`,
         config
@@ -152,7 +152,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
       await expect(page.getByRole('switch')).toHaveAccessibleDescription('Helper text');
     });
 
-    test.fixme('should describe the toggle with the error text when invalid', async ({ page }) => {
+    test.fail('should describe the toggle with the error text when invalid', async ({ page }) => {
       await page.setContent(
         `<ion-toggle class="ion-invalid ion-touched" helper-text="Helper text" error-text="Error text">Notifications</ion-toggle>`,
         config
