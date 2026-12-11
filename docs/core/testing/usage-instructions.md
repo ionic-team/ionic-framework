@@ -359,4 +359,4 @@ In the newly created directory, open the `playwright-report/index.html` in your 
 ## Further Reading
 
 - [Playwright documentation](https://playwright.dev/docs/intro): general Playwright usage
-- [Accessibility Testing](./accessibility-testing.md): VoiceOver tests and macOS setup
+- [Accessibility Testing](./accessibility-testing.md): Axe, aria snapshot and VoiceOver tests, and macOS setup

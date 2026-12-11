@@ -105,3 +105,39 @@ configs({ directions: ['ltr'], modes: ['md'] }).forEach(({ title, config }) => {
     });
   });
 });
+
+/**
+ * This behavior does not vary across directions.
+ */
+configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('toggle: accessibility tree'), () => {
+    test('should expose the name and checked state', async ({ page }) => {
+      await page.setContent(
+        `
+        <main>
+          <ion-toggle>Unchecked</ion-toggle>
+          <ion-toggle checked="true">Checked</ion-toggle>
+          <ion-toggle disabled="true">Disabled</ion-toggle>
+          <ion-toggle aria-label="Aria label"></ion-toggle>
+          <ion-toggle enable-on-off-labels="true">On off labels</ion-toggle>
+          <ion-toggle helper-text="Helper text">With helper text</ion-toggle>
+        </main>
+      `,
+        config
+      );
+
+      // The on and off label icons should not be announced
+      // TODO(FW-8172): the name should not include the helper text
+      await expect(page.locator('main')).toMatchAriaSnapshot(`
+        - main:
+          - /children: deep-equal
+          - switch "Unchecked" [checked=false]
+          - switch "Checked" [checked]
+          - switch "Disabled" [checked=false] [disabled]
+          - switch "Aria label" [checked=false]
+          - switch "On off labels" [checked=false]
+          - switch "With helper text Helper text" [checked=false]
+      `);
+    });
+  });
+});
