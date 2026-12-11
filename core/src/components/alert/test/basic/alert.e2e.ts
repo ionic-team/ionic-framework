@@ -130,11 +130,6 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ config, title }) => 
 configs({ directions: ['ltr'] }).forEach(({ config, screenshot, title }) => {
   test.describe(title('alert: stacked button order'), () => {
     const openAlert = async (page: E2EPage, buttons: unknown[]) => {
-      test.info().annotations.push({
-        type: 'issue',
-        description: 'https://github.com/ionic-team/ionic-framework/issues/26367',
-      });
-
       await page.setContent(
         `
           <ion-alert header="Alert"></ion-alert>
@@ -164,7 +159,12 @@ configs({ directions: ['ltr'] }).forEach(({ config, screenshot, title }) => {
       return domOrder;
     };
 
-    test('should render the cancel button last when two buttons wrap', async ({ page }) => {
+    test('should render the cancel button last when two buttons wrap', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/26367',
+      });
+
       await openAlert(page, [
         { text: 'Cancel Cancel Cancel Cancel', role: 'cancel' },
         { text: 'Confirm' },
@@ -175,7 +175,12 @@ configs({ directions: ['ltr'] }).forEach(({ config, screenshot, title }) => {
       await expect(page.locator('ion-alert .alert-wrapper')).toHaveScreenshot(screenshot('alert-stacked-cancel-last'));
     });
 
-    test('should render the cancel button last when there are more than two buttons', async ({ page }) => {
+    test('should render the cancel button last when there are more than two buttons', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/26367',
+      });
+
       await openAlert(page, [
         { text: 'Cancel', role: 'cancel' },
         { text: 'Regular' },
@@ -185,7 +190,12 @@ configs({ directions: ['ltr'] }).forEach(({ config, screenshot, title }) => {
       expect(await getStackedOrder(page)).toEqual(['Regular', 'Delete', 'Cancel']);
     });
 
-    test('should keep focus on the same button when the buttons start to wrap', async ({ page }) => {
+    test('should keep focus on the same button when the buttons start to wrap', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/26367',
+      });
+
       await openAlert(page, [
         { text: 'Cancel', role: 'cancel' },
         { text: 'Delete', role: 'destructive' },
@@ -203,7 +213,12 @@ configs({ directions: ['ltr'] }).forEach(({ config, screenshot, title }) => {
       await expect(page.locator('ion-alert .alert-button:focus')).toHaveText('Cancel');
     });
 
-    test('should keep the given order when two buttons do not wrap', async ({ page }) => {
+    test('should keep the given order when two buttons do not wrap', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/26367',
+      });
+
       await openAlert(page, [{ text: 'Cancel', role: 'cancel' }, { text: 'OK' }]);
 
       await expect(page.locator('ion-alert .alert-button-group')).not.toHaveClass(/alert-button-group-vertical/);
