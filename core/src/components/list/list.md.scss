@@ -32,6 +32,19 @@
   @include margin(0, null, null, null);
 }
 
+// Material Design List Lines
+// --------------------------------------------------
+
+.list-lines-full .item-lines-default {
+  @include item-line(line, true, $item-md-border-bottom-width);
+  @include item-line(inner-line, false);
+}
+
+.list-lines-inset .item-lines-default {
+  @include item-line(line, false);
+  @include item-line(inner-line, true, $item-md-border-bottom-width);
+}
+
 // Material Design List Inside A Card
 // --------------------------------------------------
 

@@ -4,8 +4,7 @@
 // iOS Accordion
 // --------------------------------------------------
 
-// Drawn as a filled box instead of a border on the header item
-// (refer to the `hairline` mixin)
+// Drawn as a filled box so it stays visible at sub-pixel positions in WebKit
 .accordion-next-line {
   @include hairline(top);
 
@@ -16,6 +15,11 @@
 }
 
 // The last accordion's header has no lines (refer to core.scss), so it has no top line either
-:host(.accordion-next:not(.accordion-last)) .accordion-next-line {
+:host(.accordion-next.accordion-has-header-item:not(.accordion-last)) .accordion-next-line {
   display: block;
+}
+
+// Keeps the space a border took, so the header item doesn't sit under the line
+:host(.accordion-next.accordion-has-header-item:not(.accordion-last)) #header {
+  @include hairline-thickness(padding-top);
 }

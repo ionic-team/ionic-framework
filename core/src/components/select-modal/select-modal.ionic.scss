@@ -12,8 +12,8 @@
 // Item
 // ----------------------------------------------------------------
 
-ion-item::part(line) {
-  display: none;
+ion-item {
+  @include globals.item-line(line, false);
 }
 
 ion-item {

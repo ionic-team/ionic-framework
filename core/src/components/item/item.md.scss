@@ -50,6 +50,16 @@
   display: block;
 }
 
+:host(.item-lines-full) .item-native,
+:host(.item-lines-default.item-interactive) .item-native {
+  @include item-line-space(line, $item-md-border-bottom-width);
+}
+
+:host(.item-lines-inset) .item-inner,
+:host(.item-lines-default:not(.item-interactive)) .item-inner {
+  @include item-line-space(inner-line, $item-md-border-bottom-width);
+}
+
 // Material Design Multi-line Item
 // --------------------------------------------------
 

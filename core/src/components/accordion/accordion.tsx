@@ -1,7 +1,7 @@
 import type { ComponentInterface } from '@stencil/core';
 import { Build, Component, Element, Host, Prop, State, Watch, h } from '@stencil/core';
 import { addEventListener, getElementRoot, raf, removeEventListener, transitionEndAsync } from '@utils/helpers';
-import { hostContext } from '@utils/theme';
+import { hostContext, ionColor } from '@utils/theme';
 import { chevronDown } from 'ionicons/icons';
 
 import { config } from '../../global/config';
@@ -90,6 +90,11 @@ export class Accordion implements ComponentInterface {
   @State() isPrevious = false;
   @State() isLast = false;
   /**
+   * Whether an `ion-item` is slotted as the header. Only an item header has
+   * lines, so the top line is only drawn for one.
+   */
+  @State() hasHeaderItem = false;
+  /**
    * Tracks whether a user-initiated interaction has occurred.
    * Animations are disabled until the first interaction happens.
    * This prevents the accordion from animating when it's programmatically
@@ -168,6 +173,7 @@ export class Accordion implements ComponentInterface {
   componentDidLoad() {
     this.setItemDefaults();
     this.slotToggleIcon();
+    this.hasHeaderItem = this.getSlottedHeaderIonItem() !== undefined;
     this.updateNextLineColor();
     this.watchHeaderItemColor();
 
@@ -215,7 +221,7 @@ export class Accordion implements ComponentInterface {
   /**
    * Colors the top line with the shade of the header item's color, matching
    * the item's own lines. The accordion's styles can't read the item's color,
-   * so the shade is set here. The names follow `generateColorClasses`.
+   * so the shade is set here.
    */
   private updateNextLineColor = () => {
     const { nextLineEl } = this;
@@ -229,9 +235,7 @@ export class Accordion implements ComponentInterface {
       return;
     }
 
-    // TODO(FW-6865): read only `--ion-color-${color}-bold-shade` once the
-    // old color token is gone, along with the same fallback in `generateColorClasses`
-    nextLineEl.style.color = `var(--ion-color-${color}-shade, var(--ion-color-${color}-bold-shade))`;
+    nextLineEl.style.color = ionColor(color, 'shade');
   };
 
   /**
@@ -570,6 +574,7 @@ export class Accordion implements ComponentInterface {
           'accordion-next': this.isNext,
           'accordion-previous': this.isPrevious,
           'accordion-last': this.isLast,
+          'accordion-has-header-item': this.hasHeaderItem,
 
           'accordion-disabled': disabled,
           'accordion-readonly': readonly,

@@ -197,4 +197,47 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ config, title }) => 
       await expect(line).toHaveCSS('color', defaultColor);
     });
   });
+
+  test.describe(title('accordion: top line'), () => {
+    test('should only draw the line above a header item', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-accordion-group id="items" value="first">
+          <ion-accordion value="first">
+            <ion-item slot="header"><ion-label>First</ion-label></ion-item>
+            <div slot="content">Content</div>
+          </ion-accordion>
+          <ion-accordion value="second">
+            <ion-item slot="header"><ion-label>Second</ion-label></ion-item>
+            <div slot="content">Content</div>
+          </ion-accordion>
+          <ion-accordion value="third">
+            <ion-item slot="header"><ion-label>Third</ion-label></ion-item>
+            <div slot="content">Content</div>
+          </ion-accordion>
+        </ion-accordion-group>
+
+        <ion-accordion-group id="buttons" value="first">
+          <ion-accordion value="first">
+            <button slot="header">First</button>
+            <div slot="content">Content</div>
+          </ion-accordion>
+          <ion-accordion value="second">
+            <button slot="header">Second</button>
+            <div slot="content">Content</div>
+          </ion-accordion>
+          <ion-accordion value="third">
+            <button slot="header">Third</button>
+            <div slot="content">Content</div>
+          </ion-accordion>
+        </ion-accordion-group>
+      `,
+        config
+      );
+
+      // The second accordion follows the expanded one, so it would draw the line
+      await expect(page.locator('#items ion-accordion[value="second"] .accordion-next-line')).toBeVisible();
+      await expect(page.locator('#buttons ion-accordion[value="second"] .accordion-next-line')).toBeHidden();
+    });
+  });
 });

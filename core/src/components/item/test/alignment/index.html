@@ -23,7 +23,7 @@
       </ion-header>
 
       <ion-content>
-        <ion-list>
+        <ion-list lines="none">
           <ion-list-header>Leading Icons</ion-list-header>
           <ion-item>
             <ion-icon slot="start" name="radio-button-off"></ion-icon>
@@ -38,7 +38,7 @@
           </ion-item>
         </ion-list>
 
-        <ion-list>
+        <ion-list lines="none">
           <ion-list-header>Default Labels</ion-list-header>
           <ion-item>
             <ion-input label="From" placeholder="Choose Starting Point"></ion-input>
@@ -51,7 +51,7 @@
           </ion-item>
         </ion-list>
 
-        <ion-list>
+        <ion-list lines="none">
           <ion-list-header>Fixed Labels</ion-list-header>
           <ion-item>
             <ion-input label="From" label-placement="fixed" placeholder="Choose Starting Point"></ion-input>
@@ -68,7 +68,7 @@
           </ion-item>
         </ion-list>
 
-        <ion-list>
+        <ion-list lines="none">
           <ion-list-header>Floating Labels</ion-list-header>
           <ion-item>
             <ion-input label="From" label-placement="floating"></ion-input>
@@ -81,7 +81,7 @@
           </ion-item>
         </ion-list>
 
-        <ion-list>
+        <ion-list lines="none">
           <ion-list-header>Stacked Labels</ion-list-header>
           <ion-item>
             <ion-input label="From" label-placement="stacked" placeholder="Choose Starting Point"></ion-input>
@@ -98,7 +98,7 @@
           </ion-item>
         </ion-list>
 
-        <ion-list>
+        <ion-list lines="none">
           <ion-list-header>End Labels</ion-list-header>
           <ion-item>
             <ion-input label="From" label-placement="end" placeholder="Choose Starting Point"></ion-input>
@@ -118,11 +118,6 @@
     </ion-app>
 
     <style>
-      ion-item::part(line),
-      ion-item::part(inner-line) {
-        display: none;
-      }
-
       ion-item {
         --background: #ddd;
         border-radius: 4px;

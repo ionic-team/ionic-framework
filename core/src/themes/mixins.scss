@@ -1,4 +1,5 @@
 @use "./functions.string" as string;
+@use "sass:map";
 @use "sass:meta";
 
 /**
@@ -445,6 +446,13 @@ $rtl-use-host-context: true !default;
   @include property(border, $top, $end, $bottom, $start);
 }
 
+// One screen pixel at each density above 1x, used by `hairline` and
+// `hairline-thickness`
+$hairline-densities: (
+  2: 0.5px,
+  3: 0.3334px,
+);
+
 // Draw a line along the top or bottom edge of the positioned parent,
 // in place of a border. WebKit skips a border thinner than one CSS pixel
 // at some positions on the page, so the line is a filled box instead. The
@@ -472,7 +480,7 @@ $rtl-use-host-context: true !default;
   } @else {
     @include hairline-fill($edge, $color, 1px);
 
-    @each $density, $value in (2: 0.5px, 3: 0.3334px) {
+    @each $density, $value in $hairline-densities {
       @media (min-resolution: #{$density}dppx), (-webkit-min-device-pixel-ratio: $density) {
         @include hairline-fill($edge, $color, $value);
       }
@@ -491,6 +499,76 @@ $rtl-use-host-context: true !default;
   height: max(1px, $thickness);
 
   background: linear-gradient($direction, $color $thickness, transparent $thickness);
+}
+
+// Set a property to the thickness of a `hairline` drawn without `$thickness`
+// (one screen pixel at 1x, 2x and 3x), added to `$base` when given
+// @param {string} $property
+// @param {string} $base
+// ----------------------------------------------------------
+@mixin hairline-thickness($property, $base: null) {
+  @if $base {
+    #{$property}: calc(#{$base} + 1px);
+  } @else {
+    #{$property}: 1px;
+  }
+
+  @each $density, $value in $hairline-densities {
+    @media (min-resolution: #{$density}dppx), (-webkit-min-device-pixel-ratio: $density) {
+      @if $base {
+        #{$property}: calc(#{$base} + #{$value});
+      } @else {
+        #{$property}: $value;
+      }
+    }
+  }
+}
+
+// TODO(FW-6847): update to the item's recipe variables after its migration
+// The item's padding below each line, by part
+$item-line-paddings: (
+  line: --padding-bottom,
+  inner-line: --inner-padding-bottom,
+);
+
+// Keep the space below an item's line that a border took, so the item's
+// content doesn't sit on the line. Goes on the line's parent: `.item-native`
+// for `line` and `.item-inner` for `inner-line`.
+// @param {string} $part - line or inner-line
+// @param {string} $thickness - the line's thickness, or one screen pixel at
+// each density when not given (refer to `hairline-thickness`)
+// ----------------------------------------------------------
+@mixin item-line-space($part, $thickness: null) {
+  $padding: map.get($item-line-paddings, $part);
+
+  @if $thickness {
+    padding-bottom: calc(var(#{$padding}) + #{$thickness});
+  } @else {
+    @include hairline-thickness(padding-bottom, var(#{$padding}));
+  }
+}
+
+// Show or hide an item's `line` or `inner-line` part from outside the item,
+// along with the space it keeps (refer to `item-line-space`)
+// @param {string} $part - line or inner-line
+// @param {boolean} $visible
+// @param {string} $thickness - the line's thickness when `$visible`
+// ----------------------------------------------------------
+@mixin item-line($part, $visible, $thickness: null) {
+  $parent: if($part == line, native, inner);
+  $padding: map.get($item-line-paddings, $part);
+
+  &::part(#{$part}) {
+    display: if($visible, block, none);
+  }
+
+  &::part(#{$parent}) {
+    @if $visible {
+      @include item-line-space($part, $thickness);
+    } @else {
+      padding-bottom: var(#{$padding});
+    }
+  }
 }
 
 // Add border radius for all directions

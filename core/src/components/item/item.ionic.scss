@@ -105,3 +105,12 @@ slot[name="end"]::slotted(*) {
 :host(.item-lines-default) .item-line {
   display: block;
 }
+
+:host(.item-lines-full) .item-native,
+:host(.item-lines-default) .item-native {
+  @include mixins.item-line-space(line, globals.$ion-border-size-025);
+}
+
+:host(.item-lines-inset) .item-inner {
+  @include mixins.item-line-space(inner-line, globals.$ion-border-size-025);
+}
