@@ -276,6 +276,10 @@ render() {
 
 > [!IMPORTANT]
 > Code that finds focusable or interactive elements by matching `.ion-focusable` (the overlay focus trap in `utils/focus-trap.ts`, the click controller in `utils/forms/click-controller.ts`, the focusable child lookup in `ion-item`, and `INTERACTIVE_SLOTTED_CONTENT` in `ion-select`) will not find a component that only sets `has-focus`, and it cannot see the native control when that lives in a Shadow DOM. When adding such a component, add its tag to each of those selectors, the way `ion-textarea` is listed in `focusableQueryString`, and grep for `.ion-focusable` to catch any new ones.
+>
+> The overlay focus trap's `focusableQueryString` skips disabled controls with `:not([disabled])`, so the component must reflect its `disabled` property (`@Prop({ reflect: true }) disabled`), as `ion-input`, `ion-textarea`, `ion-input-otp`, and `ion-select` do. Otherwise a control disabled from JavaScript or a framework binding still matches it.
+>
+> Adding a tag to the `ion-item` lookup makes the wrapping item `ion-focusable`, so it draws the focus indicator while the control has keyboard focus. The overlay focus trap skips such an item because it cannot take focus (see [Overlay Focus Trap](#overlay-focus-trap)); keep it that way by not giving the item a `tabindex`.
 
 ### Hover
 
