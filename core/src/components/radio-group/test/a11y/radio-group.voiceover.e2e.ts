@@ -29,6 +29,12 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
           config
         );
 
+        /**
+         * On the field, the test would pass without the alert,
+         * so check that VoiceOver starts on the button.
+         */
+        expect(await voiceOver.lastSpokenPhrase()).toMatch(/back/i);
+
         const radioGroup = page.locator('ion-radio-group');
 
         /**

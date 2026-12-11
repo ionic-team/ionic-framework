@@ -43,3 +43,64 @@ configs({ directions: ['ltr'] }).forEach(({ title, screenshot, config }) => {
     });
   });
 });
+
+const searchbarMarkup = `
+  <main>
+    <ion-searchbar value="Value" show-cancel-button="always" show-clear-button="always"></ion-searchbar>
+    <ion-searchbar aria-label="Search products" placeholder="Products"></ion-searchbar>
+    <ion-searchbar disabled="true"></ion-searchbar>
+  </main>
+`;
+
+/**
+ * This behavior does not vary across directions.
+ */
+configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('searchbar: accessibility tree'), () => {
+    test('should expose the search field and its buttons', async ({ page }) => {
+      await page.setContent(searchbarMarkup, config);
+
+      // The search icon should not be announced
+      // TODO(FW-7891): the aria-label should name the field, not the search landmark (#31492)
+      await expect(page.locator('main')).toMatchAriaSnapshot(`
+        - main:
+          - /children: deep-equal
+          - search:
+            - searchbox "search text": Value
+            - button "reset"
+            - button "Cancel"
+          - search "Search products":
+            - searchbox "search text"
+          - search:
+            - searchbox "search text" [disabled]
+      `);
+    });
+  });
+});
+
+/**
+ * This behavior does not vary across directions.
+ * In md, the cancel button is a back arrow rendered before the field.
+ */
+configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('searchbar: accessibility tree'), () => {
+    test('should expose the search field and its buttons', async ({ page }) => {
+      await page.setContent(searchbarMarkup, config);
+
+      // The search icon should not be announced
+      // TODO(FW-7891): the aria-label should name the field, not the search landmark (#31492)
+      await expect(page.locator('main')).toMatchAriaSnapshot(`
+        - main:
+          - /children: deep-equal
+          - search:
+            - searchbox "search text": Value
+            - button "Cancel"
+            - button "reset"
+          - search "Search products":
+            - searchbox "search text"
+          - search:
+            - searchbox "search text" [disabled]
+      `);
+    });
+  });
+});
