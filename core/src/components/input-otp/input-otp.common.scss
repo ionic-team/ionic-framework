@@ -206,8 +206,11 @@
  * is valid, has already been touched, and
  * is currently focused. Do not show the valid
  * highlight when the input is blurred.
+ *
+ * This is set on the input so it wins over a
+ * `--border-color` set on the host.
  */
-:host(.has-focus.ion-valid),
-:host(.ion-touched.ion-invalid) {
+:host(.has-focus.ion-valid) .native-input,
+:host(.ion-touched.ion-invalid) .native-input {
   --border-color: var(--highlight-color);
 }
