@@ -51,7 +51,7 @@ configs({ directions: ['ltr'], modes: ['ios'] }).forEach(({ title, screenshot, c
  */
 configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
   test.describe(title('datetime-button: accessibility tree'), () => {
-    test('should expose the date and time buttons', async ({ page }) => {
+    test.beforeEach(async ({ page }) => {
       await page.setContent(
         `
         <ion-datetime-button locale="en-US" datetime="datetime"></ion-datetime-button>
@@ -61,7 +61,9 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
       `,
         config
       );
+    });
 
+    test('should expose the date and time buttons', async ({ page }) => {
       const datetimeButton = page.locator('ion-datetime-button');
 
       await datetimeButton.locator('#time-button').waitFor();
@@ -74,16 +76,6 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
     });
 
     test('should expose the expanded state when the datetime is open', async ({ page }) => {
-      await page.setContent(
-        `
-        <ion-datetime-button locale="en-US" datetime="datetime"></ion-datetime-button>
-        <ion-modal keep-contents-mounted="true">
-          <ion-datetime id="datetime" value="2022-01-01T06:30:00" presentation="date-time"></ion-datetime>
-        </ion-modal>
-      `,
-        config
-      );
-
       const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
       const datetimeButton = page.locator('ion-datetime-button');
 
