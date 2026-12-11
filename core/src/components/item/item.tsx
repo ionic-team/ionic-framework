@@ -209,7 +209,8 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
     /**
      * A non-clickable item renders a `div`, which ARIA doesn't allow a name on, so an
      * `aria-label` written after load also stays on the Host, which is a `listitem`
-     * when the item is in an `ion-list`.
+     * when the item is in an `ion-list`, unless it's the item of an `ion-item-sliding`,
+     * which takes the role instead.
      */
     this.ariaController = createAttributeController(
       this.el,
@@ -517,6 +518,13 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
     });
     const ariaDisabled = disabled || childStyles['item-interactive-disabled'] ? 'true' : null;
     const inList = hostContext('ion-list', this.el) && !hostContext('ion-radio-group', this.el);
+    /**
+     * In a sliding item the `ion-item-sliding` is the list item, so that the item and its
+     * options are one list item for assistive technology. The item can be wrapped in
+     * another element, so the closest sliding item or list is checked. The items of a
+     * list nested inside a sliding item find that list first and keep their role.
+     */
+    const inItemSliding = this.el.closest('ion-item-sliding, ion-list')?.tagName === 'ION-ITEM-SLIDING';
 
     /**
      * Inputs and textareas do not need to show a cursor pointer.
@@ -553,7 +561,7 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
             'item-rtl': isRTL(el),
           }),
         }}
-        role={inList ? 'listitem' : null}
+        role={inList && !inItemSliding ? 'listitem' : null}
       >
         <TagType
           {...attrs}
