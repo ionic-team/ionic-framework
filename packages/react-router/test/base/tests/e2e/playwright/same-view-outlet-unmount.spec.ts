@@ -11,10 +11,13 @@ test.describe('Same View Outlet Unmount', () => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
 
-    // Not in testing mode: the clone of the leaving page is only made when the transition animates.
+    // The clone is only made when the transition animates, so no testing mode.
     await page.goto('/same-view-outlet-unmount/apple');
     await ionPageVisible(page, 'same-view-outlet-unmount-fruit');
     await expect(page.locator('#fruit')).toHaveText('apple');
+
+    // The outlet is detached once it unmounts, so hold a handle to it.
+    const outlet = await page.locator('[data-pageid="same-view-outlet-unmount"] ion-router-outlet').elementHandle();
 
     await page.locator('#push-then-unmount').click();
     await expect(page.locator('#outlet-state')).toHaveText('unmounted');
@@ -23,5 +26,8 @@ test.describe('Same View Outlet Unmount', () => {
     await page.waitForTimeout(1000);
 
     expect(errors).toEqual([]);
+
+    // The clone is gone, so only the entering page is left.
+    expect(await outlet.evaluate((el) => el.querySelectorAll('.ion-page').length)).toBe(1);
   });
 });

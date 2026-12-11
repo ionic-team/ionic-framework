@@ -26,9 +26,9 @@ const FruitPage: React.FC = () => {
 };
 
 /**
- * One `path="*"` route, so `/apple` → `/orange` reuses the same view and
- * animates a clone of the leaving page out. The outlet is unmounted while
- * that animation is still running.
+ * The single `path="*"` route makes `/apple` and `/orange` the same view, so
+ * navigating between them animates a clone of the leaving page. The button
+ * unmounts the outlet mid-animation.
  */
 const SameViewOutletUnmount: React.FC = () => {
   const router = useIonRouter();
@@ -43,8 +43,8 @@ const SameViewOutletUnmount: React.FC = () => {
       </IonHeader>
       <IonContent>
         <TestDescription>
-          Tap the button. It navigates to another path matched by the same route, then unmounts the outlet before the
-          page transition finishes. There should be no errors in the console.
+          Tap the button. It navigates to another path on the same route and unmounts the outlet mid-transition. There
+          should be no errors in the console.
         </TestDescription>
         <IonButton
           id="push-then-unmount"

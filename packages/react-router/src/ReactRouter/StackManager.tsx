@@ -1763,9 +1763,8 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
             this.routerOutletElement.appendChild(newLeavingElement);
             await runCommit(enteringViewItem.ionPageElement, newLeavingElement);
             /**
-             * The outlet ref can be null after the await: React detaches it when
-             * the outlet unmounts or a Suspense fallback hides it mid-animation.
-             * Remove the clone directly, which needs no outlet reference.
+             * The outlet ref can be null here if the outlet unmounted or a
+             * Suspense fallback hid it during the animation.
              */
             newLeavingElement.remove();
           }
