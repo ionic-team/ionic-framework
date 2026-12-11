@@ -176,6 +176,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
     });
   });
 
+  // TODO(FW-8177): the action sheet, popover and modal dialogs should be named after the select's label
   test.describe(title('select: interfaces accessibility tree'), () => {
     const options = `
       <ion-select-option value="apple">Apple</ion-select-option>
