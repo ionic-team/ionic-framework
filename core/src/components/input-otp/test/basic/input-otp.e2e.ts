@@ -1367,9 +1367,8 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
     });
 
     /**
-     * An item only becomes a tab stop of its own when it carries
-     * `ion-focusable`, which the trap cannot focus, so the input group must
-     * be found through the item without the item taking the stop.
+     * An item does not take a tab stop of its own for an input-otp, so the
+     * trap has to reach the input group through the item.
      */
     test('should be a tab stop inside an overlay focus trap when inside an item', async ({
       page,
