@@ -165,7 +165,7 @@ TODO
 The focused state should be enabled for elements with actions when tabbed to via the keyboard. This will only work inside of an `ion-app`. It usually changes the opacity or background of an element.
 
 > [!WARNING]
-> Do not use `:focus` because that will cause the focus to apply even when an element is tapped (because the element is now focused). Instead, we only want the focus state to be shown when it makes sense which is what the `.ion-focusable` utility mentioned below does.
+> Do not use `:focus` because that will cause the focus to apply even when an element is tapped (because the element is now focused). Instead, we only want the focus state to be shown when it makes sense which is what the `.ion-focusable` utility mentioned below does. Form controls that must show their focus styling on tap as well use `has-focus` instead; see [When to use `has-focus` instead of `.ion-focusable`](#when-to-use-has-focus-instead-of-ion-focusable).
 
 > [!IMPORTANT]
 > Make sure the component has the correct [component structure](#component-structure) before continuing.
@@ -236,6 +236,46 @@ Using other combinations such as `:has(:focus-visible)` does not work because `:
 The `.ion-focusable` class should be used when you want to style Element A based on the state of Element B. For example, the Button component styles the host of the component (Element A) when the native `button` inside the Shadow DOM (Element B) has focus.
 
 On the other hand, the `:focus-visible` pseudo-class can be used when you want to style the element based on its own state. For example, we could use `:focus-visible` to style the clear icon on Input when the icon itself is focused.
+
+#### When to use `has-focus` instead of `.ion-focusable`
+
+Some form controls do not rely on `.ion-focusable`. Instead, they track the focus of their native control themselves and set a `has-focus` class on the host from the native control's `focus` and `blur` events:
+
+```jsx
+@State() hasFocus = false;
+
+private onFocus = (ev: FocusEvent) => {
+  this.hasFocus = true;
+  this.ionFocus.emit(ev);
+};
+
+private onBlur = (ev: FocusEvent) => {
+  this.hasFocus = false;
+  this.ionBlur.emit(ev);
+};
+
+render() {
+  return (
+    <Host class={{ 'has-focus': this.hasFocus }}>
+      <input onFocus={this.onFocus} onBlur={this.onBlur} />
+    </Host>
+  );
+}
+```
+
+```scss
+:host(.has-focus) .input-highlight {
+  transform: scale(1);
+}
+```
+
+`ion-input`, `ion-textarea`, `ion-input-otp`, and `ion-select` follow this pattern. Choose `has-focus` over `.ion-focusable` when the focus styling must show no matter how the control was focused: `ion-focused` is only added on keyboard focus, so a floating label, highlight line, or focus border driven by it would not react to a click or tap. Keep `.ion-focusable` for buttons and other actionable elements, where the focus state is a keyboard-only indicator.
+
+> [!WARNING]
+> Do not add `.ion-focusable` to a component that sets `has-focus`. The component would get `ion-focused` on top of `has-focus`, and the code that matches `.ion-focusable` (see below) would start depending on the class, so removing `.ion-focusable` later becomes a breaking change.
+
+> [!IMPORTANT]
+> Code that finds focusable or interactive elements by matching `.ion-focusable` (the overlay focus trap in `utils/focus-trap.ts`, the click controller in `utils/forms/click-controller.ts`, the focusable child lookup in `ion-item`, and `INTERACTIVE_SLOTTED_CONTENT` in `ion-select`) will not find a component that only sets `has-focus`, and it cannot see the native control when that lives in a Shadow DOM. When adding such a component, add its tag to each of those selectors, the way `ion-textarea` is listed in `focusableQueryString`, and grep for `.ion-focusable` to catch any new ones.
 
 ### Hover
 
