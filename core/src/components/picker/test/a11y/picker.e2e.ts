@@ -50,6 +50,19 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
           - button "First"
           - button "Second option": Second
       `);
+
+      /**
+       * Aria snapshots do not include aria-valuetext, which is
+       * what screen readers announce as the selected value.
+       */
+      await expect(picker.getByRole('slider', { name: 'Select a month' })).toHaveAttribute(
+        'aria-valuetext',
+        'February'
+      );
+      await expect(picker.getByRole('slider', { name: 'Select a value' })).toHaveAttribute(
+        'aria-valuetext',
+        'Second option'
+      );
     });
   });
 });
