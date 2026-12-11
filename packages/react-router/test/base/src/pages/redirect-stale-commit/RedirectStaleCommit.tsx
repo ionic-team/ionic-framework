@@ -17,22 +17,11 @@ import { Navigate, Route, useSearchParams } from 'react-router-dom';
 import TestDescription from '../../components/TestDescription';
 
 /**
- * Regression page for ionic-team/ionic-framework#31709: when the app pushes
- * a route in an `IonTabs` outlet and that route immediately redirects, the
- * tabs outlet can end up with two pages that are not hidden.
- *
- * - Path A: the redirect lands while the forward transition to the
- *   redirecting route is still running. The empty `ionPage` outlet of the
- *   redirecting route (Banana) is left visible on top.
- * - Path B: the redirect lands before the redirecting route's page
- *   registers. The tab the user pushed from (Orange) is never hidden.
- *
- * Apple, Orange and Banana are the three `ionPage` outlets in the tabs
- * outlet. The Banana outlet's only child, `redirect`, renders a
- * `<Navigate replace to=".../apple" />` after `delay` ms (from the
- * `?delay=` query param), or immediately when its "Redirect now" button
- * is pressed (used by the path A test to land the redirect while the
- * forward transition is in flight).
+ * Apple, Orange and Banana are `ionPage` outlets in the tabs outlet. The
+ * Banana outlet's `redirect` route renders `<Navigate replace>` to Apple
+ * after `?delay=` ms. Its "Redirect now" button redirects with
+ * `router.push` instead, so a test can land it mid-transition.
+ * The 10 ms button is for reproducing the issue by hand.
  */
 const ApplePage: React.FC = () => {
   return (

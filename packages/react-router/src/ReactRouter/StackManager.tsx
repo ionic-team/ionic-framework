@@ -1779,12 +1779,9 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
       }
 
       /**
-       * Mirror of the repair above: a newer transitionPage call ran while this
-       * commit was in flight and showed a different page, but the core commit
-       * has just made this transition's entering page visible again. Hide it
-       * so the newer transition's DOM state wins. Without this, a redirect
-       * that lands mid-transition leaves the redirecting route's page visible
-       * on top (#31709 path A).
+       * Same idea for enteringEl: if a newer transition showed a different
+       * page, the core commit just made this stale page visible again. A
+       * redirect mid-transition would otherwise leave it on top.
        */
       if (myGeneration !== this.transitionGeneration && enteringEl !== this.transitionEnteringElement) {
         hideIonPageElement(enteringEl);

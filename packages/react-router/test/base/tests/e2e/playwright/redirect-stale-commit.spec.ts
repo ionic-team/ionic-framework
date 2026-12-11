@@ -2,44 +2,33 @@ import { test, expect } from '@playwright/test';
 import { ionPageVisible } from './utils/test-utils';
 
 /**
- * Regression tests for ionic-team/ionic-framework#31709: when the app
- * pushes a route in an `IonTabs` outlet and that route immediately
- * redirects, the tabs outlet can end up with two pages that are not
- * hidden.
+ * Pushing a route in an `IonTabs` outlet that immediately redirects should
+ * leave only the redirect target's outlet visible.
  *
  * - Path A: the redirect lands while the forward transition to the
- *   redirecting route is still running. The empty Banana outlet is left
- *   visible on top of Apple. The test triggers the redirect manually once
- *   both the Orange (leaving) and Banana (entering) outlets are visible,
- *   i.e. while the forward transition is in flight. (A fixed millisecond
- *   delay proved too timing-sensitive in this environment: 10 ms never
- *   reproduced it here. `ion-page-invisible` is not a usable signal
- *   either: a freshly mounted outlet is already visible when the commit
- *   runs, so the class is never added.)
+ *   redirecting route is still running, which used to leave the empty
+ *   Banana outlet visible on top of Apple.
  * - Path B: the redirect lands before the redirecting route's page
- *   registers (0 ms timer). The Orange outlet the user pushed from is
- *   never hidden.
- *
- * After the redirect, only the Apple outlet should be visible in the tabs
- * outlet. (In the unfixed build the 0 ms case mostly shows path B and
- * sometimes path A, so both outlets are asserted hidden in both tests.)
+ *   registers, which used to leave the Orange outlet visible until #31827
+ *   fixed it. The 0 ms test keeps it fixed.
  */
+const ISSUE = 'https://github.com/ionic-team/ionic-framework/issues/31709';
+
 test.describe('redirect from a pushed tab route', () => {
-  test('redirect mid-transition: only the Apple outlet stays visible (path A)', async ({ page }) => {
+  test('should only show the Apple outlet after a redirect mid-transition', async ({ page }, testInfo) => {
+    testInfo.annotations.push({ type: 'issue', description: ISSUE });
+
     await page.goto('/redirect-stale-commit/apple');
     await ionPageVisible(page, 'redirect-apple');
 
     await page.locator('#tab-orange').click();
     await ionPageVisible(page, 'redirect-orange');
+    await expect(page.locator('#apple-outlet')).toHaveClass(/ion-page-hidden/);
 
     await page.locator('#redirect-manual').click();
 
-    // Redirect while the forward transition is in flight. The whole
-    // transition lasts only ~30 ms in this environment and a Playwright
-    // round-trip takes about as long, so the wait and the click both happen
-    // inside the page: poll on requestAnimationFrame and click as soon as
-    // the entering Banana outlet is shown while the leaving Orange outlet
-    // is still visible.
+    // Click from inside the page so the redirect lands while both Orange and
+    // Banana are shown.
     await page.evaluate(() => {
       return new Promise<void>((resolve) => {
         const check = () => {
@@ -65,12 +54,17 @@ test.describe('redirect from a pushed tab route', () => {
 
     await expect(page).toHaveURL(/\/redirect-stale-commit\/apple$/);
     await ionPageVisible(page, 'redirect-apple');
-    await expect(page.locator('#banana-outlet')).toHaveClass(/ion-page-hidden/);
+
+    // The stale forward commit used to show Banana again once it finished, so let it finish first.
+    await page.waitForTimeout(500);
+    await expect(page.locator('#banana-outlet:not(.ion-page-hidden)')).toHaveCount(0);
     await expect(page.locator('#orange-outlet')).toHaveClass(/ion-page-hidden/);
     await expect(page.locator('#apple-outlet')).not.toHaveClass(/ion-page-hidden/);
   });
 
-  test('0 ms redirect: only the Apple outlet stays visible (path B)', async ({ page }) => {
+  test('should only show the Apple outlet after a 0 ms redirect', async ({ page }, testInfo) => {
+    testInfo.annotations.push({ type: 'issue', description: ISSUE });
+
     await page.goto('/redirect-stale-commit/apple');
     await ionPageVisible(page, 'redirect-apple');
 
@@ -82,7 +76,8 @@ test.describe('redirect from a pushed tab route', () => {
     await expect(page).toHaveURL(/\/redirect-stale-commit\/apple$/);
     await ionPageVisible(page, 'redirect-apple');
     await expect(page.locator('#orange-outlet')).toHaveClass(/ion-page-hidden/);
-    await expect(page.locator('#banana-outlet')).toHaveClass(/ion-page-hidden/);
+    // The redirect can unmount the Banana outlet, so allow it to be gone.
+    await expect(page.locator('#banana-outlet:not(.ion-page-hidden)')).toHaveCount(0);
     await expect(page.locator('#apple-outlet')).not.toHaveClass(/ion-page-hidden/);
   });
 });
