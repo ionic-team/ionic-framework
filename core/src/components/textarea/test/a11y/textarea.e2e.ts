@@ -78,3 +78,45 @@ configs({ directions: ['ltr'] }).forEach(({ title, config, screenshot }) => {
     });
   });
 });
+
+/**
+ * This behavior does not vary across directions.
+ */
+configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('textarea: accessibility tree'), () => {
+    test('should expose the name and value', async ({ page }) => {
+      await page.setContent(
+        `
+        <main>
+          <ion-textarea label="Label prop" value="Value"></ion-textarea>
+          <ion-textarea value="Value"><div slot="label">Label slot</div></ion-textarea>
+          <ion-textarea aria-label="Aria label" placeholder="Placeholder"></ion-textarea>
+          <ion-textarea label="Counter" counter="true" maxlength="20" value="Value"></ion-textarea>
+          <ion-textarea label="Disabled" disabled="true" value="Value"></ion-textarea>
+        </main>
+      `,
+        config
+      );
+
+      // TODO(FW-7029): the label should not also be exposed as text, which also merges the counter into the next label
+      await expect(page.locator('main')).toMatchAriaSnapshot(`
+        - main:
+          - /children: deep-equal
+          - text: Label prop
+          - textbox "Label prop":
+            - text: Value
+          - text: Label slot
+          - textbox "Label slot":
+            - text: Value
+          - textbox "Aria label":
+            - /placeholder: Placeholder
+          - text: Counter
+          - textbox "Counter":
+            - text: Value
+          - text: 5 / 20 Disabled
+          - textbox "Disabled" [disabled]:
+            - text: Value
+      `);
+    });
+  });
+});

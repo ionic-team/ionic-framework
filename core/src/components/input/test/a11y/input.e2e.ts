@@ -175,3 +175,51 @@ configs({ directions: ['ltr'] }).forEach(({ title, config, screenshot }) => {
     });
   });
 });
+
+/**
+ * This behavior does not vary across directions.
+ */
+configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('input: accessibility tree'), () => {
+    test('should expose the name and value', async ({ page }) => {
+      await page.setContent(
+        `
+        <main>
+          <ion-input label="Label prop" value="Value"></ion-input>
+          <ion-input value="Value"><div slot="label">Label slot</div></ion-input>
+          <ion-input aria-label="Aria label" placeholder="Placeholder"></ion-input>
+          <ion-input label="Clear input" clear-input="true" value="Value"></ion-input>
+          <ion-input label="Counter" counter="true" maxlength="20" value="Value"></ion-input>
+          <ion-input label="Password" type="password" value="secret">
+            <ion-input-password-toggle slot="end"></ion-input-password-toggle>
+          </ion-input>
+          <ion-input label="Disabled" disabled="true" value="Value"></ion-input>
+        </main>
+      `,
+        config
+      );
+
+      await expect(page.locator('main')).toMatchAriaSnapshot(`
+        - main:
+          - /children: deep-equal
+          - textbox "Label prop":
+            - text: Value
+          - textbox "Label slot":
+            - text: Value
+          - textbox "Aria label":
+            - /placeholder: Placeholder
+          - textbox "Clear input":
+            - text: Value
+          - button "reset"
+          - textbox "Counter":
+            - text: Value
+          - text: 5 / 20
+          - textbox "Password":
+            - text: secret
+          - button "Show password"
+          - textbox "Disabled" [disabled]:
+            - text: Value
+      `);
+    });
+  });
+});
