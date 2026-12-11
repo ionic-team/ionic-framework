@@ -53,7 +53,7 @@ export class Avatar implements ComponentInterface {
   @Prop() shape?: IonAvatarShape;
 
   /**
-   * If `true`, the user cannot interact with the avatar.
+   * If `true`, the avatar is shown as disabled.
    */
   @Prop() disabled = false;
 
