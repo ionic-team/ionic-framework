@@ -127,23 +127,24 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
       );
 
       // The on and off label icons should not be announced
+      // TODO(FW-8172): the name should not include the helper text
       await expect(page.locator('main')).toMatchAriaSnapshot(`
         - main:
           - /children: deep-equal
-          - switch "Unchecked"
+          - switch "Unchecked" [checked=false]
           - switch "Checked" [checked]
-          - switch "Disabled" [disabled]
-          - switch "Aria label"
-          - switch "On off labels"
-          - switch "With helper text Helper text"
+          - switch "Disabled" [checked=false] [disabled]
+          - switch "Aria label" [checked=false]
+          - switch "On off labels" [checked=false]
+          - switch "With helper text Helper text" [checked=false]
       `);
     });
   });
 
-  // TODO(FW-8172): remove the fixme once the description resolves. The host's
+  // TODO(FW-8172): switch to test() once the description resolves. The host's
   // aria-describedby points at the hint text inside the shadow root, so it's empty.
   test.describe(title('toggle: accessible description'), () => {
-    test.fixme('should describe the toggle with the helper text', async ({ page }) => {
+    test.fail('should describe the toggle with the helper text', async ({ page }) => {
       await page.setContent(
         `<ion-toggle helper-text="Helper text" error-text="Error text">Notifications</ion-toggle>`,
         config
@@ -152,7 +153,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
       await expect(page.getByRole('switch')).toHaveAccessibleDescription('Helper text');
     });
 
-    test.fixme('should describe the toggle with the error text when invalid', async ({ page }) => {
+    test.fail('should describe the toggle with the error text when invalid', async ({ page }) => {
       await page.setContent(
         `<ion-toggle class="ion-invalid ion-touched" helper-text="Helper text" error-text="Error text">Notifications</ion-toggle>`,
         config

@@ -98,6 +98,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
         config
       );
 
+      // TODO(FW-7029): the label should not also be exposed as text, which also merges the counter into the next label
       await expect(page.locator('main')).toMatchAriaSnapshot(`
         - main:
           - /children: deep-equal
