@@ -35,11 +35,29 @@ $sizes: (
 
 /**
  * Skeleton text is semi-transparent, so the avatar background
- * would tint it. Images keep the background, which shows when
- * the image fails to load.
+ * would tint it. An image that loads gets its background from
+ * the `::before` layer below, and one that fails to load shows
+ * the full background in its place.
  */
-:host(:not(.avatar-skeleton)) {
+:host(:not(.avatar-skeleton):not(.avatar-image)),
+:host(.avatar-image-failed) {
   background: var(--ion-avatar-background);
+}
+
+/**
+ * The background shows while an image loads. Drawn on the
+ * host, it would show as a thin ring around the image, since
+ * the two curved edges are anti-aliased separately. Inset by
+ * 1px, it stays hidden behind the edge of the image.
+ */
+:host(.avatar-image:not(.avatar-image-failed))::before {
+  @include mixins.position(1px, 1px, 1px, 1px);
+
+  position: absolute;
+
+  background: var(--ion-avatar-background);
+
+  content: "";
 }
 
 /**
@@ -52,8 +70,14 @@ $sizes: (
   z-index: 1;
 }
 
+/**
+ * Positioned so the image paints above the background
+ * layer, which comes first.
+ */
 ::slotted(ion-img),
 ::slotted(img) {
+  position: relative;
+
   width: 100%;
   height: 100%;
 
@@ -71,6 +95,7 @@ $sizes: (
  */
 @each $shape in $shapes {
   :host(.avatar-shape-#{$shape}),
+  :host(.avatar-shape-#{$shape})::before,
   :host(.avatar-shape-#{$shape})::after,
   :host(.avatar-shape-#{$shape}) ::slotted(ion-img),
   :host(.avatar-shape-#{$shape}) ::slotted(img),

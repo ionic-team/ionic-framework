@@ -20,6 +20,44 @@ configs({ directions: ['ltr'], modes: ['ionic-md', 'md', 'ios'] }).forEach(({ co
       await expect(avatarItemStart).toHaveScreenshot(screenshot(`avatar-item-start-diff`));
       await expect(avatarItemEnd).toHaveScreenshot(screenshot(`avatar-item-end-diff`));
     });
+
+    test('should show the background when the image fails to load', async ({ page }) => {
+      await page.setContent(
+        `
+          <style>
+            #container {
+              display: flex;
+              gap: 10px;
+
+              width: max-content;
+            }
+          </style>
+
+          <div id="container">
+            <ion-avatar>
+              <img src="/src/components/avatar/test/missing.svg" alt="" />
+            </ion-avatar>
+            <ion-avatar>
+              <ion-img src="/src/components/avatar/test/missing.svg" alt=""></ion-img>
+            </ion-avatar>
+          </div>
+        `,
+        config
+      );
+
+      await page.waitForFunction(() => {
+        const images = [
+          ...document.querySelectorAll('img'),
+          ...[...document.querySelectorAll('ion-img')].map((el) => el.shadowRoot?.querySelector('img')),
+        ];
+
+        return images.every((img) => img?.complete && img.naturalWidth === 0);
+      });
+
+      const container = page.locator('#container');
+
+      await expect(container).toHaveScreenshot(screenshot(`avatar-image-error`));
+    });
   });
 });
 
