@@ -1,6 +1,7 @@
 import { Component } from "@angular/core";
-import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from "@angular/forms";
+import { FormBuilder, FormControl, FormsModule, ReactiveFormsModule, Validators } from "@angular/forms";
 import { IonInput } from "@ionic/angular";
+import { InputWrapperComponent } from "../input-wrapper/input-wrapper.component";
 import { ValueAccessorTestComponent } from "../value-accessor-test/value-accessor-test.component";
 
 @Component({
@@ -8,6 +9,7 @@ import { ValueAccessorTestComponent } from "../value-accessor-test/value-accesso
   templateUrl: 'input.component.html',
   standalone: true,
   imports: [
+    InputWrapperComponent,
     IonInput,
     ReactiveFormsModule,
     FormsModule,
@@ -20,6 +22,15 @@ export class InputComponent {
     inputString: ['', Validators.required],
     inputNumber: ['', Validators.required],
   });
+
+  settleAsync?: () => void;
+
+  // Stays pending until the settle button is clicked.
+  asyncControl = new FormControl('', {
+    asyncValidators: () => new Promise((resolve) => (this.settleAsync = () => resolve(null))),
+  });
+
+  wrappedControl = new FormControl('', Validators.required);
 
   constructor(private fb: FormBuilder) { }
 
