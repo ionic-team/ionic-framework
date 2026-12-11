@@ -397,7 +397,7 @@ export namespace Components {
     }
     interface IonAvatar {
         /**
-          * If `true`, the user cannot interact with the avatar.
+          * If `true`, the avatar is shown as disabled.
           * @default false
          */
         "disabled": boolean;
@@ -6247,7 +6247,7 @@ declare namespace LocalJSX {
     }
     interface IonAvatar {
         /**
-          * If `true`, the user cannot interact with the avatar.
+          * If `true`, the avatar is shown as disabled.
           * @default false
          */
         "disabled"?: boolean;
