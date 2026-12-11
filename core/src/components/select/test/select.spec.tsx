@@ -18,6 +18,24 @@ describe('ion-select', () => {
     expect(select).not.toHaveClass('ion-focusable');
   });
 
+  it('should reflect the disabled property to the host attribute', async () => {
+    const page = await newSpecPage({
+      components: [Select],
+      template: () => <ion-select></ion-select>,
+    });
+
+    const select = page.body.querySelector('ion-select')!;
+    expect(select.hasAttribute('disabled')).toBe(false);
+
+    select.disabled = true;
+    await page.waitForChanges();
+    expect(select.hasAttribute('disabled')).toBe(true);
+
+    select.disabled = false;
+    await page.waitForChanges();
+    expect(select.hasAttribute('disabled')).toBe(false);
+  });
+
   it('should render hidden input for form validation', async () => {
     const page = await newSpecPage({
       components: [Select],

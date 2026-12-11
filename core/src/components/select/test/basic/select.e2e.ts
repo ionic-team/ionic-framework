@@ -1928,38 +1928,50 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       });
     });
 
-    test('should not be a tab stop inside an overlay focus trap when disabled', async ({ page, pageUtils }) => {
-      await page.setContent(
-        `
-        <ion-modal>
-          <button id="first">First</button>
-          <button id="last">Last</button>
-          <ion-select aria-label="Fruit" interface="alert" disabled="true">
-            <ion-select-option value="apple">Apple</ion-select-option>
-          </ion-select>
-        </ion-modal>
-      `,
-        config
-      );
+    [
+      { suffix: '', attrs: ' disabled="true"', viaProperty: false },
+      { suffix: ' via the property', attrs: '', viaProperty: true },
+    ].forEach(({ suffix, attrs, viaProperty }) => {
+      test(`should not be a tab stop inside an overlay focus trap when disabled${suffix}`, async ({
+        page,
+        pageUtils,
+      }) => {
+        await page.setContent(
+          `
+          <ion-modal>
+            <button id="first">First</button>
+            <button id="last">Last</button>
+            <ion-select aria-label="Fruit" interface="alert"${attrs}>
+              <ion-select-option value="apple">Apple</ion-select-option>
+            </ion-select>
+          </ion-modal>
+        `,
+          config
+        );
 
-      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
-      const modal = page.locator('ion-modal');
-      const wrapper = modal.locator('.modal-wrapper');
-      const firstButton = page.locator('#first');
-      const lastButton = page.locator('#last');
-      const select = page.locator('ion-select');
+        const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+        const modal = page.locator('ion-modal');
+        const wrapper = modal.locator('.modal-wrapper');
+        const firstButton = page.locator('#first');
+        const lastButton = page.locator('#last');
+        const select = page.locator('ion-select');
 
-      await modal.evaluate((el: HTMLIonModalElement) => el.present());
-      await ionModalDidPresent.next();
-      await expect(wrapper).toBeFocused();
+        if (viaProperty) {
+          await select.evaluate((el: HTMLIonSelectElement) => (el.disabled = true));
+        }
 
-      await firstButton.focus();
+        await modal.evaluate((el: HTMLIonModalElement) => el.present());
+        await ionModalDidPresent.next();
+        await expect(wrapper).toBeFocused();
 
-      // The disabled select is the last element, so tabbing backwards from
-      // the first one lands on the last button only if the trap skips it.
-      await pageUtils.pressKeys('Shift+Tab');
-      await expect(lastButton).toBeFocused();
-      await expect(select).not.toHaveClass(/has-focus/);
+        await firstButton.focus();
+
+        // The disabled select is the last element, so tabbing backwards from
+        // the first one lands on the last button only if the trap skips it.
+        await pageUtils.pressKeys('Shift+Tab');
+        await expect(lastButton).toBeFocused();
+        await expect(select).not.toHaveClass(/has-focus/);
+      });
     });
   });
 });

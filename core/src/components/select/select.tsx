@@ -165,7 +165,7 @@ export class Select implements ComponentInterface {
   /**
    * If `true`, the user cannot interact with the select.
    */
-  @Prop() disabled = false;
+  @Prop({ reflect: true }) disabled = false;
 
   /**
    * The fill for the item. If `"solid"` the item will have a background. If
