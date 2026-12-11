@@ -67,6 +67,7 @@ import DisabledButton from './pages/disabled-button/DisabledButton';
 import SplatSibling from './pages/splat-sibling/SplatSibling';
 import StaleRegister from './pages/stale-register/StaleRegister';
 import { EmptyPathSibling, IndexSibling } from './pages/index-sibling/IndexSibling';
+import SwipePreservedPage from './pages/swipe-preserved-page/SwipePreservedPage';
 import {
   ReplaceSiblingDetail,
   ReplaceSiblingGateTarget,
@@ -159,6 +160,7 @@ const App: React.FC = () => {
           />
           <Route path="/index-sibling/*" element={<IndexSibling />} />
           <Route path="/empty-path-sibling/*" element={<EmptyPathSibling />} />
+          <Route path="/swipe-preserved-page/*" element={<SwipePreservedPage />} />
           <Route path="/replace-sibling/home" element={<ReplaceSiblingHome />} />
           <Route path="/replace-sibling/detail" element={<ReplaceSiblingDetail />} />
           <Route path="/replace-sibling/new" element={<ReplaceSiblingNew />} />
