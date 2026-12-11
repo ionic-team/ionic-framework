@@ -1695,6 +1695,40 @@ export const defaultTheme: DefaultTheme = {
               },
             },
 
+            // The avatar's own sizes are fixed, so these scale each one
+            // with the chip's text, as the label and icon do
+            size: {
+              xxsmall: {
+                height: `calc(${16 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+                width: `calc(${16 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+              },
+
+              xsmall: {
+                height: `calc(${24 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+                width: `calc(${24 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+              },
+
+              small: {
+                height: `calc(${30 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+                width: `calc(${30 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+              },
+
+              medium: {
+                height: `calc(${36 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+                width: `calc(${36 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+              },
+
+              large: {
+                height: `calc(${44 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+                width: `calc(${44 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+              },
+
+              xlarge: {
+                height: `calc(${52 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+                width: `calc(${52 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+              },
+            },
+
             trailing: {
               margin: {
                 top: '-4px',
@@ -1741,6 +1775,40 @@ export const defaultTheme: DefaultTheme = {
                 end: 'var(--ion-spacing-sm)',
                 bottom: '-4px',
                 start: '-8px',
+              },
+            },
+
+            // The avatar's own sizes are fixed, so these scale each one
+            // with the chip's text, as the label and icon do
+            size: {
+              xxsmall: {
+                height: `calc(${16 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
+                width: `calc(${16 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
+              },
+
+              xsmall: {
+                height: `calc(${24 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
+                width: `calc(${24 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
+              },
+
+              small: {
+                height: `calc(${30 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
+                width: `calc(${30 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
+              },
+
+              medium: {
+                height: `calc(${36 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
+                width: `calc(${36 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
+              },
+
+              large: {
+                height: `calc(${44 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
+                width: `calc(${44 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
+              },
+
+              xlarge: {
+                height: `calc(${52 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
+                width: `calc(${52 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
               },
             },
 
