@@ -30,6 +30,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
     });
 
     test('should not expose the list when it is closed', async ({ page }) => {
+      // TODO(FW-8175): add [expanded=false] once the fab button exposes it
       await expect(page.locator('main')).toMatchAriaSnapshot(`
         - main:
           - /children: deep-equal
@@ -41,6 +42,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
       await page.locator('ion-fab > ion-fab-button').click();
       await expect(page.locator('ion-fab-list ion-fab-button').last()).toHaveClass(/fab-button-show/);
 
+      // TODO(FW-8175): add [expanded] once the fab button exposes it
       await expect(page.locator('main')).toMatchAriaSnapshot(`
         - main:
           - /children: deep-equal
