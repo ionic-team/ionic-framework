@@ -142,8 +142,6 @@ export const defaultTheme: DefaultTheme = {
         family: 'var(--ion-font-family)',
       },
 
-      letterSpacing: '0',
-
       shape: {
         rectangular: {
           border: {
@@ -180,6 +178,8 @@ export const defaultTheme: DefaultTheme = {
               weight: 'var(--ion-font-weight-medium)',
             },
 
+            letterSpacing: '0',
+
             line: {
               height: 1.666667,
             },
@@ -209,6 +209,8 @@ export const defaultTheme: DefaultTheme = {
               size: dynamicFont(global.root, 12),
               weight: 'var(--ion-font-weight-medium)',
             },
+
+            letterSpacing: '0',
 
             line: {
               height: 1.666667,
@@ -240,6 +242,8 @@ export const defaultTheme: DefaultTheme = {
               weight: 'var(--ion-font-weight-medium)',
             },
 
+            letterSpacing: '0',
+
             line: {
               height: 1.5,
             },
@@ -269,6 +273,8 @@ export const defaultTheme: DefaultTheme = {
               size: dynamicFont(global.root, 18),
               weight: 'var(--ion-font-weight-medium)',
             },
+
+            letterSpacing: '0',
 
             line: {
               height: 1.555556,
@@ -300,6 +306,8 @@ export const defaultTheme: DefaultTheme = {
               weight: 'var(--ion-font-weight-medium)',
             },
 
+            letterSpacing: '0',
+
             line: {
               height: 1.4,
             },
@@ -329,6 +337,8 @@ export const defaultTheme: DefaultTheme = {
               size: dynamicFont(global.root, 22),
               weight: 'var(--ion-font-weight-medium)',
             },
+
+            letterSpacing: '0',
 
             line: {
               height: 1.272727,

@@ -28,12 +28,18 @@ $sizes: (
   align-items: center;
   justify-content: center;
 
-  background: var(--ion-avatar-background);
   color: var(--ion-avatar-color);
 
   font-family: var(--ion-avatar-font-family, inherit);
+}
 
-  letter-spacing: var(--ion-avatar-letter-spacing);
+/**
+ * Skeleton text is semi-transparent, so the avatar background
+ * would tint it. Images keep the background, which shows when
+ * the image fails to load.
+ */
+:host(:not(.avatar-skeleton)) {
+  background: var(--ion-avatar-background);
 }
 
 /**
@@ -92,6 +98,8 @@ $sizes: (
 
     font-size: var(--ion-avatar-size-#{$size}-initials-font-size);
     font-weight: var(--ion-avatar-size-#{$size}-initials-font-weight);
+
+    letter-spacing: var(--ion-avatar-size-#{$size}-initials-letter-spacing);
 
     line-height: var(--ion-avatar-size-#{$size}-initials-line-height);
   }

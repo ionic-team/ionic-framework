@@ -1,7 +1,7 @@
 import type { IonPadding } from '../../themes/themes.interfaces';
 
 export type IonAvatarRecipe = {
-  /** Background of the avatar behind its initials or icon. */
+  /** Background of the avatar behind its initials, icon or image. Not drawn behind skeleton text. */
   background?: string;
 
   /** Color of the initials and icon. */
@@ -11,9 +11,6 @@ export type IonAvatarRecipe = {
     /** Font family of the initials. */
     family?: string;
   };
-
-  /** Letter spacing of the initials. */
-  letterSpacing?: string | number;
 
   /** Applies when the `shape` property is set to the key's value. */
   shape?: {
@@ -63,6 +60,9 @@ type IonAvatarSizeDefinition = {
       /** Font weight of the initials. */
       weight?: string | number;
     };
+
+    /** Letter spacing of the initials. */
+    letterSpacing?: string | number;
 
     line?: {
       /** Line height of the initials. */
