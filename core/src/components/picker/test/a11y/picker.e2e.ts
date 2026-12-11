@@ -39,6 +39,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
 
       const picker = page.locator('ion-picker');
 
+      // TODO(FW-8199): add [disabled] to March once the option exposes it
       await expect(picker).toMatchAriaSnapshot(`
         - /children: deep-equal
         - slider "Select a month":
