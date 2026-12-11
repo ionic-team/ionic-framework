@@ -2,6 +2,7 @@ import type { EventEmitter } from '@stencil/core';
 import { Component, Element, Event, Host, Method, Prop, State, h } from '@stencil/core';
 import { printIonError } from '@utils/logging';
 
+import type { ComponentProps } from '../../interface';
 import type { NavOutlet, RouteID, RouteWrite } from '../router/utils/interface';
 import type { TabButtonClickEventDetail } from '../tab-bar/tab-bar-interface';
 
@@ -20,6 +21,7 @@ import type { TabButtonClickEventDetail } from '../tab-bar/tab-bar-interface';
 export class Tabs implements NavOutlet {
   private transitioning = false;
   private navigatingTo?: HTMLIonTabElement;
+  private routeParams = new WeakMap<HTMLIonTabElement, ComponentProps | undefined>();
   private leavingTab?: HTMLIonTabElement;
 
   @Element() el!: HTMLIonTabsElement;
@@ -105,6 +107,8 @@ export class Tabs implements NavOutlet {
    * navigation is blocked or when no route matches the tab. When a guard or an `ion-route-redirect`
    * redirects the navigation, the redirect target is activated instead of the requested tab and the
    * method resolves to `true`, or to `false` when the redirect target is already the selected tab.
+   * Selecting the same tab again while its navigation is pending resolves to `false`. Selecting another
+   * tab starts a new navigation that supersedes the pending one, which then resolves to `false`.
    *
    * In React and Vue, this method only works when tabs are used without a router outlet. With a router outlet,
    * tabs are coupled to the framework's router, so navigate with the router instead.
@@ -120,15 +124,21 @@ export class Tabs implements NavOutlet {
 
     const router = this.useRouter ? this.router : null;
     if (router) {
-      // Drop selections made before the router activates the pending tab.
-      if (this.navigatingTo) {
+      // Drop a repeated selection of the tab the router has not activated yet, such as a double click.
+      // Another tab starts its own navigation, which supersedes the pending one.
+      if (this.navigatingTo === selectedTab) {
         return false;
       }
       this.navigatingTo = selectedTab;
       try {
-        return await router.navigateToRouteId(this.el, { id: selectedTab.tab, element: selectedTab });
+        const params = this.routeParams.get(selectedTab);
+        return await router.navigateToRouteId(this.el, {
+          id: selectedTab.tab,
+          element: selectedTab,
+          ...(params && { params }),
+        });
       } finally {
-        // A selection made from a change listener may have started its own navigation.
+        // A newer selection may have started its own navigation.
         if (this.navigatingTo === selectedTab) {
           this.navigatingTo = undefined;
         }
@@ -165,17 +175,20 @@ export class Tabs implements NavOutlet {
 
   /** @internal */
   @Method()
-  async setRouteId(id: string): Promise<RouteWrite> {
-    // The router is activating a tab, so later selections start a new navigation.
-    this.navigatingTo = undefined;
-
+  async setRouteId(id: string, params?: ComponentProps): Promise<RouteWrite> {
     // The router lowercases route ids, so match the tab name ignoring case.
     const routedTab = this.tabs.find((t) => t.tab.toLowerCase() === id.toLowerCase());
     const selectedTab = getTab(this.tabs, routedTab ?? id);
+    if (selectedTab) {
+      // Keep the params of the tab's route so selecting the tab again can rebuild its URL.
+      this.routeParams.set(selectedTab, params);
+    }
     if (!this.shouldSwitch(selectedTab)) {
       return { changed: false, element: this.selectedTab };
     }
 
+    // The router is switching tabs, so later selections start a new navigation.
+    this.navigatingTo = undefined;
     await this.setActive(selectedTab);
     return {
       changed: true,
@@ -188,7 +201,11 @@ export class Tabs implements NavOutlet {
   @Method()
   async getRouteId(): Promise<RouteID | undefined> {
     const tabId = this.selectedTab?.tab;
-    return tabId !== undefined ? { id: tabId, element: this.selectedTab } : undefined;
+    if (tabId === undefined) {
+      return undefined;
+    }
+    const params = this.routeParams.get(this.selectedTab!);
+    return { id: tabId, element: this.selectedTab, ...(params && { params }) };
   }
 
   private setActive(selectedTab: HTMLIonTabElement): Promise<void> {

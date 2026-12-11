@@ -247,15 +247,17 @@ export const waitUntilNavNode = (): Promise<void> => {
 };
 
 /** Selector for all the outlets supported by the router. */
-const OUTLET_SELECTOR = ':not([no-router]) ion-tabs, :not([no-router]) ion-router-outlet';
+const OUTLET_SELECTOR = 'ion-tabs, ion-router-outlet';
+
+/** Outlets that have the `no-router` attribute, or sit inside an element that has it, are not routed. */
+const isRoutedOutlet = (el: Element) => el.matches(OUTLET_SELECTOR) && !el.closest('[no-router]');
 
 const searchNavNode = (root: HTMLElement | undefined): NavOutletElement | undefined => {
   if (!root) {
     return undefined;
   }
-  if (root.matches(OUTLET_SELECTOR)) {
+  if (isRoutedOutlet(root)) {
     return root as NavOutletElement;
   }
-  const outlet = root.querySelector<NavOutletElement>(OUTLET_SELECTOR);
-  return outlet ?? undefined;
+  return Array.from(root.querySelectorAll<NavOutletElement>(OUTLET_SELECTOR)).find(isRoutedOutlet);
 };

@@ -67,6 +67,21 @@ describe('readNavState', () => {
     expect(overrideIndex).toBe(-1);
   });
 
+  it('should skip outlets that have the no-router attribute or sit inside an element that has it', async () => {
+    const excludedTabs = createOutlet('ion-tabs', { id: 'excluded-tabs', element: undefined });
+    excludedTabs.setAttribute('no-router', '');
+    const modal = document.createElement('div');
+    modal.setAttribute('no-router', '');
+    modal.appendChild(createOutlet('ion-router-outlet', { id: 'modal-page', element: undefined }));
+    document.body.appendChild(excludedTabs);
+    document.body.appendChild(modal);
+    document.body.appendChild(createOutlet('ion-router-outlet', { id: 'app-page', element: undefined }));
+
+    const { ids } = await readNavState(document.body);
+
+    expect(ids.map((id) => id.id)).toEqual(['app-page']);
+  });
+
   it('should not mutate the override route id', async () => {
     const { tabs, tabTwo } = createTree();
     const routeId: RouteID = { id: 'tab-two', element: tabTwo };

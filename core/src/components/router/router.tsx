@@ -29,6 +29,8 @@ export class Router implements ComponentInterface {
   private lastState = 0;
   private waitPromise?: Promise<void>;
   private fragmentScrollToken = 0;
+  /** Incremented by every navigation, so one that started earlier can tell it was superseded. */
+  private navigationToken = 0;
 
   @Element() el!: HTMLElement;
 
@@ -97,7 +99,11 @@ export class Router implements ComponentInterface {
     const direction = this.historyDirection();
     let segments = this.getSegments();
 
+    const token = ++this.navigationToken;
     const canProceed = await this.runGuards(segments);
+    if (token !== this.navigationToken) {
+      return false;
+    }
     if (canProceed !== true) {
       if (typeof canProceed === 'object') {
         segments = parsePath(canProceed.redirect).segments;
@@ -154,7 +160,12 @@ export class Router implements ComponentInterface {
 
     let parsedPath = parsePath(path);
 
+    const token = ++this.navigationToken;
     const canProceed = await this.runGuards(parsedPath.segments);
+    // A navigation that started while the guards were running wins over this one.
+    if (token !== this.navigationToken) {
+      return false;
+    }
     if (canProceed !== true) {
       if (typeof canProceed === 'object') {
         parsedPath = parsePath(canProceed.redirect);
@@ -193,8 +204,9 @@ export class Router implements ComponentInterface {
    * that guards, redirects and the URL are handled by the router before the outlet is updated
    * through `setRouteId`.
    *
-   * Resolves to `false` when the outlet is not part of the routed tree, when no route matches
-   * or when the navigation is blocked.
+   * Resolves to `false` when the outlet is not part of the routed tree, when no route matches,
+   * when a required param of the matching route is missing, when the navigation is blocked or
+   * when a newer navigation starts before this one finishes running its guards.
    *
    * @internal
    */
@@ -204,7 +216,12 @@ export class Router implements ComponentInterface {
     routeId: RouteID,
     direction: RouterDirection = ROUTER_INTENT_FORWARD
   ): Promise<boolean> {
+    const token = ++this.navigationToken;
     const { ids, overrideIndex } = await readNavState(window.document.body, { outlet, routeId });
+    // Reading the outlets takes longer for some views, so a navigation requested later may already have started.
+    if (token !== this.navigationToken) {
+      return false;
+    }
     if (overrideIndex === -1) {
       printIonWarning(
         '[ion-router] - The outlet is not part of the routed outlet tree, navigation was cancelled. ' +
@@ -215,13 +232,21 @@ export class Router implements ComponentInterface {
 
     // Skip routes that cannot build a URL from the known params, such as a child route
     // with a required param when the selected view has not rendered its nested outlet yet.
-    const routes = readRoutes(this.el).filter((route) => {
+    const allRoutes = readRoutes(this.el);
+    const routes = allRoutes.filter((route) => {
       const mapped = findChainForIDs(ids, [route]);
       return !mapped || chainToSegments(mapped) !== null;
     });
     const chain = findChainForIDs(ids, routes);
     // findChainForIDs returns the best prefix match, so make sure the requested route is part of it.
     if (!chain || chain[overrideIndex]?.id !== routeId.id.toLowerCase()) {
+      if (findChainForIDs(ids, allRoutes)?.[overrideIndex]?.id === routeId.id.toLowerCase()) {
+        printIonWarning(
+          '[ion-router] - Navigation was cancelled because a required param is missing for the selected view. Route ids:',
+          ids.map((i) => i.id)
+        );
+        return false;
+      }
       printIonWarning(
         '[ion-router] - No matching URL, navigation was cancelled. Add an ion-route for the selected view. Route ids:',
         ids.map((i) => i.id)

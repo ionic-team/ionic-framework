@@ -316,6 +316,24 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       expect(page.url()).toContain('#/two/second-page');
     });
 
+    test('should select the tab requested last when two tabs are selected at once', async ({ page }) => {
+      // Tab two has a nested outlet, so reading its route takes longer than reading tab three's.
+      await page.goto('/src/components/router/test/basic#/two', config);
+      await expect(page.locator('page-one')).toBeVisible();
+      await page.click('#tab-button-tab-one');
+      await expect(page.locator('tab-one')).toBeVisible();
+
+      const results = await page.evaluate(() => {
+        const tabs = document.querySelector('ion-tabs')!;
+        return Promise.all([tabs.select('tab-two'), tabs.select('tab-three')]);
+      });
+
+      expect(results).toEqual([false, true]);
+      await expect(page.locator('tab-three')).toBeVisible();
+      await expect(page.locator('tab-two')).toBeHidden();
+      expect(page.url()).toContain('#/three');
+    });
+
     test('should go back to the previous tab with browser history', async ({ page }) => {
       await page.goto('/src/components/router/test/basic', config);
       await page.click('#tab-button-tab-two');
@@ -391,6 +409,57 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       expect(selected).toBe(true);
       await expect(page.locator('ion-tab[tab="tab-six"]')).toBeVisible();
       expect(page.url()).toMatch(/#\/six$/);
+    });
+
+    test('should select a tab whose route has a param again after leaving it', async ({ page }) => {
+      await page.goto('/src/components/router/test/basic', config);
+      await page.evaluate(() => {
+        const route = document.createElement('ion-route');
+        route.url = '/user/:uid';
+        route.component = 'tab-user';
+        document.querySelector('ion-route[component="tabs-page"]')!.appendChild(route);
+        const tab = document.createElement('ion-tab');
+        tab.setAttribute('tab', 'tab-user');
+        tab.textContent = 'inline user tab';
+        document.querySelector('ion-tabs')!.appendChild(tab);
+      });
+      await page.evaluate(() => document.querySelector('ion-router')!.push('/user/5'));
+      await expect(page.locator('ion-tab[tab="tab-user"]')).toBeVisible();
+      await page.locator('#tab-button-tab-one').click();
+      await expect(page.locator('tab-one')).toBeVisible();
+
+      const selected = await page.evaluate(() => document.querySelector('ion-tabs')!.select('tab-user'));
+
+      expect(selected).toBe(true);
+      await expect(page.locator('ion-tab[tab="tab-user"]')).toBeVisible();
+      expect(page.url()).toMatch(/#\/user\/5$/);
+    });
+
+    test('should explain a missing route param when a tab with a param route was never visited', async ({ page }) => {
+      await page.goto('/src/components/router/test/basic', config);
+      const warnings: string[] = [];
+      page.on('console', (msg) => {
+        if (msg.type() === 'warning') {
+          warnings.push(msg.text());
+        }
+      });
+
+      const selected = await page.evaluate(() => {
+        const route = document.createElement('ion-route');
+        route.url = '/user/:uid';
+        route.component = 'tab-user';
+        document.querySelector('ion-route[component="tabs-page"]')!.appendChild(route);
+        const tabs = document.querySelector('ion-tabs')!;
+        const tab = document.createElement('ion-tab');
+        tab.setAttribute('tab', 'tab-user');
+        tab.textContent = 'inline user tab';
+        tabs.appendChild(tab);
+        return tabs.select('tab-user');
+      });
+
+      expect(selected).toBe(false);
+      await expect(page.locator('tab-one')).toBeVisible();
+      expect(warnings.some((w) => w.includes('required param is missing'))).toBe(true);
     });
 
     test('should not select a tab that has no matching route', async ({ page }) => {

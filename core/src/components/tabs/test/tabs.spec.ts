@@ -287,18 +287,66 @@ describe('tabs: select', () => {
     expect(tabOne.active).toBe(false);
   });
 
-  it('should drop a selection while a router navigation is in flight', async () => {
+  it('should drop a repeated selection of the tab the router is navigating to', async () => {
     const { router, tabs } = await setup(tabsWithRouter);
     let finish!: (value: boolean) => void;
     router.navigateToRouteId = jest.fn().mockReturnValue(new Promise<boolean>((resolve) => (finish = resolve)));
 
     const first = tabs.select('two');
-    const second = tabs.select('one');
+    const second = tabs.select('two');
     finish(true);
 
     await expect(second).resolves.toBe(false);
     await expect(first).resolves.toBe(true);
     expect(router.navigateToRouteId).toHaveBeenCalledTimes(1);
+  });
+
+  it('should navigate to another tab selected while a router navigation is in flight', async () => {
+    const { router, tabs, tabOne } = await setup(tabsWithRouter);
+    let finish!: (value: boolean) => void;
+    router.navigateToRouteId = jest
+      .fn()
+      .mockReturnValueOnce(new Promise<boolean>((resolve) => (finish = resolve)))
+      .mockResolvedValueOnce(true);
+
+    const first = tabs.select('two');
+    const second = tabs.select('one');
+    finish(false);
+
+    await expect(second).resolves.toBe(true);
+    await expect(first).resolves.toBe(false);
+    expect(router.navigateToRouteId).toHaveBeenLastCalledWith(tabs, { id: 'one', element: tabOne });
+  });
+
+  it('should keep dropping a repeated selection when the router rewrites the tabs without switching', async () => {
+    const { router, tabs } = await setup(tabsWithRouter);
+    const initial = await tabs.setRouteId('one');
+    await initial.markVisible!();
+    let finish!: (value: boolean) => void;
+    router.navigateToRouteId = jest.fn().mockReturnValue(new Promise<boolean>((resolve) => (finish = resolve)));
+
+    const first = tabs.select('two');
+    await tabs.setRouteId('one');
+    const second = tabs.select('two');
+    finish(false);
+
+    await expect(second).resolves.toBe(false);
+    await expect(first).resolves.toBe(false);
+    expect(router.navigateToRouteId).toHaveBeenCalledTimes(1);
+  });
+
+  it('should pass the route params of a tab to the router when it is selected again', async () => {
+    const { router, tabs, tabTwo } = await setup(tabsWithRouter);
+    const toTwo = await tabs.setRouteId('two', { uid: '5' });
+    await toTwo.markVisible!();
+    expect(await tabs.getRouteId()).toEqual({ id: 'two', element: tabTwo, params: { uid: '5' } });
+    const toOne = await tabs.setRouteId('one');
+    await toOne.markVisible!();
+    router.navigateToRouteId = jest.fn().mockResolvedValue(true);
+
+    await tabs.select('two');
+
+    expect(router.navigateToRouteId).toHaveBeenCalledWith(tabs, { id: 'two', element: tabTwo, params: { uid: '5' } });
   });
 
   it('should allow a selection from an ionTabsDidChange listener once the router has activated the tab', async () => {
@@ -320,5 +368,42 @@ describe('tabs: select', () => {
     await expect(nested).resolves.toBe(true);
     expect(router.navigateToRouteId).toHaveBeenCalledTimes(2);
     expect(tabOne.active).toBe(true);
+  });
+
+  it('should allow selecting the requested tab again after the router redirected to another tab', async () => {
+    const { router, tabs, tabTwo } = await setup(`
+      <ion-router></ion-router>
+      <ion-tabs>
+        <ion-tab tab="one">One</ion-tab>
+        <ion-tab tab="two">Two</ion-tab>
+        <ion-tab tab="three">Three</ion-tab>
+      </ion-tabs>
+    `);
+    const initial = await tabs.setRouteId('one');
+    await initial.markVisible!();
+    router.navigateToRouteId = jest
+      .fn()
+      .mockImplementationOnce(async () => {
+        const redirect = await tabs.setRouteId('three');
+        await redirect.markVisible!();
+        return true;
+      })
+      .mockImplementationOnce(async (_outlet: HTMLElement, routeId: { id: string }) => {
+        const result = await tabs.setRouteId(routeId.id);
+        await result.markVisible!();
+        return true;
+      });
+    let nested: Promise<boolean> | undefined;
+    tabs.addEventListener('ionTabsDidChange', (ev: any) => {
+      if (ev.detail.tab === 'three') {
+        nested = tabs.select('two');
+      }
+    });
+
+    await expect(tabs.select('two')).resolves.toBe(true);
+
+    await expect(nested).resolves.toBe(true);
+    expect(router.navigateToRouteId).toHaveBeenCalledTimes(2);
+    expect(tabTwo.active).toBe(true);
   });
 });
