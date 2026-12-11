@@ -315,9 +315,7 @@ export const defaultTheme: DefaultTheme = {
 
       state: {
         disabled: {
-          overlay: {
-            background: rgba('var(--ion-background-color-rgb, 255, 255, 255)', 0.62),
-          },
+          opacity: 0.38,
         },
       },
     },

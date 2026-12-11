@@ -261,7 +261,7 @@ ion-avatar,css-prop,--ion-avatar-size-xxsmall-initials-padding-end
 ion-avatar,css-prop,--ion-avatar-size-xxsmall-initials-padding-start
 ion-avatar,css-prop,--ion-avatar-size-xxsmall-initials-padding-top
 ion-avatar,css-prop,--ion-avatar-size-xxsmall-width
-ion-avatar,css-prop,--ion-avatar-state-disabled-overlay-background
+ion-avatar,css-prop,--ion-avatar-state-disabled-opacity
 
 ion-back-button,shadow
 ion-back-button,prop,color,"danger" | "dark" | "light" | "medium" | "primary" | "secondary" | "success" | "tertiary" | "warning" | string & Record<never, never> | undefined,undefined,false,true

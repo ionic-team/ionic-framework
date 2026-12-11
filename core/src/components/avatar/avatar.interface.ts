@@ -30,11 +30,8 @@ export type IonAvatarRecipe = {
   state?: {
     /** Applies when the `disabled` property is `true`. */
     disabled?: {
-      /** Layer drawn over the avatar's content. */
-      overlay?: {
-        /** Background of the layer, usually translucent so the content shows through. */
-        background?: string;
-      };
+      /** Opacity of the avatar, including its badge. */
+      opacity?: number;
     };
   };
 };

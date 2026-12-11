@@ -1,4 +1,4 @@
-import { currentColor, mix, dynamicFont, ionColor, rgba } from '../../utils/theme';
+import { currentColor, mix, dynamicFont, ionColor } from '../../utils/theme';
 import { defaultTheme as baseDefaultTheme } from '../base/default.tokens';
 import { colors as baseColors } from '../base/shared.tokens';
 import type { DefaultTheme } from '../themes.interfaces';
@@ -358,9 +358,7 @@ export const defaultTheme: DefaultTheme = {
 
       state: {
         disabled: {
-          overlay: {
-            background: rgba('255, 255, 255', 0.6),
-          },
+          opacity: 0.4,
         },
       },
     },
