@@ -776,7 +776,6 @@ export const IonRange: StencilReactComponent<IonRangeElement, IonRangeEvents, Co
 export type IonRefresherEvents = {
   onIonRefresh: EventName<IonRefresherCustomEvent<RefresherEventDetail>>,
   onIonPull: EventName<IonRefresherCustomEvent<void>>,
-  onIonStart: EventName<IonRefresherCustomEvent<void>>,
   onIonPullStart: EventName<IonRefresherCustomEvent<void>>,
   onIonPullEnd: EventName<IonRefresherCustomEvent<RefresherPullEndEventDetail>>
 };
@@ -789,7 +788,6 @@ export const IonRefresher: StencilReactComponent<IonRefresherElement, IonRefresh
     events: {
       onIonRefresh: 'ionRefresh',
       onIonPull: 'ionPull',
-      onIonStart: 'ionStart',
       onIonPullStart: 'ionPullStart',
       onIonPullEnd: 'ionPullEnd'
     } as IonRefresherEvents,

@@ -31,6 +31,10 @@ test.describe('Providers', () => {
     await expect(page.locator('#resize-count')).toHaveText('2');
   });
 
+  test('should export the core APIs', async ({ page }) => {
+    await expect(page.locator('#core-exports-loaded')).toHaveText('true');
+  });
+
   test('should detect testing mode', async ({ page }) => {
     await page.goto('/lazy/providers?ionic:_testing=true');
 
