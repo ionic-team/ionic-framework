@@ -154,6 +154,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
 
       const datetime = page.locator('ion-datetime');
 
+      // TODO(FW-8179): assert the selected state of February 22 once the day exposes it
       await expect(datetime).toMatchAriaSnapshot(`
         - /children: deep-equal
         - text: Select Date Tue, Feb 22
