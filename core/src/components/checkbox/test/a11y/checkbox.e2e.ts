@@ -127,15 +127,16 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
       );
 
       // The checkmark icon should not be announced
+      // TODO(FW-8172): the name should not include the helper text
       await expect(page.locator('main')).toMatchAriaSnapshot(`
         - main:
           - /children: deep-equal
-          - checkbox "Unchecked"
+          - checkbox "Unchecked" [checked=false]
           - checkbox "Checked" [checked]
           - checkbox "Indeterminate" [checked=mixed]
-          - checkbox "Disabled" [disabled]
-          - checkbox "Aria label"
-          - checkbox "With helper text Helper text"
+          - checkbox "Disabled" [checked=false] [disabled]
+          - checkbox "Aria label" [checked=false]
+          - checkbox "With helper text Helper text" [checked=false]
       `);
     });
   });

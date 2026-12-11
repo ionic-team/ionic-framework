@@ -80,7 +80,12 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
         config
       );
 
-      // The content of collapsed accordions should not be announced
+      /**
+       * The content of collapsed accordions should not be announced.
+       * [expanded=false] is written by hand, since regenerating the
+       * snapshot drops false states.
+       */
+      // TODO(FW-8174): add [disabled] once the header exposes it
       await expect(page.locator('main')).toMatchAriaSnapshot(`
         - main:
           - /children: deep-equal

@@ -133,6 +133,8 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
         config
       );
 
+      // TODO(FW-8173): the slider names should not include the value, and each dual knob should have its own name
+      // TODO(FW-7029): the label should not also be exposed as text
       await expect(page.locator('main')).toMatchAriaSnapshot(`
         - main:
           - /children: deep-equal

@@ -61,6 +61,7 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await page.setContent(searchbarMarkup, config);
 
       // The search icon should not be announced
+      // TODO(FW-7891): the aria-label should name the field, not the search landmark (#31492)
       await expect(page.locator('main')).toMatchAriaSnapshot(`
         - main:
           - /children: deep-equal
@@ -87,6 +88,7 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       await page.setContent(searchbarMarkup, config);
 
       // The search icon should not be announced
+      // TODO(FW-7891): the aria-label should name the field, not the search landmark (#31492)
       await expect(page.locator('main')).toMatchAriaSnapshot(`
         - main:
           - /children: deep-equal

@@ -39,8 +39,8 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
           - tablist:
             - /children: equal
             - tab "Home" [selected]
-            - tab "Search 3"
-            - tab "Settings" [disabled]
+            - tab "Search 3" [selected=false]
+            - tab "Settings" [disabled] [selected=false]
       `);
     });
   });
