@@ -46,3 +46,25 @@ configs({ modes: ['ionic-md', 'md', 'ios'] }).forEach(({ title, screenshot, conf
     });
   });
 });
+
+/**
+ * The ionic theme sets its own list header colors, so the color
+ * needs a separate check from ios and md.
+ */
+configs({ modes: ['ionic-md'], directions: ['ltr'] }).forEach(({ title, screenshot, config }) => {
+  test.describe(title('list-header: color'), () => {
+    test('should not have visual regressions with color', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-list-header color="danger">
+          <ion-label>List Header</ion-label>
+        </ion-list-header>
+      `,
+        config
+      );
+
+      const listHeader = page.locator('ion-list-header');
+      await expect(listHeader).toHaveScreenshot(screenshot(`list-header-color`));
+    });
+  });
+});
