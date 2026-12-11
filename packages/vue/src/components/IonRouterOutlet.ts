@@ -297,6 +297,16 @@ export const IonRouterOutlet = /*@__PURE__*/ defineComponent({
       const enteringEl = enteringViewItem.ionPageElement;
 
       /**
+       * Views of a parameterized route (e.g. /page/:id) share a
+       * route record, so point it at the entering view or its
+       * in-component guards won't run.
+       */
+      const enteringInstance = enteringViewItem.vueComponentRef.value;
+      if (enteringInstance) {
+        enteringViewItem.matchedRoute.instances.default = enteringInstance;
+      }
+
+      /**
        * All views that can be transitioned to must have
        * an `<ion-page>` element for transitions and lifecycle
        * methods to work properly.
@@ -660,7 +670,25 @@ See https://ionicframework.com/docs/vue/navigation#ionpage for more information.
       components &&
         components.map((c: any) => {
           let props = {
-            ref: c.vueComponentRef,
+            ref: (instance: any) => {
+              /**
+               * Clear the route record on unmount like RouterView
+               * does, otherwise it keeps the page's DOM alive. Only
+               * read the ref here since reading it while mounting
+               * re-renders the outlet.
+               */
+              if (instance === null) {
+                const { instances } = c.matchedRoute;
+                const previousInstance = c.vueComponentRef.value;
+                if (
+                  previousInstance &&
+                  instances.default === previousInstance
+                ) {
+                  instances.default = null;
+                }
+              }
+              c.vueComponentRef.value = instance;
+            },
             key: c.pathname,
             registerIonPage: (ionPageEl: HTMLElement) =>
               registerIonPage(c, ionPageEl),

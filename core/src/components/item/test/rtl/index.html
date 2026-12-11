@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Item - RTL</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <link href="../../../../../css/ionic.bundle.css" rel="stylesheet" />
+    <link href="../../../../../scripts/testing/styles.css" rel="stylesheet" />
+    <script src="../../../../../scripts/testing/scripts.js"></script>
+    <script nomodule src="../../../../../dist/ionic/ionic.js"></script>
+    <script type="module" src="../../../../../dist/ionic/ionic.esm.js"></script>
+    <style>
+      .start {
+        width: 24px;
+        height: 24px;
+
+        border-radius: 4px;
+
+        background: crimson;
+      }
+
+      table {
+        width: 100%;
+
+        border-collapse: collapse;
+
+        font: 12px ui-monospace, Menlo, monospace;
+      }
+
+      td {
+        padding: 4px 16px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <ion-app>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Item - RTL</ion-title>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content>
+        <!--
+          The second item emulates Safari / WKWebView 15 to 16.3 by removing every
+          `:dir()` and `:host-context()` rule from its shadow styles, which is what
+          those versions do when they parse them. In both items the start slot
+          should sit 16px in from the right edge.
+          https://github.com/ionic-team/ionic-framework/issues/30106
+        -->
+        <ion-list>
+          <ion-list-header>
+            <ion-label>Current browsers</ion-label>
+          </ion-list-header>
+          <ion-item lines="full" data-case="current">
+            <div slot="start" class="start"></div>
+            <ion-label>مرحبا بالعالم</ion-label>
+          </ion-item>
+          <table data-out="current"></table>
+
+          <ion-list-header>
+            <ion-label>Safari 15 to 16.3 (emulated)</ion-label>
+          </ion-list-header>
+          <ion-item lines="full" data-case="legacy">
+            <div slot="start" class="start"></div>
+            <ion-label>مرحبا بالعالم</ion-label>
+          </ion-item>
+          <table data-out="legacy"></table>
+        </ion-list>
+      </ion-content>
+    </ion-app>
+
+    <script type="module">
+      /**
+       * Replaces the item's shadow styles with a copy that has every `:dir()`
+       * and `:host-context()` rule removed, so only this instance is affected.
+       */
+      const emulateLegacySafari = (item) => {
+        const shadowRoot = item.shadowRoot;
+        const styleEls = [...shadowRoot.querySelectorAll('style')];
+        const sources = [...shadowRoot.adoptedStyleSheets, ...styleEls.map((el) => el.sheet)];
+        const text = sources.map((sheet) => [...sheet.cssRules].map((rule) => rule.cssText).join('\n')).join('\n');
+
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(text);
+
+        const dropDirRules = (list) => {
+          for (let i = list.cssRules.length - 1; i >= 0; i--) {
+            const rule = list.cssRules[i];
+            if (rule instanceof CSSSupportsRule && rule.conditionText.includes(':dir(')) {
+              list.deleteRule(i);
+            } else if (rule instanceof CSSStyleRule && /:dir\(|:host-context\(/.test(rule.selectorText)) {
+              list.deleteRule(i);
+            } else if (rule.cssRules) {
+              dropDirRules(rule);
+            }
+          }
+        };
+        dropDirRules(sheet);
+
+        styleEls.forEach((el) => el.remove());
+        shadowRoot.adoptedStyleSheets = [sheet];
+      };
+
+      const measure = (item) => {
+        const shadowRoot = item.shadowRoot;
+        const native = getComputedStyle(shadowRoot.querySelector('.item-native'));
+        const inner = getComputedStyle(shadowRoot.querySelector('.item-inner'));
+        const gap = Math.round(
+          item.getBoundingClientRect().right - item.querySelector('[slot=start]').getBoundingClientRect().right
+        );
+
+        document.querySelector(`[data-out="${item.dataset.case}"]`).innerHTML = `
+          <tr><td>.item-native padding L / R</td><td>${native.paddingLeft} / ${native.paddingRight}</td></tr>
+          <tr><td>.item-inner padding L / R</td><td>${inner.paddingLeft} / ${inner.paddingRight}</td></tr>
+          <tr><td>start slot gap from right edge</td><td>${gap}px</td></tr>`;
+      };
+
+      await customElements.whenDefined('ion-item');
+      const items = [...document.querySelectorAll('ion-item')];
+      await Promise.all(items.map((item) => item.componentOnReady()));
+
+      emulateLegacySafari(document.querySelector('[data-case="legacy"]'));
+
+      requestAnimationFrame(() => items.forEach(measure));
+    </script>
+  </body>
+</html>
