@@ -3,6 +3,91 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [9.1.0](https://github.com/ionic-team/ionic-framework/compare/v9.0.16...v9.1.0) (2026-12-09)
+
+### Features
+
+* **accordion-group:** add headingLevel property ([#31852](https://github.com/ionic-team/ionic-framework/issues/31852)) ([a8c455f](https://github.com/ionic-team/ionic-framework/commit/a8c455f4eb7ab29cbe58a3f8fa684a6910e72106)), closes [#31621](https://github.com/ionic-team/ionic-framework/issues/31621)
+* **config:** add haptics config option to disable haptic feedback ([#31724](https://github.com/ionic-team/ionic-framework/issues/31724)) ([52ce6ff](https://github.com/ionic-team/ionic-framework/commit/52ce6ffb9cbc72d0ea05ea2b603ea149717b442c)), closes [#28719](https://github.com/ionic-team/ionic-framework/issues/28719)
+* **fab-button:** add animated prop to disable state transitions and expose inner part ([#31743](https://github.com/ionic-team/ionic-framework/issues/31743)) ([0113c64](https://github.com/ionic-team/ionic-framework/commit/0113c6446997a22959e418bf90e1e86bef4103f7)), closes [#20177](https://github.com/ionic-team/ionic-framework/issues/20177)
+* **fab-list:** add animated prop to disable the staggered reveal ([#31778](https://github.com/ionic-team/ionic-framework/issues/31778)) ([d040bed](https://github.com/ionic-team/ionic-framework/commit/d040bed45c73b8752af1e094246f735d86fe2b86))
+* **haptics:** add a cancelable ionHaptic event ([#31812](https://github.com/ionic-team/ionic-framework/issues/31812)) ([bd0ba66](https://github.com/ionic-team/ionic-framework/commit/bd0ba66af79792483e67d29feb426412d690b0ff)), closes [#28719](https://github.com/ionic-team/ionic-framework/issues/28719) [#31724](https://github.com/ionic-team/ionic-framework/issues/31724)
+* **input-otp:** add hint text and input label formatter ([#31661](https://github.com/ionic-team/ionic-framework/issues/31661)) ([067f4ad](https://github.com/ionic-team/ionic-framework/commit/067f4ad78fb4b23ebc8e0c4c6ecfc8d29b623f76)), closes [#31619](https://github.com/ionic-team/ionic-framework/issues/31619) [ionic-team/ionic-docs#4809](https://github.com/ionic-team/ionic-docs/issues/4809)
+* **range:** report which knob moved in knob move events ([#31754](https://github.com/ionic-team/ionic-framework/issues/31754)) ([79f9891](https://github.com/ionic-team/ionic-framework/commit/79f98911160541892b92d96c367b4bded0e1b117)), closes [#25216](https://github.com/ionic-team/ionic-framework/issues/25216) [#30952](https://github.com/ionic-team/ionic-framework/issues/30952)
+* **react-router:** support react router 7 ([#31508](https://github.com/ionic-team/ionic-framework/issues/31508)) ([54a6bb5](https://github.com/ionic-team/ionic-framework/commit/54a6bb581b2f06346b650201a54e9735d96be132)), closes [#30745](https://github.com/ionic-team/ionic-framework/issues/30745)
+* **router:** support catch-all routes in ion-route ([#31611](https://github.com/ionic-team/ionic-framework/issues/31611)) ([d70c578](https://github.com/ionic-team/ionic-framework/commit/d70c5780e768e7cc3a20b450fd1c88819652c458)), closes [#24726](https://github.com/ionic-team/ionic-framework/issues/24726)
+* **toggle:** add checkedIcon and uncheckedIcon props ([#31774](https://github.com/ionic-team/ionic-framework/issues/31774)) ([35fc1c0](https://github.com/ionic-team/ionic-framework/commit/35fc1c0324ba8672e4ad254170deef7faeca57c2)), closes [#30996](https://github.com/ionic-team/ionic-framework/issues/30996)
+
+
+## [9.0.16](https://github.com/ionic-team/ionic-framework/compare/v9.0.15...v9.0.16) (2026-12-09)
+
+### Bug Fixes
+
+* **action-sheet:** keep destructive button color on hover and focus in ios ([#31859](https://github.com/ionic-team/ionic-framework/issues/31859)) ([7e97d86](https://github.com/ionic-team/ionic-framework/commit/7e97d860ec6755a0f690aec861cad50aa896a2cc))
+* **deps:** update @stencil/vue-output-target to 0.15.2 ([#31898](https://github.com/ionic-team/ionic-framework/issues/31898)) ([aa2d154](https://github.com/ionic-team/ionic-framework/commit/aa2d154ba17e32f11ec3bb1629e1e4e679138292))
+* **overlays:** respect keyboardClose ([#31867](https://github.com/ionic-team/ionic-framework/issues/31867)) ([ffddf77](https://github.com/ionic-team/ionic-framework/commit/ffddf7746f3187a004ca4af5335969dba86d559c)), closes [#31199](https://github.com/ionic-team/ionic-framework/issues/31199)
+* **popover:** dismiss inline popover when its parent is removed ([#31868](https://github.com/ionic-team/ionic-framework/issues/31868)) ([dd78ea4](https://github.com/ionic-team/ionic-framework/commit/dd78ea496f7e589e32d75537ef7623ac94921998)), closes [#31858](https://github.com/ionic-team/ionic-framework/issues/31858) [#30544](https://github.com/ionic-team/ionic-framework/issues/30544)
+* **rtl:** ion-item padding in safari < 16.4 ([#31847](https://github.com/ionic-team/ionic-framework/issues/31847)) ([4d0c012](https://github.com/ionic-team/ionic-framework/commit/4d0c01215f7797dd82bc7a35d80b8373e292cc08)), closes [#30106](https://github.com/ionic-team/ionic-framework/issues/30106)
+
+
+## [9.0.15](https://github.com/ionic-team/ionic-framework/compare/v9.0.14...v9.0.15) (2026-12-02)
+
+### Bug Fixes
+
+* **alert, toast:** run the handler of the pressed cancel button ([#31821](https://github.com/ionic-team/ionic-framework/issues/31821)) ([e890307](https://github.com/ionic-team/ionic-framework/commit/e890307945dcdb427fa88ab1e573412dd5e24d4b)), closes [#23037](https://github.com/ionic-team/ionic-framework/issues/23037)
+* **menu:** cancel pending swipe when animating ([#31840](https://github.com/ionic-team/ionic-framework/issues/31840)) ([945d9ba](https://github.com/ionic-team/ionic-framework/commit/945d9ba645e195f9e71d743f7edc2e953662dfb9)), closes [#31839](https://github.com/ionic-team/ionic-framework/issues/31839)
+* **popover:** expose the popover as a dialog to assistive technology ([#31824](https://github.com/ionic-team/ionic-framework/issues/31824)) ([774f130](https://github.com/ionic-team/ionic-framework/commit/774f1300eb1d2d2384bb6fc3c70ec4159e757e88)), closes [#31823](https://github.com/ionic-team/ionic-framework/issues/31823)
+* **tab-button:** restore keyboard focus ([#31568](https://github.com/ionic-team/ionic-framework/issues/31568)) ([5a3edc3](https://github.com/ionic-team/ionic-framework/commit/5a3edc359bd8df184a5e59ed4ec8dd87d96f176d)), closes [#30648](https://github.com/ionic-team/ionic-framework/issues/30648)
+* **tabs:** name the missing tab in the getTab error ([#31832](https://github.com/ionic-team/ionic-framework/issues/31832)) ([d7cc89e](https://github.com/ionic-team/ionic-framework/commit/d7cc89e09b64d7ef9b205ad7a62cc490a29edab5))
+
+
+## [9.0.14](https://github.com/ionic-team/ionic-framework/compare/v9.0.13...v9.0.14) (2026-11-25)
+
+### Bug Fixes
+
+* **popover:** respect rtl for start and end alignment ([#31775](https://github.com/ionic-team/ionic-framework/issues/31775)) ([8f46fea](https://github.com/ionic-team/ionic-framework/commit/8f46feadd4fb93f1bf0442d83389f33dde3caab3))
+
+
+## [9.0.13](https://github.com/ionic-team/ionic-framework/compare/v9.0.12...v9.0.13) (2026-11-20)
+
+### Bug Fixes
+
+* **breadcrumb, item-option:** pass rel to the link ([#31726](https://github.com/ionic-team/ionic-framework/issues/31726)) ([f07b030](https://github.com/ionic-team/ionic-framework/commit/f07b030521d76fea9a7099e42170ddcd62e11c61)), closes [#31725](https://github.com/ionic-team/ionic-framework/issues/31725)
+* **datetime:** do not change max when the selected day does not exist in the new month ([#31489](https://github.com/ionic-team/ionic-framework/issues/31489)) ([17326e1](https://github.com/ionic-team/ionic-framework/commit/17326e1edce57938e416834a0dda96ca74890acb)), closes [#29124](https://github.com/ionic-team/ionic-framework/issues/29124) [#29124](https://github.com/ionic-team/ionic-framework/issues/29124)
+* **datetime:** show all month values between the min and max years ([#31490](https://github.com/ionic-team/ionic-framework/issues/31490)) ([97420a3](https://github.com/ionic-team/ionic-framework/commit/97420a3692ee49839a5ac0302327304b564f0435))
+* **deps:** update @stencil/core to v4.45.5 for ssr escaping ([#31791](https://github.com/ionic-team/ionic-framework/issues/31791)) ([6e16101](https://github.com/ionic-team/ionic-framework/commit/6e1610174f86cf3fa82bae9ae8781c24b98b3fed)), closes [#31792](https://github.com/ionic-team/ionic-framework/issues/31792)
+* **deps:** update ionicons to v8.1.1 for svg sanitization fix ([#31790](https://github.com/ionic-team/ionic-framework/issues/31790)) ([2040b22](https://github.com/ionic-team/ionic-framework/commit/2040b22afd8a8236ebe6444ef52db88ffcff2118)), closes [#31789](https://github.com/ionic-team/ionic-framework/issues/31789)
+* **footer:** fade the toolbar background out fully at the bottom ([#31771](https://github.com/ionic-team/ionic-framework/issues/31771)) ([ca4f2e6](https://github.com/ionic-team/ionic-framework/commit/ca4f2e67f9d388469e5e1f13787def6dbe65fa63)), closes [#31768](https://github.com/ionic-team/ionic-framework/issues/31768)
+* **rtl:** use :dir() for rtl styles when the browser supports it ([#31744](https://github.com/ionic-team/ionic-framework/issues/31744)) ([7ecca28](https://github.com/ionic-team/ionic-framework/commit/7ecca28c17913ac5bf062e8937954516f005c0eb))
+
+
+## [9.0.12](https://github.com/ionic-team/ionic-framework/compare/v9.0.11...v9.0.12) (2026-11-17)
+
+### Bug Fixes
+
+* **core:** clear reflected ARIA attrs from host after sync ([#31660](https://github.com/ionic-team/ionic-framework/issues/31660)) ([850f8c7](https://github.com/ionic-team/ionic-framework/commit/850f8c7c83c3cfe3342953ac8718dda34f93e7af)), closes [#31659](https://github.com/ionic-team/ionic-framework/issues/31659)
+* **input, searchbar:** sync value after Safari back navigation ([#31753](https://github.com/ionic-team/ionic-framework/issues/31753)) ([f8f25bc](https://github.com/ionic-team/ionic-framework/commit/f8f25bc93c0908c212fdc7b92a152ecb0948e0e3)), closes [#30017](https://github.com/ionic-team/ionic-framework/issues/30017)
+* **label:** render content set with innerHTML ([#31739](https://github.com/ionic-team/ionic-framework/issues/31739)) ([67cbaeb](https://github.com/ionic-team/ionic-framework/commit/67cbaebb4e9043d37d39713d6eec72f32a9176f9)), closes [#31433](https://github.com/ionic-team/ionic-framework/issues/31433)
+* **overlays:** keep focus inside modal and popover when tabbing in Chrome 157+ ([#31755](https://github.com/ionic-team/ionic-framework/issues/31755)) ([c0eb79e](https://github.com/ionic-team/ionic-framework/commit/c0eb79ef92195bc5b8ff8faeb00e8045d820d886)), closes [#31714](https://github.com/ionic-team/ionic-framework/issues/31714)
+
+
+## [9.0.11](https://github.com/ionic-team/ionic-framework/compare/v9.0.10...v9.0.11) (2026-11-11)
+
+### Bug Fixes
+
+* **a11y:** forward host tabindex to the native element ([#31720](https://github.com/ionic-team/ionic-framework/issues/31720)) ([efaca43](https://github.com/ionic-team/ionic-framework/commit/efaca43c1a0f5971c366c81973ce0836451f9f47)), closes [#31623](https://github.com/ionic-team/ionic-framework/issues/31623)
+
+
+## [9.0.10](https://github.com/ionic-team/ionic-framework/compare/v9.0.9...v9.0.10) (2026-10-28)
+
+### Bug Fixes
+
+* **alert:** only block Enter on checkbox inputs, not the whole document ([#31643](https://github.com/ionic-team/ionic-framework/issues/31643)) ([28d2940](https://github.com/ionic-team/ionic-framework/commit/28d294035a6de45e797467d9aaca83b95d3baf4a)), closes [#30811](https://github.com/ionic-team/ionic-framework/issues/30811)
+* **menu:** allow menus inside split pane main content to open ([#31586](https://github.com/ionic-team/ionic-framework/issues/31586)) ([3eebee3](https://github.com/ionic-team/ionic-framework/commit/3eebee37bd13f52fc7d87cb468986d16138acf40)), closes [#30591](https://github.com/ionic-team/ionic-framework/issues/30591) [#28801](https://github.com/ionic-team/ionic-framework/issues/28801)
+* **rtl:** respect `dir` of ancestor elements throughout components ([#31459](https://github.com/ionic-team/ionic-framework/issues/31459)) ([25a114f](https://github.com/ionic-team/ionic-framework/commit/25a114f4077cae0aa2d633e32d26638096eeb9f1))
+* **vue:** render resolved href for object router-link ([#31663](https://github.com/ionic-team/ionic-framework/issues/31663)) ([d73cacb](https://github.com/ionic-team/ionic-framework/commit/d73cacbc5891aa982b078f8e3554a5e14a8fb1bb)), closes [#30848](https://github.com/ionic-team/ionic-framework/issues/30848)
+
+
 ## [9.0.9](https://github.com/ionic-team/ionic-framework/compare/v9.0.8...v9.0.9) (2026-10-21)
 
 ### Bug Fixes

@@ -61,6 +61,9 @@ const Main: React.FC = () => {
           <IonItem routerLink="/outlet-unmount-before-ready">
             <IonLabel>Outlet Unmount Before Ready</IonLabel>
           </IonItem>
+          <IonItem routerLink="/same-view-outlet-unmount/apple">
+            <IonLabel>Same View Outlet Unmount</IonLabel>
+          </IonItem>
         </IonList>
 
         <IonList>
@@ -160,6 +163,12 @@ const Main: React.FC = () => {
           <IonItem routerLink="/wildcard-no-heuristic">
             <IonLabel>Wildcard No Heuristic</IonLabel>
           </IonItem>
+          <IonItem routerLink="/stale-register/join">
+            <IonLabel>Stale Register (catch-all)</IonLabel>
+          </IonItem>
+          <IonItem routerLink="/stale-register-no-catch-all/join">
+            <IonLabel>Stale Register (no catch-all)</IonLabel>
+          </IonItem>
           <IonItem routerLink="/splat-sibling">
             <IonLabel>Splat Sibling</IonLabel>
           </IonItem>
@@ -168,6 +177,9 @@ const Main: React.FC = () => {
           </IonItem>
           <IonItem routerLink="/empty-path-sibling">
             <IonLabel>Empty Path Sibling</IonLabel>
+          </IonItem>
+          <IonItem routerLink="/replace-sibling/home">
+            <IonLabel>Replace Sibling</IonLabel>
           </IonItem>
           {/* A separate React root, so a plain href rather than a routerLink. */}
           <IonItem href={`${ROOT_SPLAT_SIBLING_BASENAME}/feed`}>
@@ -214,6 +226,9 @@ const Main: React.FC = () => {
           </IonItem>
           <IonItem routerLink="/disabled-button">
             <IonLabel>Disabled Button</IonLabel>
+          </IonItem>
+          <IonItem routerLink="/relative-links-deep">
+            <IonLabel>Relative Links (deep route)</IonLabel>
           </IonItem>
         </IonList>
       </IonContent>

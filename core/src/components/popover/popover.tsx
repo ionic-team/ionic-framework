@@ -2,9 +2,11 @@ import type { ComponentInterface, EventEmitter } from '@stencil/core';
 import { Component, Element, Event, Host, Method, Prop, State, Watch, h } from '@stencil/core';
 import { focusFirstDescendant } from '@utils/focus-trap';
 import { CoreDelegate, attachComponent, detachComponent } from '@utils/framework-delegate';
-import { addEventListener, raf, hasLazyBuild } from '@utils/helpers';
+import { addEventListener, raf, hasLazyBuild, inheritAttributes } from '@utils/helpers';
+import type { Attributes } from '@utils/helpers';
 import { createLockController } from '@utils/lock-controller';
 import { printIonWarning } from '@utils/logging';
+import { OverlayFocusBoundary } from '@utils/overlay-focus-boundary';
 import {
   BACKDROP,
   cleanupRootFocusTrapAccessibility,
@@ -68,8 +70,11 @@ export class Popover implements ComponentInterface, PopoverInterface {
   private destroyKeyboardInteraction?: () => void;
   private destroyDismissInteraction?: () => void;
   private headerResizeObserver?: ResizeObserver;
+  private parentRemovalObserver?: MutationObserver;
+  private cachedOriginalParent?: HTMLElement;
 
   private inline = false;
+  private inheritedAttributes: Attributes = {};
   private workingDelegate?: FrameworkDelegate;
 
   private focusDescendantOnPresent = false;
@@ -218,6 +223,7 @@ export class Popover implements ComponentInterface, PopoverInterface {
   /**
    * Describes how to align the popover content with the `reference` point.
    * Defaults to `"center"` for `ios` mode, and `"start"` for `md` mode.
+   * The `"start"` and `"end"` values are RTL-aware.
    */
   @Prop({ mutable: true }) alignment?: PositionAlign;
 
@@ -365,6 +371,7 @@ export class Popover implements ComponentInterface, PopoverInterface {
       // The disconnect tore down the header observer, and `present()` is its
       // only other caller, so a move mid-layout would lose the recalculation.
       this.recalculateContentOnHeaderReady();
+      this.initParentRemovalObserver();
     }
   }
 
@@ -380,6 +387,8 @@ export class Popover implements ComponentInterface, PopoverInterface {
       this.headerResizeObserver = undefined;
     }
 
+    this.cleanupParentRemovalObserver();
+
     // Clean up aria-hidden if removed without dismiss() being called
     if (this.presented) {
       cleanupRootFocusTrapAccessibility();
@@ -387,7 +396,27 @@ export class Popover implements ComponentInterface, PopoverInterface {
   }
 
   componentWillLoad() {
-    const { el } = this;
+    const { el, htmlAttributes } = this;
+
+    const attributesToInherit = ['aria-label', 'role'];
+    this.inheritedAttributes = inheritAttributes(el, attributesToInherit);
+
+    // Cache original parent before popover gets moved to the app root during presentation
+    if (el.parentNode) {
+      this.cachedOriginalParent = el.parentNode as HTMLElement;
+    }
+
+    if (htmlAttributes !== undefined) {
+      attributesToInherit.forEach((attribute) => {
+        if (htmlAttributes[attribute]) {
+          this.inheritedAttributes = {
+            ...this.inheritedAttributes,
+            [attribute]: htmlAttributes[attribute],
+          };
+          delete htmlAttributes[attribute];
+        }
+      });
+    }
     const popoverId = this.htmlAttributes?.id ?? setOverlayId(el);
 
     this.parentPopover = el.closest(`ion-popover:not(#${popoverId})`) as HTMLIonPopoverElement | null;
@@ -572,6 +601,8 @@ export class Popover implements ComponentInterface, PopoverInterface {
       focusFirstDescendant(el);
     }
 
+    this.initParentRemovalObserver();
+
     unlock();
   }
 
@@ -616,6 +647,48 @@ export class Popover implements ComponentInterface, PopoverInterface {
   }
 
   /**
+   * Inline popovers are moved to the app root on present, so removing the
+   * element they were declared in does not disconnect them. The observer
+   * watches the body, since an observer on the parent never fires when the
+   * parent itself is removed.
+   */
+  private initParentRemovalObserver() {
+    const { cachedOriginalParent } = this;
+
+    // Controller popovers and app-root parents are never removed, and a
+    // subtree observer on the body slows Angular change detection.
+    if (
+      typeof MutationObserver === 'undefined' ||
+      !cachedOriginalParent ||
+      this.hasController ||
+      cachedOriginalParent.nodeType !== Node.ELEMENT_NODE ||
+      cachedOriginalParent === document.body ||
+      cachedOriginalParent.tagName === 'ION-APP'
+    ) {
+      return;
+    }
+
+    this.cleanupParentRemovalObserver();
+
+    this.parentRemovalObserver = new MutationObserver(() => {
+      if (!cachedOriginalParent.isConnected) {
+        this.cleanupParentRemovalObserver();
+        this.dismiss(undefined, 'parent-removed', false);
+      }
+    });
+
+    this.parentRemovalObserver.observe(document.body, {
+      childList: true,
+      subtree: true,
+    });
+  }
+
+  private cleanupParentRemovalObserver() {
+    this.parentRemovalObserver?.disconnect();
+    this.parentRemovalObserver = undefined;
+  }
+
+  /**
    * Dismiss the popover overlay after it has been presented.
    * This is a no-op if the overlay has not been presented yet. If you want
    * to remove an overlay from the DOM that was never presented, use the
@@ -646,6 +719,8 @@ export class Popover implements ComponentInterface, PopoverInterface {
     );
 
     if (shouldDismiss) {
+      this.cleanupParentRemovalObserver();
+
       if (destroyKeyboardInteraction) {
         destroyKeyboardInteraction();
         this.destroyKeyboardInteraction = undefined;
@@ -770,7 +845,6 @@ export class Popover implements ComponentInterface, PopoverInterface {
 
     return (
       <Host
-        aria-modal="true"
         no-router
         tabindex="-1"
         {...(htmlAttributes as any)}
@@ -795,12 +869,28 @@ export class Popover implements ComponentInterface, PopoverInterface {
       >
         {!parentPopover && <ion-backdrop tappable={this.backdropDismiss} visible={this.showBackdrop} part="backdrop" />}
 
+        <OverlayFocusBoundary overlay={this.el} edge="start" />
+
         <div class="popover-wrapper ion-overlay-wrapper" onClick={dismissOnSelect ? () => this.dismiss() : undefined}>
           {enableArrow && <div class="popover-arrow" part="arrow"></div>}
-          <div class="popover-content" part="content">
+          <div
+            /*
+              role and aria-modal go on the same element inside the
+              shadow DOM, matching ion-modal. tabIndex={-1} lets
+              present() move focus here.
+            */
+            role="dialog"
+            {...this.inheritedAttributes}
+            aria-modal="true"
+            tabIndex={-1}
+            class="popover-content"
+            part="content"
+          >
             <slot></slot>
           </div>
         </div>
+
+        <OverlayFocusBoundary overlay={this.el} edge="end" />
       </Host>
     );
   }

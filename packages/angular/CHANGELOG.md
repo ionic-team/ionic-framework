@@ -3,6 +3,76 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [9.1.0](https://github.com/ionic-team/ionic-framework/compare/v9.0.16...v9.1.0) (2026-12-09)
+
+### Features
+
+* **accordion-group:** add headingLevel property ([#31852](https://github.com/ionic-team/ionic-framework/issues/31852)) ([a8c455f](https://github.com/ionic-team/ionic-framework/commit/a8c455f4eb7ab29cbe58a3f8fa684a6910e72106)), closes [#31621](https://github.com/ionic-team/ionic-framework/issues/31621)
+* **angular, react, vue:** export additional core APIs ([#31864](https://github.com/ionic-team/ionic-framework/issues/31864)) ([022d036](https://github.com/ionic-team/ionic-framework/commit/022d0365357b746d188e9e88f740bec2de9b973a))
+* **angular:** apply form status classes with signal forms ([#31813](https://github.com/ionic-team/ionic-framework/issues/31813)) ([55e89fb](https://github.com/ionic-team/ionic-framework/commit/55e89fb06763efee95e86198c21792ea155cc185)), closes [#31405](https://github.com/ionic-team/ionic-framework/issues/31405)
+* **fab-button:** add animated prop to disable state transitions and expose inner part ([#31743](https://github.com/ionic-team/ionic-framework/issues/31743)) ([0113c64](https://github.com/ionic-team/ionic-framework/commit/0113c6446997a22959e418bf90e1e86bef4103f7)), closes [#20177](https://github.com/ionic-team/ionic-framework/issues/20177)
+* **fab-list:** add animated prop to disable the staggered reveal ([#31778](https://github.com/ionic-team/ionic-framework/issues/31778)) ([d040bed](https://github.com/ionic-team/ionic-framework/commit/d040bed45c73b8752af1e094246f735d86fe2b86))
+* **haptics:** add a cancelable ionHaptic event ([#31812](https://github.com/ionic-team/ionic-framework/issues/31812)) ([bd0ba66](https://github.com/ionic-team/ionic-framework/commit/bd0ba66af79792483e67d29feb426412d690b0ff)), closes [#28719](https://github.com/ionic-team/ionic-framework/issues/28719) [#31724](https://github.com/ionic-team/ionic-framework/issues/31724)
+* **input-otp:** add hint text and input label formatter ([#31661](https://github.com/ionic-team/ionic-framework/issues/31661)) ([067f4ad](https://github.com/ionic-team/ionic-framework/commit/067f4ad78fb4b23ebc8e0c4c6ecfc8d29b623f76)), closes [#31619](https://github.com/ionic-team/ionic-framework/issues/31619) [ionic-team/ionic-docs#4809](https://github.com/ionic-team/ionic-docs/issues/4809)
+* **range:** report which knob moved in knob move events ([#31754](https://github.com/ionic-team/ionic-framework/issues/31754)) ([79f9891](https://github.com/ionic-team/ionic-framework/commit/79f98911160541892b92d96c367b4bded0e1b117)), closes [#25216](https://github.com/ionic-team/ionic-framework/issues/25216) [#30952](https://github.com/ionic-team/ionic-framework/issues/30952)
+* **toggle:** add checkedIcon and uncheckedIcon props ([#31774](https://github.com/ionic-team/ionic-framework/issues/31774)) ([35fc1c0](https://github.com/ionic-team/ionic-framework/commit/35fc1c0324ba8672e4ad254170deef7faeca57c2)), closes [#30996](https://github.com/ionic-team/ionic-framework/issues/30996)
+
+
+## [9.0.16](https://github.com/ionic-team/ionic-framework/compare/v9.0.15...v9.0.16) (2026-12-09)
+
+### Bug Fixes
+
+* **angular:** update page revealed by swipe back ([#31856](https://github.com/ionic-team/ionic-framework/issues/31856)) ([c97274d](https://github.com/ionic-team/ionic-framework/commit/c97274d354c955388b149f8ab43b1c23c8ff23cc)), closes [#31851](https://github.com/ionic-team/ionic-framework/issues/31851)
+
+
+## [9.0.15](https://github.com/ionic-team/ionic-framework/compare/v9.0.14...v9.0.15) (2026-12-02)
+
+**Note:** Version bump only for package @ionic/angular
+
+
+
+
+
+## [9.0.14](https://github.com/ionic-team/ionic-framework/compare/v9.0.13...v9.0.14) (2026-11-25)
+
+**Note:** Version bump only for package @ionic/angular
+
+
+
+
+
+## [9.0.13](https://github.com/ionic-team/ionic-framework/compare/v9.0.12...v9.0.13) (2026-11-20)
+
+### Bug Fixes
+
+* **angular:** go back in browser history when popping to the previous view ([#31752](https://github.com/ionic-team/ionic-framework/issues/31752)) ([fd0ac5e](https://github.com/ionic-team/ionic-framework/commit/fd0ac5e9f340766e19f093852e596d67cd9b567a)), closes [#23448](https://github.com/ionic-team/ionic-framework/issues/23448) [#17752](https://github.com/ionic-team/ionic-framework/issues/17752) [#28307](https://github.com/ionic-team/ionic-framework/issues/28307)
+* **deps:** update ionicons to v8.1.1 for svg sanitization fix ([#31790](https://github.com/ionic-team/ionic-framework/issues/31790)) ([2040b22](https://github.com/ionic-team/ionic-framework/commit/2040b22afd8a8236ebe6444ef52db88ffcff2118)), closes [#31789](https://github.com/ionic-team/ionic-framework/issues/31789)
+
+
+## [9.0.12](https://github.com/ionic-team/ionic-framework/compare/v9.0.11...v9.0.12) (2026-11-17)
+
+**Note:** Version bump only for package @ionic/angular
+
+
+
+
+
+## [9.0.11](https://github.com/ionic-team/ionic-framework/compare/v9.0.10...v9.0.11) (2026-11-11)
+
+**Note:** Version bump only for package @ionic/angular
+
+
+
+
+
+## [9.0.10](https://github.com/ionic-team/ionic-framework/compare/v9.0.9...v9.0.10) (2026-10-28)
+
+**Note:** Version bump only for package @ionic/angular
+
+
+
+
+
 ## [9.0.9](https://github.com/ionic-team/ionic-framework/compare/v9.0.8...v9.0.9) (2026-10-21)
 
 ### Bug Fixes
