@@ -127,6 +127,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
       );
 
       // The checkmark icon should not be announced
+      // TODO(FW-8172): the name should not include the helper text
       await expect(page.locator('main')).toMatchAriaSnapshot(`
         - main:
           - /children: deep-equal
