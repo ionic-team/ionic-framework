@@ -31,11 +31,11 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
           - /children: deep-equal
           - radiogroup "Plan":
             - text: Helper text Plan
-            - radio "Basic"
+            - radio "Basic" [checked=false]
             - radio "Pro" [checked]
-            - radio "Team" [disabled]
+            - radio "Team" [checked=false] [disabled]
           - radiogroup "Aria label":
-            - radio "A"
+            - radio "A" [checked=false]
       `);
     });
   });
