@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import type { Locator } from '@playwright/test';
+import type { E2EPage } from '@utils/test/playwright';
 import { configs, test } from '@utils/test/playwright';
 
 /**
@@ -667,6 +668,22 @@ configs({ modes: ['ios'] }).forEach(({ title, config }) => {
   });
 
   test.describe(title('input-otp: focus functionality'), () => {
+    test('should focus the tabbable input box when the host is focused', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8186',
+      });
+
+      await page.setContent(`<ion-input-otp aria-label="Code" value="12"></ion-input-otp>`, config);
+
+      const inputOtp = page.locator('ion-input-otp');
+
+      // Overlay focus traps focus the host, so it has to hand focus to the
+      // first empty box on its own.
+      await inputOtp.evaluate((el: HTMLIonInputOtpElement) => el.focus());
+      await expect(inputOtp.locator('input').nth(2)).toBeFocused();
+    });
+
     test('should focus the first input box when tabbed to', async ({ page }) => {
       await page.setContent(`<ion-input-otp>Description</ion-input-otp>`, config);
 
@@ -1281,6 +1298,243 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       });
       const lastInput = page.locator('ion-input-otp input').last();
       await expect(lastInput).toBeFocused();
+    });
+  });
+});
+
+/**
+ * Focus trapping is the same across modes & directions
+ */
+configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('input-otp: overlay focus trap'), () => {
+    const presentModal = async (page: E2EPage) => {
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      const modal = page.locator('ion-modal');
+
+      await modal.evaluate((el: HTMLIonModalElement) => el.present());
+      await ionModalDidPresent.next();
+      await expect(modal.locator('.modal-wrapper')).toBeFocused();
+    };
+
+    test('should be a tab stop in DOM order inside an overlay focus trap', async ({ page, pageUtils }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8186',
+      });
+
+      await page.setContent(
+        `
+        <ion-modal>
+          <button id="first">First</button>
+          <ion-input-otp aria-label="Code"></ion-input-otp>
+          <button id="last">Last</button>
+        </ion-modal>
+      `,
+        config
+      );
+
+      await presentModal(page);
+
+      const firstButton = page.locator('#first');
+      const lastButton = page.locator('#last');
+      const inputOtp = page.locator('ion-input-otp');
+      const firstBox = inputOtp.locator('input').first();
+
+      await firstButton.focus();
+
+      // Tab goes through the input group and wraps at the end
+      await pageUtils.pressKeys('Tab');
+      await expect(firstBox).toBeFocused();
+      await expect(inputOtp).toHaveClass(/has-focus/);
+
+      await pageUtils.pressKeys('Tab');
+      await expect(lastButton).toBeFocused();
+      await expect(inputOtp).not.toHaveClass(/has-focus/);
+
+      await pageUtils.pressKeys('Tab');
+      await expect(firstButton).toBeFocused();
+
+      // Shift+Tab wraps at the start and steps back into the input group
+      await pageUtils.pressKeys('Shift+Tab');
+      await expect(lastButton).toBeFocused();
+
+      await pageUtils.pressKeys('Shift+Tab');
+      await expect(firstBox).toBeFocused();
+      await expect(inputOtp).toHaveClass(/has-focus/);
+
+      await pageUtils.pressKeys('Shift+Tab');
+      await expect(firstButton).toBeFocused();
+    });
+
+    /**
+     * An item only becomes a tab stop of its own when it carries
+     * `ion-focusable`, which the trap cannot focus, so the input group must
+     * be found through the item without the item taking the stop.
+     */
+    test('should be a tab stop inside an overlay focus trap when inside an item', async ({
+      page,
+      pageUtils,
+    }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8186',
+      });
+
+      await page.setContent(
+        `
+        <ion-modal>
+          <button id="first">First</button>
+          <ion-item>
+            <ion-input-otp aria-label="Code"></ion-input-otp>
+          </ion-item>
+          <button id="last">Last</button>
+        </ion-modal>
+      `,
+        config
+      );
+
+      await presentModal(page);
+
+      const firstButton = page.locator('#first');
+      const lastButton = page.locator('#last');
+      const inputOtp = page.locator('ion-input-otp');
+
+      await firstButton.focus();
+
+      await pageUtils.pressKeys('Tab');
+      await expect(inputOtp.locator('input').first()).toBeFocused();
+
+      await pageUtils.pressKeys('Tab');
+      await expect(lastButton).toBeFocused();
+    });
+
+    test('should be the wrap target of an overlay focus trap', async ({ page, pageUtils }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8186',
+      });
+
+      await page.setContent(
+        `
+        <ion-modal>
+          <button id="first">First</button>
+          <ion-input-otp aria-label="Code"></ion-input-otp>
+        </ion-modal>
+      `,
+        config
+      );
+
+      await presentModal(page);
+
+      const firstButton = page.locator('#first');
+      const inputOtp = page.locator('ion-input-otp');
+
+      await firstButton.focus();
+
+      // The input group is the last focusable element, so tabbing backwards
+      // from the first one wraps to it only if the focus trap knows about it.
+      await pageUtils.pressKeys('Shift+Tab');
+      await expect(inputOtp.locator('input').first()).toBeFocused();
+      await expect(inputOtp).toHaveClass(/has-focus/);
+    });
+
+    test('should be the first tab stop of an overlay focus trap', async ({ page, pageUtils }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8186',
+      });
+
+      await page.setContent(
+        `
+        <ion-modal>
+          <ion-input-otp aria-label="Code"></ion-input-otp>
+          <button id="last">Last</button>
+        </ion-modal>
+      `,
+        config
+      );
+
+      await presentModal(page);
+
+      const inputOtp = page.locator('ion-input-otp');
+
+      // The first Tab after presenting goes to the first focusable element.
+      await pageUtils.pressKeys('Tab');
+      await expect(inputOtp.locator('input').first()).toBeFocused();
+      await expect(inputOtp).toHaveClass(/has-focus/);
+    });
+
+    test('should focus the first empty input box when tabbed to inside an overlay focus trap', async ({
+      page,
+      pageUtils,
+    }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8186',
+      });
+
+      await page.setContent(
+        `
+        <ion-modal>
+          <button id="first">First</button>
+          <ion-input-otp aria-label="Code" value="12"></ion-input-otp>
+        </ion-modal>
+      `,
+        config
+      );
+
+      await presentModal(page);
+
+      const firstButton = page.locator('#first');
+      const inputOtp = page.locator('ion-input-otp');
+
+      await firstButton.focus();
+
+      // The trap focuses the host, which has to hand focus to the
+      // tabbable box rather than the first one.
+      await pageUtils.pressKeys('Tab');
+      await expect(inputOtp.locator('input').nth(2)).toBeFocused();
+    });
+
+    /**
+     * Form-associated components treat any `disabled` attribute value as
+     * disabled, so `disabled="false"` is excluded like `disabled="true"`.
+     */
+    ['true', 'false'].forEach((value) => {
+      test(`should not be a tab stop inside an overlay focus trap with disabled="${value}"`, async ({
+        page,
+        pageUtils,
+      }, testInfo) => {
+        testInfo.annotations.push({
+          type: 'issue',
+          description: 'FW-8186',
+        });
+
+        await page.setContent(
+          `
+          <ion-modal>
+            <button id="first">First</button>
+            <button id="last">Last</button>
+            <ion-input-otp aria-label="Code" disabled="${value}"></ion-input-otp>
+          </ion-modal>
+        `,
+          config
+        );
+
+        await presentModal(page);
+
+        const firstButton = page.locator('#first');
+        const lastButton = page.locator('#last');
+        const inputOtp = page.locator('ion-input-otp');
+
+        await firstButton.focus();
+
+        // The disabled input group is the last element, so tabbing backwards
+        // from the first one lands on the last button only if the trap skips it.
+        await pageUtils.pressKeys('Shift+Tab');
+        await expect(lastButton).toBeFocused();
+        await expect(inputOtp).not.toHaveClass(/has-focus/);
+      });
     });
   });
 });

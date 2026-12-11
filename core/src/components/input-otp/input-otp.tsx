@@ -319,6 +319,13 @@ export class InputOTP implements ComponentInterface {
   componentDidLoad() {
     this.updateTabIndexes();
     this.updateElementInternals();
+
+    // Override focus() to delegate to the tabbable input box. The host has
+    // no tabindex and the inputs live in the Shadow DOM, so without this
+    // the overlay focus trap focusing the host would leave focus where it was.
+    this.el.focus = () => {
+      this.setFocus();
+    };
   }
 
   componentDidRender() {

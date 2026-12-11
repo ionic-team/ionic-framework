@@ -10,10 +10,11 @@ export interface ClickController {
 
 /**
  * Content that handles its own click, so clicking it should not also activate
- * the form control.
+ * the form control. `ion-input-otp` is listed by tag because it never carries
+ * the `ion-focusable` class.
  */
 const INTERACTIVE_CONTENT =
-  'a[href], button, details, embed, iframe, select, textarea, input:not([type="hidden"]), audio[controls], video[controls], [contenteditable]:not([contenteditable="false"]), .ion-activatable, .ion-focusable';
+  'a[href], button, details, embed, iframe, select, textarea, input:not([type="hidden"]), audio[controls], video[controls], [contenteditable]:not([contenteditable="false"]), ion-input-otp, .ion-activatable, .ion-focusable';
 
 /**
  * The content slotted into a form control's start or end slot that a click
