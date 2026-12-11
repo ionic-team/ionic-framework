@@ -130,12 +130,12 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
       await expect(page.locator('main')).toMatchAriaSnapshot(`
         - main:
           - /children: deep-equal
-          - switch "Unchecked"
+          - switch "Unchecked" [checked=false]
           - switch "Checked" [checked]
-          - switch "Disabled" [disabled]
-          - switch "Aria label"
-          - switch "On off labels"
-          - switch "With helper text Helper text"
+          - switch "Disabled" [checked=false] [disabled]
+          - switch "Aria label" [checked=false]
+          - switch "On off labels" [checked=false]
+          - switch "With helper text Helper text" [checked=false]
       `);
     });
   });

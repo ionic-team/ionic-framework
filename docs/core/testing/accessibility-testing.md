@@ -82,6 +82,8 @@ Use [`toMatchAriaSnapshot`](https://playwright.dev/docs/aria-snapshots) to check
 
 Use `- /children: equal` when the test checks what is exposed, such as elements that should be hidden. Without it, the snapshot still passes when the page exposes extra elements, such as a separator. It only applies to direct children; use `deep-equal` to check every level. Leave it off when the test only checks one element's name, role or state, so unrelated content changes don't break it.
 
+A state left out of the snapshot matches any value, so `- checkbox "Unchecked"` also passes when the checkbox is checked. When the test is about a state, write its false value too, such as `[checked=false]` or `[expanded=false]`.
+
 ```ts
 await expect(page.locator('ion-breadcrumbs')).toMatchAriaSnapshot(`
   - /children: equal
