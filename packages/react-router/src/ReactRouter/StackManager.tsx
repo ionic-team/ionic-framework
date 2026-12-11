@@ -1762,7 +1762,11 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
           if (newLeavingElement) {
             this.routerOutletElement.appendChild(newLeavingElement);
             await runCommit(enteringViewItem.ionPageElement, newLeavingElement);
-            this.routerOutletElement.removeChild(newLeavingElement);
+            /**
+             * The outlet ref can be null here if the outlet unmounted or a
+             * Suspense fallback hid it during the animation.
+             */
+            newLeavingElement.remove();
           }
         } else {
           /**

@@ -61,6 +61,9 @@ const Main: React.FC = () => {
           <IonItem routerLink="/outlet-unmount-before-ready">
             <IonLabel>Outlet Unmount Before Ready</IonLabel>
           </IonItem>
+          <IonItem routerLink="/same-view-outlet-unmount/apple">
+            <IonLabel>Same View Outlet Unmount</IonLabel>
+          </IonItem>
         </IonList>
 
         <IonList>
