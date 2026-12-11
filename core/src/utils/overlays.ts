@@ -46,6 +46,7 @@ export const activeAnimations = new WeakMap<OverlayInterface, Animation[]>();
 
 type OverlayWithFocusTrapProps = HTMLIonOverlayElement & {
   focusTrap?: boolean;
+  keyboardClose?: boolean;
   showBackdrop?: boolean;
   backdropBreakpoint?: number;
 };
@@ -852,10 +853,16 @@ export const cleanupRootFocusTrapAccessibility = () => {
  * below, which have to stay in lockstep.
  */
 const applyRootLock = (el: OverlayWithFocusTrapProps) => {
+  const viewContainer = getViewContainer();
   // Hiding the container the overlay now sits in would hide the overlay too.
-  if (!getViewContainer()?.contains(el)) {
+  const containsOverlay = !!viewContainer?.contains(el);
+  // With keyboardClose false, focus stays in the page, so the page stays visible.
+  const keepsPageFocus = el.keyboardClose === false && !!viewContainer?.contains(document.activeElement);
+
+  if (!containsOverlay && !keepsPageFocus) {
     setRootAriaHidden(true);
   }
+
   document.body.classList.add(BACKDROP_NO_SCROLL);
 };
 
@@ -905,7 +912,7 @@ export const present = async <OverlayPresentOptions>(
    * from returning focus as a result.
    */
   if (overlay.el.tagName !== 'ION-TOAST') {
-    restoreElementFocus(overlay.el);
+    restoreElementFocus(overlay.el, overlay.keyboardClose);
   }
 
   /**
@@ -1004,14 +1011,19 @@ export const present = async <OverlayPresentOptions>(
  * to where they were before they
  * opened the overlay.
  */
-const restoreElementFocus = async (overlayEl: any) => {
+const restoreElementFocus = async (overlayEl: any, keyboardClose?: boolean) => {
   let previousElement = document.activeElement as HTMLElement | null;
   if (!previousElement) {
     return;
   }
 
-  // Ensure active element is blurred to prevent a11y warning issues
-  previousElement.blur();
+  /**
+   * Blur the active element to prevent a11y warnings, unless the overlay
+   * opted out of closing the keyboard, since blurring would close it.
+   */
+  if (keyboardClose !== false) {
+    previousElement.blur();
+  }
 
   const shadowRoot = previousElement?.shadowRoot;
   if (shadowRoot) {

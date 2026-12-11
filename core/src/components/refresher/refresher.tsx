@@ -144,14 +144,6 @@ export class Refresher implements ComponentInterface {
    */
   @Event() ionPull!: EventEmitter<void>;
 
-  // TODO(FW-7044): Remove this in a major release
-  /**
-   * Emitted when the user begins to start pulling down.
-   *
-   * @deprecated Use `ionPullStart` instead.
-   */
-  @Event() ionStart!: EventEmitter<void>;
-
   /**
    * Emitted when the user begins to start pulling down.
    */
@@ -245,7 +237,6 @@ export class Refresher implements ComponentInterface {
         if (this.pointerDown) {
           if (!this.didStart) {
             this.didStart = true;
-            this.ionStart.emit();
             this.ionPullStart.emit();
           }
 
@@ -274,7 +265,7 @@ export class Refresher implements ComponentInterface {
           if (!this.didRefresh) {
             this.beginRefresh();
             this.didRefresh = true;
-            hapticImpact({ style: ImpactStyle.Light });
+            hapticImpact(this.el, { style: ImpactStyle.Light });
 
             /**
              * Clear focus from any active element to prevent scroll jumps
@@ -429,7 +420,6 @@ export class Refresher implements ComponentInterface {
           const animation = createPullingAnimation(animationType, pullingRefresherIcon, this.el);
           ev.data.animation = animation;
           animation.progressStart(false, 0);
-          this.ionStart.emit();
           this.ionPullStart.emit();
           this.animations.push(animation);
 
@@ -756,7 +746,6 @@ export class Refresher implements ComponentInterface {
     // emit "start" if it hasn't started yet
     if (!this.didStart) {
       this.didStart = true;
-      this.ionStart.emit();
       this.ionPullStart.emit();
     }
 
