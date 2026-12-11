@@ -15,8 +15,8 @@ const IOS_MODE = 'ionic:mode=ios';
  * as the leaving view and hidden. Any two navigations outside the outlet
  * before returning trigger the bug.
  */
-test.describe('swipe-preserved page stays visible', () => {
-  test('only the current page is visible when re-entering the outlet at a different page', async ({ page }) => {
+test.describe('ionPage outlet re-entry after a preserved page', () => {
+  test('should only show the current page when re-entering the outlet at a different page', async ({ page }) => {
     await page.goto(`/swipe-preserved-page/onboarding/step1?${IOS_MODE}`);
     await ionPageVisible(page, 'swipe-step-1');
 

@@ -640,11 +640,7 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
 
     const shouldSkipAnimation = this.applySkipAnimationIfNeeded(enteringViewItem, transitionLeavingViewItem);
 
-    // When the transition has no leaving page to hide (the leaving view
-    // lookup missed), hide any other visible view in this outlet so a
-    // preserved or stale page does not stay on screen. It is given the page
-    // that will animate out, so it never hides the page behind a page-less
-    // leaving view. See hideOtherVisibleViews.
+    // Pass the page that will animate out so the page behind a page-less view isn't hidden.
     this.hideOtherVisibleViews(enteringViewItem, transitionLeavingViewItem);
 
     this.transitionPage(routeInfo, enteringViewItem, transitionLeavingViewItem, undefined, false, shouldSkipAnimation);
@@ -948,20 +944,9 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
   }
 
   /**
-   * Hides every other visible view in this outlet when the transition has no
-   * leaving page to hide.
-   *
-   * This covers the cases where the leaving view lookup misses: re-entering
-   * an outlet whose preserved page is still visible after the swipe-back
-   * preservation in handleOutOfScopeOutlet (#31708), and a redirect that
-   * lands before the intermediate route's page registers (#31709 path B).
-   * In both cases the entering view is ready and the transition hides
-   * nothing, so any other visible view would stay on screen.
-   *
-   * Mirrors the hide-all-others fallback in handleWaitingForIonPage (the
-   * Navigate branch and the ionPageWaitTimeout path), except the leaving
-   * view is excluded here: transitionPage hides it once the entering view
-   * is visible, and hiding it early would break the transition animation.
+   * When the transition has no leaving page to animate out, hides any other
+   * visible page in this outlet so a stale or preserved page doesn't stay on
+   * screen. Container routes stay visible when entering a container route.
    */
   private hideOtherVisibleViews(enteringViewItem: ViewItem, leavingViewItem: ViewItem | undefined): void {
     if (leavingViewItem?.ionPageElement) {
@@ -971,7 +956,7 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
     const enteringRoutePath = enteringViewItem.reactElement?.props?.path as string | undefined;
     const allViewsInOutlet = this.context.getViewItemsForOutlet(this.id);
     for (const viewItem of allViewsInOutlet) {
-      if (viewItem === enteringViewItem || viewItem === leavingViewItem) {
+      if (viewItem === enteringViewItem) {
         continue;
       }
       if (!viewItem.mount || !viewItem.ionPageElement || !isViewVisible(viewItem.ionPageElement)) {
