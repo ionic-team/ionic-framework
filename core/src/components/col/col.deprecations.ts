@@ -153,7 +153,7 @@ export const warnDeprecatedPushPullProps = (col: Col, el: HTMLElement) => {
     col.pushXs
   ) {
     warnOnce(
-      '[ion-col] - The pull and push properties are deprecated and will be removed in a future major version. Use the combination of size and order properties to achieve the same effect.',
+      '[ion-col] - The pull and push properties are deprecated and will be removed in a future major version. Use the combination of size and order properties to achieve the same effect, or offset when a column only needs to move toward the end.',
       el
     );
   }
