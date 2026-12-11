@@ -13,7 +13,10 @@
 // ----------------------------------------------------------------
 
 ion-item {
-  --border-width: #{globals.$ion-border-size-0};
+  @include globals.item-line(line, false);
+}
+
+ion-item {
   --background-focused: transparent;
   --background-focused-opacity: 1;
   --background-hover: #{globals.$ion-bg-neutral-subtlest-press};
