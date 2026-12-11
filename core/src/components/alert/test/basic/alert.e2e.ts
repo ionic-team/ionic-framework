@@ -124,6 +124,106 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ config, title }) => 
   });
 });
 
+/**
+ * This behavior does not vary across directions.
+ */
+configs({ directions: ['ltr'] }).forEach(({ config, screenshot, title }) => {
+  test.describe(title('alert: stacked button order'), () => {
+    const openAlert = async (page: E2EPage, buttons: unknown[]) => {
+      await page.setContent(
+        `
+          <ion-alert header="Alert"></ion-alert>
+
+          <script>
+            const alert = document.querySelector('ion-alert');
+            alert.buttons = ${JSON.stringify(buttons)};
+          </script>
+        `,
+        config
+      );
+
+      const ionAlertDidPresent = await page.spyOnEvent('ionAlertDidPresent');
+      await page.locator('ion-alert').evaluate((el: HTMLIonAlertElement) => el.present());
+      await ionAlertDidPresent.next();
+    };
+
+    /**
+     * Returns the button labels from top to bottom, and checks
+     * that the DOM order matches so tab order follows the screen.
+     */
+    const getStackedOrder = async (page: E2EPage) => {
+      const buttons = page.locator('ion-alert .alert-button');
+      const domOrder = await buttons.allTextContents();
+      const tops = await buttons.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
+      expect(tops).toEqual([...tops].sort((a, b) => a - b));
+      return domOrder;
+    };
+
+    test('should render the cancel button last when two buttons wrap', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/26367',
+      });
+
+      await openAlert(page, [{ text: 'Cancel Cancel Cancel Cancel', role: 'cancel' }, { text: 'Confirm' }]);
+
+      await expect(page.locator('ion-alert .alert-button-group')).toHaveClass(/alert-button-group-vertical/);
+      expect(await getStackedOrder(page)).toEqual(['Confirm', 'Cancel Cancel Cancel Cancel']);
+      await expect(page.locator('ion-alert .alert-wrapper')).toHaveScreenshot(screenshot('alert-stacked-cancel-last'));
+    });
+
+    test('should render the cancel button last when there are more than two buttons', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/26367',
+      });
+
+      await openAlert(page, [
+        { text: 'Cancel', role: 'cancel' },
+        { text: 'Regular' },
+        { text: 'Delete', role: 'destructive' },
+      ]);
+
+      expect(await getStackedOrder(page)).toEqual(['Regular', 'Delete', 'Cancel']);
+    });
+
+    test('should keep focus on the same button when the buttons start to wrap', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/26367',
+      });
+
+      await openAlert(page, [
+        { text: 'Cancel', role: 'cancel' },
+        { text: 'Delete', role: 'destructive' },
+      ]);
+
+      const buttonGroup = page.locator('ion-alert .alert-button-group');
+      await expect(buttonGroup).not.toHaveClass(/alert-button-group-vertical/);
+
+      await page.locator('ion-alert .alert-button').first().focus();
+
+      // Larger text makes the buttons wrap, like zooming in does
+      await page.evaluate(() => (document.documentElement.style.fontSize = '36px'));
+      await expect(buttonGroup).toHaveClass(/alert-button-group-vertical/);
+
+      await expect(page.locator('ion-alert .alert-button:focus')).toHaveText('Cancel');
+    });
+
+    test('should keep the given order when two buttons do not wrap', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/26367',
+      });
+
+      await openAlert(page, [{ text: 'Cancel', role: 'cancel' }, { text: 'OK' }]);
+
+      await expect(page.locator('ion-alert .alert-button-group')).not.toHaveClass(/alert-button-group-vertical/);
+      expect(await page.locator('ion-alert .alert-button').allTextContents()).toEqual(['Cancel', 'OK']);
+    });
+  });
+});
+
 configs({ palettes: ['light', 'dark'] }).forEach(({ config, screenshot, title }) => {
   test.describe(title('should not have visual regressions'), () => {
     test('more than two buttons', async ({ page }) => {
