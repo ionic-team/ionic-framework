@@ -95,6 +95,14 @@ await expect(page.locator('ion-breadcrumbs')).toMatchAriaSnapshot(`
 
 For a full example, refer to [Breadcrumbs](/core/src/components/breadcrumbs/test/a11y/breadcrumbs.e2e.ts).
 
+Snapshots don't include descriptions, such as the helper or error text a form control points to with `aria-describedby`. Check those with [`toHaveAccessibleDescription`](https://playwright.dev/docs/api/class-locatorassertions#locator-assertions-to-have-accessible-description), which fails when the description doesn't resolve, not only when the attribute is missing:
+
+```ts
+await expect(page.getByRole('textbox', { name: 'Email' })).toHaveAccessibleDescription('Helper text');
+```
+
+For a full example, refer to [Input](/core/src/components/input/test/a11y/input.e2e.ts).
+
 ### Updating snapshots
 
 Aria snapshots are written inline in the test file, so the screenshot update scripts and the CI update job don't change them. Under `--update-snapshots`, which those scripts pass, a failing aria snapshot is reported as passing and its received tree is written to `test-results/rebaselines.patch` instead.

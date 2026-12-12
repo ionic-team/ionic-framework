@@ -119,4 +119,24 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
       `);
     });
   });
+
+  test.describe(title('textarea: accessible description'), () => {
+    test('should describe the textarea with the helper text', async ({ page }) => {
+      await page.setContent(
+        `<ion-textarea label="Comments" helper-text="Helper text" error-text="Error text"></ion-textarea>`,
+        config
+      );
+
+      await expect(page.getByRole('textbox', { name: 'Comments' })).toHaveAccessibleDescription('Helper text');
+    });
+
+    test('should describe the textarea with the error text when invalid', async ({ page }) => {
+      await page.setContent(
+        `<ion-textarea label="Comments" class="ion-invalid ion-touched" helper-text="Helper text" error-text="Error text"></ion-textarea>`,
+        config
+      );
+
+      await expect(page.getByRole('textbox', { name: 'Comments' })).toHaveAccessibleDescription('Error text');
+    });
+  });
 });
