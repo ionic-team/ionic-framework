@@ -5,7 +5,7 @@ import { isBreakpointMap } from '@utils/breakpoints';
 import { printIonWarning } from '@utils/logging';
 
 import type { Col } from './col';
-import type { IonColBreakpointValues, IonColProperty } from './col.interface';
+import type { IonColBreakpointValues, IonColResolvableProperty } from './col.interface';
 import { ION_COL_PROPERTIES } from './col.interface';
 
 /**
@@ -66,7 +66,7 @@ const formatBreakpointValues = (values: IonColBreakpointValues): string => {
  * @param property The responsive property to collect values for.
  * @return The values keyed by breakpoint.
  */
-export const getLegacyBreakpointValues = (col: Col, property: IonColProperty): IonColBreakpointValues => {
+export const getLegacyBreakpointValues = (col: Col, property: IonColResolvableProperty): IonColBreakpointValues => {
   const values: IonColBreakpointValues = {};
 
   for (const breakpoint of LEGACY_BREAKPOINTS) {
@@ -132,7 +132,7 @@ export const warnDeprecatedBreakpointProps = (col: Col, el: HTMLElement) => {
 };
 
 /**
- * Warn that the `push` and `pull` properties no longer do anything.
+ * Warn that the `push` and `pull` properties are deprecated.
  *
  * @param col The column to check.
  * @param el The column element the warning refers to.
@@ -153,7 +153,7 @@ export const warnDeprecatedPushPullProps = (col: Col, el: HTMLElement) => {
     col.pushXs
   ) {
     warnOnce(
-      '[ion-col] - The pull and push properties are deprecated and no longer work, in favor of the order and size properties.',
+      '[ion-col] - The pull and push properties are deprecated and will be removed in a future major version. Use the combination of size and order properties to achieve the same effect, or offset when a column only needs to move toward the end.',
       el
     );
   }

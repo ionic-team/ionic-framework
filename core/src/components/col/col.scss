@@ -81,3 +81,23 @@
 
   @include mixins.margin-horizontal($margin-calc, 0);
 }
+
+// TODO(FW-7557): Remove this in v11.
+// The deprecated push and pull properties shift the column by the width of
+// the given number of columns, including their gaps, like offset does.
+:host(.col-push) {
+  $push-calc: calc(
+    var(--internal-col-unit-size) * var(--internal-col-push) + (var(--ion-row-gap, 0px) * var(--internal-col-push))
+  );
+
+  @include mixins.position-horizontal($push-calc, null);
+}
+
+// TODO(FW-7557): Remove this in v11.
+:host(.col-pull) {
+  $pull-calc: calc(
+    var(--internal-col-unit-size) * var(--internal-col-pull) + (var(--ion-row-gap, 0px) * var(--internal-col-pull))
+  );
+
+  @include mixins.position-horizontal(null, $pull-calc);
+}

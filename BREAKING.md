@@ -438,7 +438,9 @@ If both forms are set for the same property, the object form takes precedence, a
 
 <h5 id="version-10x-col-deprecated-push-and-pull-properties">Deprecated <code>push</code> and <code>pull</code> properties</h5>
 
-The `push` and `pull` properties have been disabled. They now log a deprecation warning and no longer affect layout. Use the `order` property to achieve a similar result.
+The `push` and `pull` properties have been deprecated in favor of the `size` and `order` properties. They continue to work and log a deprecation warning, but will be removed in a future major version.
+
+When a column only needs to move toward the end of the row, the `offset` property gives the same starting position. Unlike `push`, it also moves the columns that follow it.
 
 **Example 1: Swap two columns**
 
