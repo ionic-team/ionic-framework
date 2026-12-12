@@ -31,7 +31,14 @@ export const createSwipeToCloseGesture = (
    */
   const DISMISS_THRESHOLD = 0.5;
 
-  const height = el.offsetHeight;
+  /**
+   * The distance the modal moves between open and closed. The card
+   * animations move the wrapper by `100vh`, so this is the window height
+   * rather than the modal's own height, which is shorter when the app is
+   * resized, such as by the keyboard. It is read again on each gesture
+   * start in case the window was resized since.
+   */
+  let height = window.innerHeight;
   let isOpen = false;
   let canDismissBlocksGesture = false;
   let contentEl: HTMLElement | null = null;
@@ -86,6 +93,8 @@ export const createSwipeToCloseGesture = (
 
   const onStart = (detail: GestureDetail) => {
     const { deltaY } = detail;
+
+    height = window.innerHeight;
 
     /**
      * Firefox automatically selects the header text during drag
