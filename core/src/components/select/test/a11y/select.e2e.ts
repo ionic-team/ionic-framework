@@ -111,3 +111,49 @@ configs({ directions: ['ltr'] }).forEach(({ title, config, screenshot }) => {
     });
   });
 });
+
+/**
+ * This behavior does not vary across directions.
+ */
+configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('select: accessibility tree'), () => {
+    test('should expose the name and value', async ({ page }) => {
+      await page.setContent(
+        `
+        <main>
+          <ion-select label="Label prop" value="apple">
+            <ion-select-option value="apple">Apple</ion-select-option>
+            <ion-select-option value="banana">Banana</ion-select-option>
+          </ion-select>
+          <ion-select placeholder="Placeholder">
+            <div slot="label">Label slot</div>
+            <ion-select-option value="apple">Apple</ion-select-option>
+          </ion-select>
+          <ion-select aria-label="Aria label" value="banana">
+            <ion-select-option value="apple">Apple</ion-select-option>
+            <ion-select-option value="banana">Banana</ion-select-option>
+          </ion-select>
+          <ion-select label="Disabled" disabled="true">
+            <ion-select-option value="apple">Apple</ion-select-option>
+          </ion-select>
+        </main>
+      `,
+        config
+      );
+
+      // The selected text and the toggle icon should not be announced on their own
+      // TODO(FW-7029): the label should not also be exposed as text
+      await expect(page.locator('main')).toMatchAriaSnapshot(`
+        - main:
+          - /children: deep-equal
+          - text: Label prop
+          - button "Label prop, Apple"
+          - text: Label slot
+          - button "Label slot, Placeholder"
+          - button "Aria label, Banana"
+          - text: Disabled
+          - button "Disabled" [disabled]
+      `);
+    });
+  });
+});
