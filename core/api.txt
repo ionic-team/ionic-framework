@@ -15,6 +15,7 @@ ion-accordion-group,shadow
 ion-accordion-group,prop,animated,boolean,true,false,false
 ion-accordion-group,prop,disabled,boolean,false,false,false
 ion-accordion-group,prop,expand,"compact" | "inset",'compact',false,false
+ion-accordion-group,prop,headingLevel,1 | 2 | 3 | 4 | 5 | 6 | undefined,undefined,false,false
 ion-accordion-group,prop,mode,"ios" | "md",undefined,false,false
 ion-accordion-group,prop,multiple,boolean | undefined,undefined,false,false
 ion-accordion-group,prop,readonly,boolean,false,false,false
@@ -1306,20 +1307,23 @@ ion-datetime-button,prop,theme,"ios" | "md" | "ionic",undefined,false,false
 ion-datetime-button,part,native
 
 ion-divider,shadow
-ion-divider,prop,inset,boolean,false,false,false
-ion-divider,prop,spacing,"large" | "medium" | "small" | "xlarge" | "xsmall" | "xxlarge" | "xxsmall" | undefined,'medium',false,true
-ion-divider,css-prop,--margin-bottom,ionic
-ion-divider,css-prop,--margin-bottom,ios
-ion-divider,css-prop,--margin-bottom,md
-ion-divider,css-prop,--margin-top,ionic
-ion-divider,css-prop,--margin-top,ios
-ion-divider,css-prop,--margin-top,md
-ion-divider,css-prop,--padding-end,ionic
-ion-divider,css-prop,--padding-end,ios
-ion-divider,css-prop,--padding-end,md
-ion-divider,css-prop,--padding-start,ionic
-ion-divider,css-prop,--padding-start,ios
-ion-divider,css-prop,--padding-start,md
+ion-divider,prop,spacing,"large" | "medium" | "none" | "small" | "xlarge" | "xsmall" | "xxlarge" | "xxsmall" | undefined,undefined,false,true
+ion-divider,css-prop,--ion-divider-color
+ion-divider,css-prop,--ion-divider-spacing-large-margin-bottom
+ion-divider,css-prop,--ion-divider-spacing-large-margin-top
+ion-divider,css-prop,--ion-divider-spacing-medium-margin-bottom
+ion-divider,css-prop,--ion-divider-spacing-medium-margin-top
+ion-divider,css-prop,--ion-divider-spacing-small-margin-bottom
+ion-divider,css-prop,--ion-divider-spacing-small-margin-top
+ion-divider,css-prop,--ion-divider-spacing-xlarge-margin-bottom
+ion-divider,css-prop,--ion-divider-spacing-xlarge-margin-top
+ion-divider,css-prop,--ion-divider-spacing-xsmall-margin-bottom
+ion-divider,css-prop,--ion-divider-spacing-xsmall-margin-top
+ion-divider,css-prop,--ion-divider-spacing-xxlarge-margin-bottom
+ion-divider,css-prop,--ion-divider-spacing-xxlarge-margin-top
+ion-divider,css-prop,--ion-divider-spacing-xxsmall-margin-bottom
+ion-divider,css-prop,--ion-divider-spacing-xxsmall-margin-top
+ion-divider,css-prop,--ion-divider-thickness
 
 ion-fab,shadow
 ion-fab,prop,activated,boolean,false,false,false
@@ -1332,6 +1336,7 @@ ion-fab,method,close,close() => Promise<void>
 
 ion-fab-button,shadow
 ion-fab-button,prop,activated,boolean,false,false,false
+ion-fab-button,prop,animated,boolean,true,false,false
 ion-fab-button,prop,closeIcon,string | undefined,undefined,false,false
 ion-fab-button,prop,color,"danger" | "dark" | "light" | "medium" | "primary" | "secondary" | "success" | "tertiary" | "warning" | string & Record<never, never> | undefined,undefined,false,true
 ion-fab-button,prop,disabled,boolean,false,false,false
@@ -1420,10 +1425,12 @@ ion-fab-button,css-prop,--transition,ionic
 ion-fab-button,css-prop,--transition,ios
 ion-fab-button,css-prop,--transition,md
 ion-fab-button,part,close-icon
+ion-fab-button,part,inner
 ion-fab-button,part,native
 
 ion-fab-list,shadow
 ion-fab-list,prop,activated,boolean,false,false,false
+ion-fab-list,prop,animated,boolean | undefined,undefined,false,false
 ion-fab-list,prop,mode,"ios" | "md",undefined,false,false
 ion-fab-list,prop,side,"bottom" | "end" | "start" | "top",'bottom',false,false
 ion-fab-list,prop,theme,"ios" | "md" | "ionic",undefined,false,false
@@ -1622,7 +1629,10 @@ ion-input-otp,shadow
 ion-input-otp,prop,autocapitalize,string,'off',false,false
 ion-input-otp,prop,color,"danger" | "dark" | "light" | "medium" | "primary" | "secondary" | "success" | "tertiary" | "warning" | string & Record<never, never> | undefined,undefined,false,true
 ion-input-otp,prop,disabled,boolean,false,false,true
+ion-input-otp,prop,errorText,string | undefined,undefined,false,false
 ion-input-otp,prop,fill,"outline" | "solid" | undefined,'outline',false,false
+ion-input-otp,prop,helperText,string | undefined,undefined,false,false
+ion-input-otp,prop,inputLabelFormatter,((index: number, length: number) => string) | undefined,undefined,false,false
 ion-input-otp,prop,inputmode,"decimal" | "email" | "none" | "numeric" | "search" | "tel" | "text" | "url" | undefined,undefined,false,false
 ion-input-otp,prop,length,number,4,false,false
 ion-input-otp,prop,mode,"ios" | "md",undefined,false,false
@@ -1836,6 +1846,8 @@ ion-item,css-prop,--transition,md
 ion-item,part,container
 ion-item,part,detail-icon
 ion-item,part,inner
+ion-item,part,inner-line
+ion-item,part,line
 ion-item,part,native
 
 ion-item-divider,shadow
@@ -2555,7 +2567,6 @@ ion-refresher,event,ionPull,void,true
 ion-refresher,event,ionPullEnd,RefresherPullEndEventDetail,true
 ion-refresher,event,ionPullStart,void,true
 ion-refresher,event,ionRefresh,RefresherEventDetail,true
-ion-refresher,event,ionStart,void,true
 
 ion-refresher-content,none
 ion-refresher-content,prop,mode,"ios" | "md",undefined,false,false
@@ -3372,6 +3383,7 @@ ion-toast,part,wrapper
 ion-toggle,shadow
 ion-toggle,prop,alignment,"center" | "start" | undefined,undefined,false,false
 ion-toggle,prop,checked,boolean,false,false,false
+ion-toggle,prop,checkedIcon,string | undefined,undefined,false,false
 ion-toggle,prop,color,"danger" | "dark" | "light" | "medium" | "primary" | "secondary" | "success" | "tertiary" | "warning" | string & Record<never, never> | undefined,undefined,false,true
 ion-toggle,prop,disabled,boolean,false,false,false
 ion-toggle,prop,enableOnOffLabels,boolean | undefined,config.get('toggleOnOffLabels'),false,false
@@ -3383,6 +3395,7 @@ ion-toggle,prop,mode,"ios" | "md",undefined,false,false
 ion-toggle,prop,name,string,this.inputId,false,false
 ion-toggle,prop,required,boolean,false,false,false
 ion-toggle,prop,theme,"ios" | "md" | "ionic",undefined,false,false
+ion-toggle,prop,uncheckedIcon,string | undefined,undefined,false,false
 ion-toggle,prop,value,null | string | undefined,'on',false,false
 ion-toggle,event,ionBlur,void,true
 ion-toggle,event,ionChange,ToggleChangeEventDetail<any>,true
