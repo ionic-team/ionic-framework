@@ -176,4 +176,117 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
       await expect(page.getByRole('button', { name: 'Fruit' })).toHaveAccessibleDescription('Error text');
     });
   });
+
+  // TODO(FW-8177): the action sheet, popover and modal dialogs should be named after the select's label
+  test.describe(title('select: interfaces accessibility tree'), () => {
+    const options = `
+      <ion-select-option value="apple">Apple</ion-select-option>
+      <ion-select-option value="banana">Banana</ion-select-option>
+    `;
+
+    test('should expose the alert interface', async ({ page }) => {
+      await page.setContent(
+        `<ion-select label="Fruit" interface="alert" value="apple">${options}</ion-select>`,
+        config
+      );
+
+      const ionAlertDidPresent = await page.spyOnEvent('ionAlertDidPresent');
+      await page.locator('ion-select').click();
+      await ionAlertDidPresent.next();
+
+      await expect(page.locator('ion-alert')).toMatchAriaSnapshot(`
+        - /children: deep-equal
+        - alertdialog "Fruit":
+          - heading "Fruit" [level=2]
+          - radiogroup:
+            - radio "Apple" [checked]
+            - radio "Banana" [checked=false]
+          - button "Cancel"
+          - button "OK"
+      `);
+    });
+
+    test('should expose the action sheet interface', async ({ page }) => {
+      await page.setContent(
+        `<ion-select label="Fruit" interface="action-sheet" value="apple">${options}</ion-select>`,
+        config
+      );
+
+      const ionActionSheetDidPresent = await page.spyOnEvent('ionActionSheetDidPresent');
+      await page.locator('ion-select').click();
+      await ionActionSheetDidPresent.next();
+
+      await expect(page.locator('ion-action-sheet')).toMatchAriaSnapshot(`
+        - /children: deep-equal
+        - dialog:
+          - radiogroup:
+            - radio "Apple" [checked]
+            - radio "Banana" [checked=false]
+          - button "Cancel"
+      `);
+    });
+
+    test('should expose the popover interface', async ({ page }) => {
+      await page.setContent(
+        `<ion-select label="Fruit" interface="popover" value="apple">${options}</ion-select>`,
+        config
+      );
+
+      const ionPopoverDidPresent = await page.spyOnEvent('ionPopoverDidPresent');
+      await page.locator('ion-select').click();
+      await ionPopoverDidPresent.next();
+
+      await expect(page.locator('ion-popover')).toMatchAriaSnapshot(`
+        - /children: deep-equal
+        - dialog:
+          - list:
+            - radiogroup:
+              - radio "Apple" [checked]
+              - radio "Banana" [checked=false]
+      `);
+    });
+
+    test('should expose the modal interface', async ({ page }) => {
+      await page.setContent(
+        `<ion-select label="Fruit" interface="modal" value="apple">${options}</ion-select>`,
+        config
+      );
+
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      await page.locator('ion-select').click();
+      await ionModalDidPresent.next();
+
+      await expect(page.locator('ion-modal')).toMatchAriaSnapshot(`
+        - /children: deep-equal
+        - dialog:
+          - banner:
+            - button "Cancel"
+          - list:
+            - radiogroup:
+              - radio "Apple" [checked]
+              - radio "Banana" [checked=false]
+      `);
+    });
+
+    test('should expose the checkboxes when multiple', async ({ page }) => {
+      await page.setContent(
+        `<ion-select label="Fruit" interface="popover" multiple="true">${options}</ion-select>`,
+        config
+      );
+
+      const ionPopoverDidPresent = await page.spyOnEvent('ionPopoverDidPresent');
+      await page.locator('ion-select').click();
+      await ionPopoverDidPresent.next();
+
+      await expect(page.locator('ion-popover')).toMatchAriaSnapshot(`
+        - /children: deep-equal
+        - dialog:
+          - list:
+            - listitem:
+              - checkbox "Apple" [checked=false]
+            - listitem:
+              - checkbox "Banana" [checked=false]
+      `);
+    });
+  });
 });
