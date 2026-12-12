@@ -140,4 +140,26 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
       `);
     });
   });
+
+  // TODO(FW-8172): switch to test() once the description resolves. The host's
+  // aria-describedby points at the hint text inside the shadow root, so it's empty.
+  test.describe(title('checkbox: accessible description'), () => {
+    test.fail('should describe the checkbox with the helper text', async ({ page }) => {
+      await page.setContent(
+        `<ion-checkbox helper-text="Helper text" error-text="Error text">Agree</ion-checkbox>`,
+        config
+      );
+
+      await expect(page.getByRole('checkbox')).toHaveAccessibleDescription('Helper text');
+    });
+
+    test.fail('should describe the checkbox with the error text when invalid', async ({ page }) => {
+      await page.setContent(
+        `<ion-checkbox class="ion-invalid ion-touched" helper-text="Helper text" error-text="Error text">Agree</ion-checkbox>`,
+        config
+      );
+
+      await expect(page.getByRole('checkbox')).toHaveAccessibleDescription('Error text');
+    });
+  });
 });

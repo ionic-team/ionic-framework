@@ -61,6 +61,9 @@ const Main: React.FC = () => {
           <IonItem routerLink="/outlet-unmount-before-ready">
             <IonLabel>Outlet Unmount Before Ready</IonLabel>
           </IonItem>
+          <IonItem routerLink="/same-view-outlet-unmount/apple">
+            <IonLabel>Same View Outlet Unmount</IonLabel>
+          </IonItem>
         </IonList>
 
         <IonList>
@@ -96,6 +99,9 @@ const Main: React.FC = () => {
           </IonItem>
           <IonItem routerLink="/hidden-view-renders">
             <IonLabel>Hidden View Renders</IonLabel>
+          </IonItem>
+          <IonItem routerLink="/redirect-stale-commit/apple">
+            <IonLabel>Redirect Stale Commit</IonLabel>
           </IonItem>
         </IonList>
 

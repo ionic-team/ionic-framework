@@ -640,6 +640,9 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
 
     const shouldSkipAnimation = this.applySkipAnimationIfNeeded(enteringViewItem, transitionLeavingViewItem);
 
+    // Pass the page that will animate out so the page behind a page-less view isn't hidden.
+    this.hideOtherVisibleViews(enteringViewItem, transitionLeavingViewItem);
+
     this.transitionPage(routeInfo, enteringViewItem, transitionLeavingViewItem, undefined, false, shouldSkipAnimation);
 
     if (shouldUnmountLeavingViewItem && leavingViewItem && enteringViewItem !== leavingViewItem) {
@@ -937,6 +940,35 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
         hideIonPageElement(viewItem.ionPageElement);
         this.scheduleViewUnmount(viewItem);
       }
+    }
+  }
+
+  /**
+   * When the transition has no leaving page to animate out, hides any other
+   * visible page in this outlet so a stale or preserved page doesn't stay on
+   * screen. Container routes stay visible when entering a container route.
+   */
+  private hideOtherVisibleViews(enteringViewItem: ViewItem, leavingViewItem: ViewItem | undefined): void {
+    if (leavingViewItem?.ionPageElement) {
+      return;
+    }
+
+    const enteringRoutePath = enteringViewItem.reactElement?.props?.path as string | undefined;
+    const allViewsInOutlet = this.context.getViewItemsForOutlet(this.id);
+    for (const viewItem of allViewsInOutlet) {
+      if (viewItem === enteringViewItem) {
+        continue;
+      }
+      if (!viewItem.mount || !viewItem.ionPageElement || !isViewVisible(viewItem.ionPageElement)) {
+        continue;
+      }
+      // Don't hide container routes when entering a container route
+      // (e.g., /tabs/* and /settings/* coexist for tab switching).
+      const viewRoutePath = viewItem.reactElement?.props?.path as string | undefined;
+      if (viewRoutePath?.endsWith('/*') && enteringRoutePath?.endsWith('/*')) {
+        continue;
+      }
+      hideIonPageElement(viewItem.ionPageElement);
     }
   }
 
@@ -1746,6 +1778,15 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
         showIonPageElement(leavingEl);
       }
 
+      /**
+       * Same idea for enteringEl: if a newer transition showed a different
+       * page, the core commit just made this stale page visible again. A
+       * redirect mid-transition would otherwise leave it on top.
+       */
+      if (myGeneration !== this.transitionGeneration && enteringEl !== this.transitionEnteringElement) {
+        hideIonPageElement(enteringEl);
+      }
+
       if (!progressAnimation) {
         enteringEl.classList.remove('ion-page-invisible');
       }
@@ -1762,7 +1803,11 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
           if (newLeavingElement) {
             this.routerOutletElement.appendChild(newLeavingElement);
             await runCommit(enteringViewItem.ionPageElement, newLeavingElement);
-            this.routerOutletElement.removeChild(newLeavingElement);
+            /**
+             * The outlet ref can be null here if the outlet unmounted or a
+             * Suspense fallback hid it during the animation.
+             */
+            newLeavingElement.remove();
           }
         } else {
           /**
