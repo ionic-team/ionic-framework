@@ -1,4 +1,96 @@
-import { scrollToFragment, waitUntilNavNode } from '../utils/dom';
+import type { RouteID } from '../utils/interface';
+import { readNavState, scrollToFragment, waitUntilNavNode } from '../utils/dom';
+
+describe('readNavState', () => {
+  const createOutlet = (tag: string, routeId?: RouteID) => {
+    const el = document.createElement(tag) as any;
+    el.getRouteId = jest.fn().mockResolvedValue(routeId);
+    return el;
+  };
+
+  /**
+   * Builds body > div > ion-tabs with tab-one active and a nested outlet inside tab-two.
+   */
+  const createTree = () => {
+    const nestedOutlet = createOutlet('ion-router-outlet', { id: 'page-two', element: undefined });
+    const tabTwo = document.createElement('ion-tab');
+    const tabTwoContent = document.createElement('div');
+    tabTwoContent.appendChild(nestedOutlet);
+    tabTwo.appendChild(tabTwoContent);
+    const tabOne = document.createElement('ion-tab');
+
+    const tabs = createOutlet('ion-tabs', { id: 'tab-one', element: tabOne });
+    tabs.appendChild(tabOne);
+    tabs.appendChild(tabTwo);
+    const app = document.createElement('div');
+    app.appendChild(tabs);
+    document.body.appendChild(app);
+
+    return { tabs, tabOne, tabTwo, nestedOutlet };
+  };
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('should read the route ids of the active outlets', async () => {
+    createTree();
+
+    const { ids, overrideIndex } = await readNavState(document.body);
+
+    expect(ids.map((id) => id.id)).toEqual(['tab-one']);
+    expect(overrideIndex).toBe(-1);
+  });
+
+  it('should report the override route id and keep reading from its element', async () => {
+    const { tabs, tabTwo } = createTree();
+
+    const { ids, overrideIndex } = await readNavState(document.body, {
+      outlet: tabs,
+      routeId: { id: 'tab-two', element: tabTwo },
+    });
+
+    expect(ids.map((id) => id.id)).toEqual(['tab-two', 'page-two']);
+    expect(overrideIndex).toBe(0);
+    expect(tabs.getRouteId).not.toHaveBeenCalled();
+  });
+
+  it('should return an override index of -1 when the override outlet is not reached', async () => {
+    const { tabTwo, nestedOutlet } = createTree();
+
+    const { ids, overrideIndex } = await readNavState(document.body, {
+      outlet: nestedOutlet,
+      routeId: { id: 'page-two', element: tabTwo },
+    });
+
+    expect(ids.map((id) => id.id)).toEqual(['tab-one']);
+    expect(overrideIndex).toBe(-1);
+  });
+
+  it('should skip outlets that have the no-router attribute or sit inside an element that has it', async () => {
+    const excludedTabs = createOutlet('ion-tabs', { id: 'excluded-tabs', element: undefined });
+    excludedTabs.setAttribute('no-router', '');
+    const modal = document.createElement('div');
+    modal.setAttribute('no-router', '');
+    modal.appendChild(createOutlet('ion-router-outlet', { id: 'modal-page', element: undefined }));
+    document.body.appendChild(excludedTabs);
+    document.body.appendChild(modal);
+    document.body.appendChild(createOutlet('ion-router-outlet', { id: 'app-page', element: undefined }));
+
+    const { ids } = await readNavState(document.body);
+
+    expect(ids.map((id) => id.id)).toEqual(['app-page']);
+  });
+
+  it('should not mutate the override route id', async () => {
+    const { tabs, tabTwo } = createTree();
+    const routeId: RouteID = { id: 'tab-two', element: tabTwo };
+
+    await readNavState(document.body, { outlet: tabs, routeId });
+
+    expect(routeId.element).toBe(tabTwo);
+  });
+});
 
 describe('scrollToFragment', () => {
   beforeEach(() => {
