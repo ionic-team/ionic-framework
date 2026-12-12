@@ -7,7 +7,7 @@ import type { Animation, ModalDragEventDetail } from '../../../interface';
 import type { GestureDetail } from '../../../utils/gesture';
 import { getBackdropValueForSheet } from '../utils';
 
-import { calculateSpringStep, canSwipeOnContent, handleCanDismiss } from './utils';
+import { calculateSpringStep, canSwipeOnContent, handleCanDismiss, isScrolledToTop } from './utils';
 
 /** How far ahead, in milliseconds, a drag's velocity is projected when snapping. */
 const FLICK_PROJECTION_MS = 350;
@@ -467,7 +467,7 @@ export const createSheetGesture = (
      * function to be called if the user is trying to swipe content upwards and the content
      * is not scrolled to the top.
      */
-    if (!expandToScroll && detail.deltaY <= 0 && cachedScrollEl && cachedScrollEl.scrollTop > 0) {
+    if (!expandToScroll && detail.deltaY <= 0 && cachedScrollEl && !isScrolledToTop(cachedScrollEl)) {
       /**
        * If expand to scroll is disabled, we need to make sure we swap the footer position
        * back to stationary so that it will collapse correctly if the modal is dismissed without
