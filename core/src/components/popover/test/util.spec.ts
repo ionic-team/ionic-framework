@@ -6,6 +6,7 @@ import {
   getElementCSSZoom,
   getPopoverDimensions,
   getArrowDimensions,
+  calculateWindowAdjustment,
 } from '../utils';
 
 describe('getElementCSSZoom', () => {
@@ -142,6 +143,77 @@ describe('getPrevItem', () => {
   it('should return undefined if there is no previous item', () => {
     const array = createArrayOfElements(['ion-item', 'ion-item', 'ion-item']) as HTMLIonItemElement[];
     expect(getPrevItem(array, array[0])).toEqual(undefined);
+  });
+});
+
+describe('calculateWindowAdjustment', () => {
+  /**
+   * The trigger sits near the bottom of the screen: its bottom edge is at
+   * top 700 + height 40 = 740, so a 200px popover would need 740 + 40 + 200 = 980px
+   * to fit below it in an 800px viewport. These are the values that used to
+   * make the block below enter for side "top" as well.
+   */
+  const bodyHeight = 800;
+  const contentHeight = 200;
+  const contentWidth = 200;
+  const bodyWidth = 500;
+  const bodyPadding = 5;
+  const arrowHeight = 10;
+  const safeArea = { top: 0, bottom: 0, left: 0, right: 0 };
+  const triggerCoordinates = { top: 700, left: 150, width: 100, height: 40 };
+
+  /**
+   * The top getPopoverPosition hands in for each side:
+   * side "top" places the content above the trigger,
+   * side "bottom" places it below the trigger's bottom edge.
+   */
+  const coordTopForSide = (side: 'top' | 'bottom') =>
+    side === 'top'
+      ? triggerCoordinates.top - contentHeight - arrowHeight
+      : triggerCoordinates.top + triggerCoordinates.height + arrowHeight;
+
+  /**
+   * Runs the adjustment for the given side with the arrow position
+   * getPopoverPosition would have calculated for it.
+   */
+  const adjust = (side: 'top' | 'bottom') =>
+    calculateWindowAdjustment(
+      side,
+      coordTopForSide(side),
+      triggerCoordinates.left,
+      bodyPadding,
+      bodyWidth,
+      bodyHeight,
+      contentWidth,
+      contentHeight,
+      safeArea,
+      'center',
+      side === 'top' ? 'bottom' : 'top',
+      triggerCoordinates,
+      // side "top" puts the arrow at the bottom edge of the content,
+      // side "bottom" puts it above the content.
+      coordTopForSide(side) + (side === 'top' ? contentHeight : -arrowHeight),
+      0,
+      arrowHeight
+    );
+
+  it('should not flip or add the popover-bottom class when side is top and the trigger is near the bottom', () => {
+    const adjustment = adjust('top');
+
+    // The popover already sits above the trigger, so nothing below the
+    // trigger should move it or turn the arrow a second time.
+    expect(adjustment.addPopoverBottomClass).toBe(false);
+    expect(adjustment.top).toEqual(coordTopForSide('top'));
+    expect(adjustment.arrowTop).toEqual(coordTopForSide('top') + contentHeight);
+  });
+
+  it('should flip and add the popover-bottom class when side is bottom and the trigger is near the bottom', () => {
+    const adjustment = adjust('bottom');
+
+    // The popover flips above the trigger's bottom edge: 740 - 200 - 40 - 9 = 491.
+    expect(adjustment.addPopoverBottomClass).toBe(true);
+    expect(adjustment.top).toEqual(491);
+    expect(adjustment.arrowTop).toEqual(491 + contentHeight);
   });
 });
 
