@@ -37,6 +37,8 @@ export class ReorderGroup implements ComponentInterface {
   private containerTop = 0;
   private containerBottom = 0;
 
+  private autoscrollRaf?: number;
+
   @State() state = ReorderGroupState.Idle;
 
   @Element() el!: HTMLStencilElement;
@@ -193,12 +195,16 @@ export class ReorderGroup implements ComponentInterface {
   }
 
   private onMove(ev: GestureDetail) {
+    this.updateItemPosition(ev);
+    this.startAutoscrollLoop(ev);
+  }
+
+  private updateItemPosition(ev: GestureDetail) {
     const selectedItem = this.selectedItemEl;
     if (!selectedItem) {
       return;
     }
-    // Scroll if we reach the scroll margins
-    const scroll = this.autoscroll(ev.currentY);
+    const scroll = this.scrollEl ? this.scrollEl.scrollTop - this.scrollElInitial : 0;
 
     // // Get coordinate
     const top = this.containerTop - scroll;
@@ -225,7 +231,47 @@ export class ReorderGroup implements ComponentInterface {
     });
   }
 
+  // A pointer held still sends no move events, so scroll on every frame while it is in a margin.
+  private startAutoscrollLoop(detail: GestureDetail) {
+    const scrollEl = this.scrollEl;
+    if (!scrollEl || this.autoscrollRaf !== undefined || !this.isInScrollMargin(detail)) {
+      return;
+    }
+
+    this.autoscrollRaf = requestAnimationFrame(() => {
+      this.autoscrollRaf = undefined;
+
+      if (this.state !== ReorderGroupState.Active || !this.isInScrollMargin(detail)) {
+        return;
+      }
+
+      const scrollTopBefore = scrollEl.scrollTop;
+      scrollEl.scrollBy(0, detail.currentY < this.scrollElTop ? -SCROLL_JUMP : SCROLL_JUMP);
+      // The scroll element cannot scroll any further.
+      if (scrollEl.scrollTop === scrollTopBefore) {
+        return;
+      }
+
+      this.updateItemPosition(detail);
+
+      this.startAutoscrollLoop(detail);
+    });
+  }
+
+  private isInScrollMargin(detail: GestureDetail) {
+    return detail.currentY < this.scrollElTop || detail.currentY > this.scrollElBottom;
+  }
+
+  private stopAutoscrollLoop() {
+    if (this.autoscrollRaf !== undefined) {
+      cancelAnimationFrame(this.autoscrollRaf);
+      this.autoscrollRaf = undefined;
+    }
+  }
+
   private onEnd() {
+    this.stopAutoscrollLoop();
+
     const selectedItemEl = this.selectedItemEl;
     this.state = ReorderGroupState.Complete;
     if (!selectedItemEl) {
@@ -257,6 +303,8 @@ export class ReorderGroup implements ComponentInterface {
   }
 
   private completeReorder(listOrReorder?: boolean | any[]): any {
+    this.stopAutoscrollLoop();
+
     const selectedItemEl = this.selectedItemEl;
     if (selectedItemEl && this.state === ReorderGroupState.Complete) {
       const children: any = this.el.__children || this.el.children;
@@ -320,23 +368,6 @@ export class ReorderGroup implements ComponentInterface {
       }
       style['transform'] = value;
     }
-  }
-
-  private autoscroll(posY: number): number {
-    if (!this.scrollEl) {
-      return 0;
-    }
-
-    let amount = 0;
-    if (posY < this.scrollElTop) {
-      amount = -SCROLL_JUMP;
-    } else if (posY > this.scrollElBottom) {
-      amount = SCROLL_JUMP;
-    }
-    if (amount !== 0) {
-      this.scrollEl.scrollBy(0, amount);
-    }
-    return this.scrollEl.scrollTop - this.scrollElInitial;
   }
 
   render() {
