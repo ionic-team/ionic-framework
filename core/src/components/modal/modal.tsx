@@ -1053,6 +1053,27 @@ export class Modal implements ComponentInterface, OverlayInterface {
       this.keyboardOpenCallback = undefined;
     }
 
+    /**
+     * The swipe gesture keeps its animation paused on the backdrop and
+     * wrapper between drags. iOS Safari keeps painting that paused
+     * animation over the leave animation, so the backdrop stays dimmed
+     * until the modal is removed. Destroy it before the leave animation
+     * starts. Both happen in the same task, so no frame is painted in
+     * between. A gesture dismiss skips the leave animation, so its
+     * animation has to stay until the modal is removed.
+     */
+    if (role !== GESTURE && this.animation) {
+      /**
+       * Destroying the animation drops its onFinish callbacks, so let a
+       * breakpoint change that is still animating settle first.
+       */
+      if (this.sheetTransition) {
+        await this.sheetTransition;
+      }
+      this.animation.destroy();
+      this.animation = undefined;
+    }
+
     const dismissed = await dismiss<ModalDismissOptions>(
       this,
       data,
