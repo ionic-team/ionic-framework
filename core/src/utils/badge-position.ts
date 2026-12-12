@@ -62,6 +62,16 @@ interface BadgePositionConfig {
    * buttons, and tab button labels.
    */
   anchorToEdge?: boolean;
+
+  /**
+   * The vertical position of a badge without a `vertical` attribute.
+   *
+   * If omitted, only a badge with a `vertical` attribute is positioned.
+   *
+   * Examples:
+   *   - Avatar: `top`, since it has no content for the badge to sit beside
+   */
+  defaultVertical?: 'top' | 'bottom';
 }
 
 /**
@@ -107,7 +117,7 @@ export function positionBadge(config: BadgePositionConfig): void {
 
   const targetRect = target.getBoundingClientRect();
   const relativeToRect = relativeTo.getBoundingClientRect();
-  const vertical = badge.getAttribute('vertical');
+  const vertical = badge.getAttribute('vertical') ?? config.defaultVertical;
 
   // Delta from the relativeTo element's edges to the target's edges
   const deltaTop = targetRect.top - relativeToRect.top;
@@ -211,15 +221,20 @@ export function createBadgeObserver(config: BadgePositionConfig): BadgeObserver 
  *
  * @param host The element that has the slotted badge.
  * @param getConfig A function that returns the config for the badge observer.
+ * @param defaultVertical The vertical position of a badge without a `vertical`
+ * attribute. If omitted, only a badge with a `vertical` attribute is positioned.
  */
 export function createBadgeManager(
   host: HTMLElement,
-  getConfig: () => Omit<BadgePositionConfig, 'badge'> | undefined
+  getConfig: () => Omit<BadgePositionConfig, 'badge'> | undefined,
+  defaultVertical?: BadgePositionConfig['defaultVertical']
 ): BadgeManager {
   let observer: BadgeObserver | undefined;
 
   const getBadge = () => {
-    return host.querySelector('ion-badge[vertical]') as HTMLElement | null;
+    const selector = defaultVertical ? 'ion-badge' : 'ion-badge[vertical]';
+
+    return host.querySelector(selector) as HTMLElement | null;
   };
 
   const setup = () => {
@@ -237,7 +252,7 @@ export function createBadgeManager(
       return;
     }
 
-    observer = createBadgeObserver({ ...config, badge });
+    observer = createBadgeObserver({ ...config, badge, defaultVertical });
   };
 
   const destroy = () => {

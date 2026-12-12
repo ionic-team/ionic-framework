@@ -1,3 +1,4 @@
+import type { IonAvatarConfig, IonAvatarRecipe } from '../components/avatar/avatar.interface';
 import type { IonBackdropRecipe } from '../components/backdrop/backdrop.interface';
 import type { IonBadgeConfig, IonBadgeRecipe } from '../components/badge/badge.interface';
 import type { IonButtonConfig, IonButtonRecipe } from '../components/button/button.interface';
@@ -259,6 +260,7 @@ export type BaseTheme = {
 
 export type IonicConfig = IonicGlobalConfig & {
   components?: {
+    IonAvatar?: IonAvatarConfig;
     IonBadge?: IonBadgeConfig;
     IonButton?: IonButtonConfig;
     IonChip?: IonChipConfig;
@@ -305,7 +307,7 @@ export type DefaultTheme = BaseTheme & {
 };
 
 type Components = {
-  IonAvatar?: any;
+  IonAvatar?: IonAvatarRecipe;
   IonBackdrop?: IonBackdropRecipe;
   IonBadge?: IonBadgeRecipe;
   IonButton?: IonButtonRecipe;

@@ -1,21 +1,22 @@
 import { expect } from '@playwright/test';
 import { configs, test } from '@utils/test/playwright';
 
+import { ION_AVATAR_SHAPES, ION_AVATAR_SIZES } from '../../avatar.interface';
+
 /**
  * This behavior does not vary across directions.
  */
 configs({ directions: ['ltr'], modes: ['ionic-md', 'md', 'ios'] }).forEach(({ config, screenshot, title }) => {
   test.describe(title('avatar: shape'), () => {
-    ['soft', 'round', 'rectangular'].forEach((shape) => {
+    ION_AVATAR_SHAPES.forEach((shape) => {
       test(`should not have visual regressions with the ${shape} shape`, async ({ page }) => {
         /**
          * The radius can change with the size, so every size
          * is shown. The skeleton text checks that the avatar
          * rounds its slotted skeleton to match.
          */
-        const rows = ['xxsmall', 'xsmall', 'small', 'medium', 'large', 'xlarge']
-          .map(
-            (size) => `
+        const rows = ION_AVATAR_SIZES.map(
+          (size) => `
               <div class="row">
                 <ion-avatar shape="${shape}" size="${size}">${size === 'xxsmall' ? 'A' : 'AB'}</ion-avatar>
                 <ion-avatar shape="${shape}" size="${size}">
@@ -26,8 +27,7 @@ configs({ directions: ['ltr'], modes: ['ionic-md', 'md', 'ios'] }).forEach(({ co
                 </ion-avatar>
               </div>
             `
-          )
-          .join('');
+        ).join('');
 
         await page.setContent(
           `

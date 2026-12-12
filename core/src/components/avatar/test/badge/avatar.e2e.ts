@@ -2,10 +2,11 @@ import { expect } from '@playwright/test';
 import { configs, test } from '@utils/test/playwright';
 
 import { ION_BADGE_SIZES, ION_BADGE_VERTICAL_POSITIONS } from '../../../badge/badge.interface';
+import { ION_AVATAR_SIZES } from '../../avatar.interface';
 
 configs({ modes: ['md', 'ios', 'ionic-md'] }).forEach(({ config, screenshot, title }) => {
   test.describe(title('avatar: badge'), () => {
-    ['xxsmall', 'xsmall', 'small', 'medium', 'large', 'xlarge'].forEach((avatarSize) => {
+    ION_AVATAR_SIZES.forEach((avatarSize) => {
       test(`${avatarSize} - should not have visual regressions with badges`, async ({ page }) => {
         const contents = ['', '1', '999+', '<ion-icon icon="star"></ion-icon>'];
 
@@ -76,16 +77,14 @@ configs({ modes: ['md', 'ios', 'ionic-md'] }).forEach(({ config, screenshot, tit
 configs({ modes: ['md', 'ios', 'ionic-md'], directions: ['ltr'] }).forEach(({ config, screenshot, title }) => {
   test.describe(title('avatar: badge without vertical position'), () => {
     test('should not change the avatar size', async ({ page }) => {
-      const avatars = ['xxsmall', 'xsmall', 'small', 'medium', 'large', 'xlarge']
-        .map(
-          (avatarSize) => `
+      const avatars = ION_AVATAR_SIZES.map(
+        (avatarSize) => `
             <ion-avatar size="${avatarSize}">
               <img src="/src/components/avatar/test/avatar.svg" />
               <ion-badge hue="bold" color="danger" shape="round">1</ion-badge>
             </ion-avatar>
           `
-        )
-        .join('');
+      ).join('');
 
       await page.setContent(
         `
@@ -93,9 +92,11 @@ configs({ modes: ['md', 'ios', 'ionic-md'], directions: ['ltr'] }).forEach(({ co
             #container {
               display: flex;
               align-items: flex-start;
-              gap: 10px;
+              gap: 24px;
 
               width: max-content;
+
+              padding: 16px;
             }
           </style>
 
@@ -107,6 +108,48 @@ configs({ modes: ['md', 'ios', 'ionic-md'], directions: ['ltr'] }).forEach(({ co
       const container = page.locator('#container');
 
       await expect(container).toHaveScreenshot(screenshot(`avatar-badge-no-vertical`));
+    });
+  });
+});
+
+/**
+ * This behavior does not vary across modes/directions.
+ */
+configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ config, title }) => {
+  test.describe(title('avatar: badge after moving'), () => {
+    test('should keep positioning the badge after the avatar is moved', async ({ page }) => {
+      await page.setContent(
+        `
+          <div id="first">
+            <ion-avatar size="small">
+              <img src="/src/components/avatar/test/avatar.svg" />
+              <ion-badge vertical="top">1</ion-badge>
+            </ion-avatar>
+          </div>
+          <div id="second"></div>
+        `,
+        config
+      );
+
+      const avatar = page.locator('ion-avatar');
+      const badge = page.locator('ion-badge');
+
+      const getStart = () => badge.evaluate((el: HTMLElement) => el.style.insetInlineStart);
+
+      await expect.poll(getStart).not.toBe('');
+
+      const startBefore = await getStart();
+
+      /**
+       * Moving the avatar disconnects and reconnects it, which
+       * stops and restarts the badge observer.
+       */
+      await avatar.evaluate((el: HTMLElement) => {
+        document.querySelector('#second')!.appendChild(el);
+        el.setAttribute('size', 'xlarge');
+      });
+
+      await expect.poll(getStart).not.toBe(startBefore);
     });
   });
 });

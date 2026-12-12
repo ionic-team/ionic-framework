@@ -93,11 +93,6 @@ export const components = {
       },
     },
 
-    avatar: {
-      width: 'var(--ion-scaling-xl)',
-      height: 'var(--ion-scaling-xl)',
-    },
-
     thumbnail: {
       width: 'var(--ion-scaling-1400)',
       height: 'var(--ion-scaling-1400)',
