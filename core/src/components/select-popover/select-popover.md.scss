@@ -14,7 +14,7 @@ ion-list ion-radio::part(label) {
 }
 
 ion-item {
-  --inner-border-width: 0;
+  @include item-line(inner-line, false);
 }
 
 .item-radio-checked {
