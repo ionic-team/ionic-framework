@@ -52,6 +52,9 @@
    */
   --highlight-color: var(--highlight-color-focused);
 
+  // Don't inherit `--border-color` from ancestors like `ion-modal`
+  --border-color: initial;
+
   display: block;
   position: relative;
 }
@@ -89,7 +92,9 @@
 
   border-width: var(--border-width);
   border-style: var(--border-style);
-  border-color: var(--border-color);
+  // The defaults use `--internal-border-color` since a host
+  // selector can't beat `:host(.input-otp-fill-*)`
+  border-color: var(--border-color, var(--internal-border-color));
 
   background: var(--background);
   color: var(--color);
@@ -115,6 +120,31 @@
 }
 
 .input-otp-description-hidden {
+  display: none;
+}
+
+// Input Hint Text
+// ----------------------------------------------------------------
+
+.input-otp-bottom {
+  text-align: center;
+}
+
+.input-otp-bottom .error-text {
+  display: none;
+
+  color: var(--highlight-color-invalid);
+}
+
+.input-otp-bottom .helper-text {
+  display: block;
+}
+
+:host(.ion-touched.ion-invalid) .input-otp-bottom .error-text {
+  display: block;
+}
+
+:host(.ion-touched.ion-invalid) .input-otp-bottom .helper-text {
   display: none;
 }
 
@@ -176,8 +206,11 @@
  * is valid, has already been touched, and
  * is currently focused. Do not show the valid
  * highlight when the input is blurred.
+ *
+ * This is set on the input so it wins over a
+ * `--border-color` set on the host.
  */
-:host(.has-focus.ion-valid),
-:host(.ion-touched.ion-invalid) {
+:host(.has-focus.ion-valid) .native-input,
+:host(.ion-touched.ion-invalid) .native-input {
   --border-color: var(--highlight-color);
 }

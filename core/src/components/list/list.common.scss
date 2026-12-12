@@ -12,3 +12,13 @@ ion-list {
   contain: content;
   list-style-type: none;
 }
+
+// List Lines
+// --------------------------------------------------
+// The list's `lines` applies to items that don't set their own. Each theme's
+// stylesheet shows the full or inset line with its thickness.
+
+.list-lines-none .item-lines-default {
+  @include item-line(line, false);
+  @include item-line(inner-line, false);
+}
