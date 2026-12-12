@@ -259,7 +259,7 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
     // therefore if these elements are also a child of item, we don't want the
     // input cover on top of those interfering with their clicks
     const inputs = this.el.querySelectorAll(
-      'ion-input, ion-range, ion-searchbar, ion-segment, ion-textarea, ion-toggle'
+      'ion-input, ion-input-otp, ion-range, ion-searchbar, ion-segment, ion-textarea, ion-toggle'
     );
 
     // The following elements should also stay clickable when an input with cover is present
@@ -394,7 +394,7 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
 
   private getFirstInteractive() {
     const controls = this.el.querySelectorAll<HTMLElement>(
-      'ion-toggle:not([disabled]), ion-checkbox:not([disabled]), ion-radio:not([disabled]), ion-select:not([disabled]), ion-input:not([disabled]), ion-textarea:not([disabled])'
+      'ion-toggle:not([disabled]), ion-checkbox:not([disabled]), ion-radio:not([disabled]), ion-select:not([disabled]), ion-input:not([disabled]), ion-input-otp:not([disabled]), ion-textarea:not([disabled])'
     );
     return controls[0];
   }
@@ -485,12 +485,18 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
               const clickedWithinShadowRoot = this.el.shadowRoot!.contains(target);
               if (clickedWithinShadowRoot) {
                 /**
-                 * For input/textarea clicking the padding should focus the
-                 * text field (thus making it editable). For everything else,
-                 * we want to click the control so it activates.
+                 * For input, input-otp and textarea, clicking the padding
+                 * should focus the text field (thus making it editable). For
+                 * everything else, we want to click the control so it activates.
                  */
-                if (firstInteractive.tagName === 'ION-INPUT' || firstInteractive.tagName === 'ION-TEXTAREA') {
-                  (firstInteractive as HTMLIonInputElement | HTMLIonTextareaElement).setFocus();
+                if (
+                  firstInteractive.tagName === 'ION-INPUT' ||
+                  firstInteractive.tagName === 'ION-INPUT-OTP' ||
+                  firstInteractive.tagName === 'ION-TEXTAREA'
+                ) {
+                  (
+                    firstInteractive as HTMLIonInputElement | HTMLIonInputOtpElement | HTMLIonTextareaElement
+                  ).setFocus();
                 }
                 firstInteractive.click();
                 /**
@@ -527,11 +533,12 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
     const inItemSliding = this.el.closest('ion-item-sliding, ion-list')?.tagName === 'ION-ITEM-SLIDING';
 
     /**
-     * Inputs and textareas do not need to show a cursor pointer.
+     * Inputs, OTP inputs and textareas do not need to show a cursor pointer.
      * However, other form controls such as checkboxes and radios do.
      */
     const firstInteractiveNeedsPointerCursor =
-      firstInteractive !== undefined && !['ION-INPUT', 'ION-TEXTAREA'].includes(firstInteractive.tagName);
+      firstInteractive !== undefined &&
+      !['ION-INPUT', 'ION-INPUT-OTP', 'ION-TEXTAREA'].includes(firstInteractive.tagName);
 
     /**
      * A control in a single-input item defers its indicator to the item, so there's

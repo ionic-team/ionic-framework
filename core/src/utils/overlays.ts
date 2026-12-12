@@ -114,6 +114,18 @@ const getActiveElement = (ownerDoc: Document): HTMLElement | null => {
 };
 
 /**
+ * Returns the tab stops inside a host's shadow root, such as the date and
+ * time buttons of `ion-datetime-button`. A host that takes focus itself
+ * (`tabindex`) or manages it inside itself (`setFocus`) stays one tab stop.
+ */
+const getInnerTabStops = (host: HTMLElement): HTMLElement[] => {
+  if (!host.shadowRoot || host.hasAttribute('tabindex') || typeof (host as any).setFocus === 'function') {
+    return [];
+  }
+  return Array.from(host.shadowRoot.querySelectorAll<HTMLElement>(focusableQueryString));
+};
+
+/**
  * Walks from a focused node (possibly deep inside shadow roots) up to
  * the nearest roving-focus host (e.g. `ion-radio` inside an
  * `ion-radio-group`, or an action sheet `<button role="radio">`).
@@ -578,6 +590,12 @@ const connectListeners = (doc: Document) => {
           allFocusable = applyFocusOrder(allFocusable);
         }
 
+        // A host without `tabindex` or `setFocus()` is replaced by the tab stops in its shadow root
+        allFocusable = allFocusable.flatMap((el) => {
+          const innerStops = getInnerTabStops(el);
+          return innerStops.length > 0 ? innerStops : [el];
+        });
+
         if (allFocusable.length === 0) {
           ev.preventDefault();
           return;
@@ -624,7 +642,12 @@ const connectListeners = (doc: Document) => {
           const shadowRoot = element.shadowRoot;
           if (shadowRoot) {
             const innerFocusable = shadowRoot.querySelector<HTMLElement>(focusableQueryString);
-            if (innerFocusable && typeof (element as any).setFocus !== 'function') {
+            // A host with `tabindex` (e.g. `ion-toggle`) takes focus itself; its inner input is hidden
+            if (
+              innerFocusable &&
+              typeof (element as any).setFocus !== 'function' &&
+              !element.hasAttribute('tabindex')
+            ) {
               focusVisibleElement(innerFocusable);
               return;
             }

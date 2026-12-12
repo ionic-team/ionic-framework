@@ -71,9 +71,9 @@ export class InputOTP implements ComponentInterface {
   private focusedValue?: string | number | null;
 
   /**
-   * Tracks whether the user is navigating through input boxes using keyboard navigation
-   * (arrow keys, tab) versus mouse clicks. This is used to determine the appropriate
-   * focus behavior when an input box is focused.
+   * Tracks whether an arrow key moved focus to another input box, as
+   * opposed to a click, Tab or `focus()`. This is used to determine the
+   * appropriate focus behavior when an input box is focused.
    */
   private isKeyboardNavigation = false;
 
@@ -769,23 +769,22 @@ export class InputOTP implements ComponentInterface {
         this.focusPrevious(index);
       }
     } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      this.isKeyboardNavigation = true;
       event.preventDefault();
       const isLeft = event.key === 'ArrowLeft';
       const shouldMoveNext = (isLeft && rtl) || (!isLeft && !rtl);
 
-      // Only allow moving to the next input if the current has a value
+      // Only allow moving to the next input if the current has a value.
+      // The flag is set only when focus moves, so a later click is not
+      // mistaken for keyboard navigation.
       if (shouldMoveNext) {
         if (this.inputValues[index] && index < length - 1) {
+          this.isKeyboardNavigation = true;
           this.focusNext(index);
         }
-      } else {
+      } else if (index > 0) {
+        this.isKeyboardNavigation = true;
         this.focusPrevious(index);
       }
-    } else if (event.key === 'Tab') {
-      this.isKeyboardNavigation = true;
-      // Let all tab events proceed normally
-      return;
     }
   };
 

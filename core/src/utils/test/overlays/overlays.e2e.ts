@@ -825,5 +825,45 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       // Focus is restored to the input after the popover is dismissed
       await expect(input).toBeFocused();
     });
+
+    test('should tab to a host that takes focus itself as one tab stop', async ({ page, pageUtils }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8186',
+      });
+
+      await page.setContent(
+        `
+        <ion-modal>
+          <button id="first">First</button>
+          <ion-toggle>Notifications</ion-toggle>
+          <button id="last">Last</button>
+        </ion-modal>
+      `,
+        config
+      );
+
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      await page.locator('ion-modal').evaluate((el: HTMLIonModalElement) => el.present());
+      await ionModalDidPresent.next();
+
+      const firstButton = page.locator('#first');
+      const toggle = page.locator('ion-toggle');
+      const lastButton = page.locator('#last');
+
+      await firstButton.focus();
+
+      await pageUtils.pressKeys('Tab');
+      await expect(toggle).toBeFocused();
+
+      await pageUtils.pressKeys('Tab');
+      await expect(lastButton).toBeFocused();
+
+      await pageUtils.pressKeys('Shift+Tab');
+      await expect(toggle).toBeFocused();
+
+      await pageUtils.pressKeys('Shift+Tab');
+      await expect(firstButton).toBeFocused();
+    });
   });
 });
