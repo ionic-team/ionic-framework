@@ -2011,6 +2011,35 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
   });
 
   /**
+   * An input-otp never carries the `ion-focusable` class, so one slotted
+   * into a select is recognized as interactive content by its tag.
+   */
+  test.describe(title('select: slotted input-otp'), () => {
+    test('should not open the select when a slotted input-otp is clicked', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8186',
+      });
+
+      await page.setContent(
+        `
+        <ion-select label="Fruit" interface="alert">
+          <ion-input-otp slot="end" aria-label="Code"></ion-input-otp>
+          <ion-select-option value="apple">Apple</ion-select-option>
+        </ion-select>
+      `,
+        config
+      );
+
+      await page.locator('ion-input-otp input').first().click();
+      await page.waitForChanges();
+
+      await expect(page.locator('ion-select')).not.toHaveClass(/select-expanded/);
+      await expect(page.locator('ion-alert')).toHaveCount(0);
+    });
+  });
+
+  /**
    * A select slotted into an item carries slot="end" on its own host, so the
    * host is excluded when looking for the slotted content a click started on.
    * Without that the select would read every click on itself as a slotted

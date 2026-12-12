@@ -1872,13 +1872,15 @@ const INTERACTIVE_SLOTTED_CONTENT = [
   'input[type="radio"]',
   'ion-button',
   'ion-checkbox',
+  'ion-input-otp',
   'ion-radio',
   'ion-toggle',
   '[tabindex]:not([tabindex^="-"])',
   /**
-   * Covers the remaining Ionic controls. The tags above are still listed
-   * because ion-checkbox and ion-radio only carry this class when they are
-   * outside an item, so a select inside an item would lose the match.
+   * Covers the remaining Ionic controls. ion-checkbox and ion-radio are
+   * still listed because they only carry this class outside an item, so
+   * one slotted into a select inside an item would not match. ion-input-otp
+   * is listed because it never carries the class.
    */
   '.ion-focusable',
 ].join(', ');

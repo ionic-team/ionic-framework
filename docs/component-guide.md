@@ -689,9 +689,9 @@ You can either wrap your `ion-accordion-group` in a form, or manually toggle Foc
 
 ## Overlay Focus Trap
 
-Overlays (`ion-alert`, `ion-action-sheet`, `ion-loading`, `ion-modal`, `ion-popover`) trap keyboard focus so that `Tab`/`Shift+Tab` cycle only through the controls inside the open overlay. This trap lives in [`core/src/utils/overlays.ts`](../core/src/utils/overlays.ts) and is intentionally generic. It does not reference any component's private class names or tag names.
+Overlays (`ion-alert`, `ion-action-sheet`, `ion-loading`, `ion-modal`, `ion-popover`) trap keyboard focus so that `Tab`/`Shift+Tab` cycle only through the controls inside the open overlay. This trap lives in [`core/src/utils/overlays.ts`](../core/src/utils/overlays.ts) and is intentionally generic. Apart from the component tags listed in `focusableQueryString`, it does not reference any component's private class names or tag names.
 
-Instead, components mark their elements with one of three `data-*` attributes that the trap reads. This keeps the contract explicit and decoupled. Restyling or restructuring a component cannot silently break Tab order, and the trap never needs to know which components are inside it.
+Instead, components mark their elements with one of three `data-*` attributes that the trap reads. This keeps the contract explicit and decoupled, so restyling or restructuring a component cannot silently break Tab order.
 
 | Attribute | Applies to | Example components | Description |
 | --- | --- | --- | --- |
@@ -707,6 +707,9 @@ _The `data-roving-focus` and `data-focus-ignore` attributes are booleans that ta
 - `data-focus-order` values only need to be relative (e.g. Modal sheet handle `1`, Cancel button `2`). They are numeric so the trap stays component-agnostic.
 - Use `data-focus-ignore` instead of removing `ion-focusable`/`tabindex` when an element must keep its focus styling (e.g. an `ion-item` carrying `ion-focusable` on behalf of an inner control) but should not be an independent tab stop.
 - These attributes have no associated CSS, so adding them does not affect rendering.
+- A component whose focusable control lives in its Shadow DOM is only found through `focusableQueryString` in [`core/src/utils/focus-trap.ts`](../core/src/utils/focus-trap.ts), which matches a `tabindex`, the `.ion-focusable` class, or the component's tag (e.g. `ion-textarea`, `ion-input-otp`, `ion-datetime-button`). A component that matches none of them is skipped by `Tab`.
+- When the host has a public `setFocus()` method, the trap focuses the host and leaves the inner focus to the component. If the host has no `tabindex`, override its `focus()` to call `setFocus()`, as `ion-textarea` and `ion-input-otp` do.
+- When the host has neither `setFocus()` nor a `tabindex`, the trap steps through the focusable elements of its shadow root in order, such as the date and time buttons of `ion-datetime-button`. `ion-datetime-button` also sets `data-focus-ignore` on its host until its buttons render, so the empty host is never a tab stop.
 
 ### References
 
