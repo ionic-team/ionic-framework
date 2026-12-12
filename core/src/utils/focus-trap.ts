@@ -100,6 +100,9 @@ export const focusLastDescendant = <R extends HTMLElement, T extends HTMLElement
  * then we should actually focus the native <button>
  * element inside of ion-button's shadow root, not
  * the host element itself.
+ *
+ * Returns `true` if the element took focus, and `false` if it did
+ * not or the fallback was focused instead.
  */
 const focusElementInContext = <T extends HTMLElement>(
   hostToFocus: HTMLElement | null | undefined,

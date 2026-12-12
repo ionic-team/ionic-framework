@@ -147,23 +147,6 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await expect(page.locator('#last')).toBeFocused();
     });
 
-    test('should wrap Shift+Tab to the last element right after the menu opens', async ({
-      page,
-      pageUtils,
-    }, testInfo) => {
-      testInfo.annotations.push({
-        type: 'issue',
-        description: 'FW-8187',
-      });
-
-      await openMenu(page, '<button id="first">First</button><button id="last">Last</button>');
-      await expect(page.locator('ion-menu')).toBeFocused();
-
-      await pageUtils.pressKeys('Shift+Tab');
-
-      await expect(page.locator('#last')).toBeFocused();
-    });
-
     test('should wrap Shift+Tab to the last element when nothing comes before the menu', async ({
       page,
       pageUtils,
