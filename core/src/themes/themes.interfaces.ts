@@ -5,6 +5,7 @@ import type { IonButtonConfig, IonButtonRecipe } from '../components/button/butt
 import type { IonChipConfig, IonChipRecipe } from '../components/chip/chip.interface';
 import type { IonColRecipe } from '../components/col/col.interface';
 import type { IonContentRecipe } from '../components/content/content.interface';
+import type { IonDividerConfig, IonDividerRecipe } from '../components/divider/divider.interface';
 import type { IonGalleryRecipe } from '../components/gallery/gallery.interface';
 import type { IonGridRecipe } from '../components/grid/grid.interface';
 import type { IonItemDividerRecipe } from '../components/item-divider/item-divider.interface';
@@ -263,6 +264,7 @@ export type IonicConfig = IonicGlobalConfig & {
     IonBadge?: IonBadgeConfig;
     IonButton?: IonButtonConfig;
     IonChip?: IonChipConfig;
+    IonDivider?: IonDividerConfig;
     IonNote?: IonNoteConfig;
     IonProgressBar?: IonProgressBarConfig;
     IonRouterLink?: IonRouterLinkConfig;
@@ -312,6 +314,7 @@ type Components = {
   IonChip?: IonChipRecipe;
   IonCol?: IonColRecipe;
   IonContent?: IonContentRecipe;
+  IonDivider?: IonDividerRecipe;
   IonGallery?: IonGalleryRecipe;
   IonGrid?: IonGridRecipe;
   IonItemDivider?: IonItemDividerRecipe;
@@ -378,6 +381,32 @@ type Components = {
   IonTabBar?: any;
   IonModal?: any;
 };
+
+/**
+ * Values a component uses inside media queries. The path builds the query:
+ * `min.resolution['2dppx']` applies inside `@media (min-resolution: 2dppx)`.
+ * The values set the same CSS variables as the component's own.
+ *
+ * A value set under a custom theme's per-mode `ios` or `md` key replaces the base
+ * theme's media query values for that key, so it applies on every screen. A value
+ * merged straight into the theme's tokens keeps them.
+ */
+export type IonMediaQuery<T> = {
+  /**
+   * Applies when the screen is at least the given value. When several match,
+   * the last key wins, so list values from smallest to largest.
+   */
+  min?: {
+    /** Screen density, in screen pixels per CSS pixel. */
+    resolution?: { [K in IonMediaQueryResolution]?: T };
+  };
+};
+
+/**
+ * The screen densities a recipe can target. iPhones are 2x or 3x. Add a
+ * density when a component needs it.
+ */
+export type IonMediaQueryResolution = '2dppx' | '3dppx';
 
 export type IonMargin = {
   top?: string | number;

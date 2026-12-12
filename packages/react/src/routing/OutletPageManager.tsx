@@ -70,10 +70,14 @@ export class OutletPageManager extends React.Component<OutletPageManagerProps> {
            * here -- after hydration -- ensures they persist until the parent
            * outlet's forward animation removes ion-page-invisible, preventing
            * a flash where the outlet is briefly visible at full opacity.
+           * Outside an outlet (e.g. inside an inline overlay) nothing would
+           * remove ion-page-invisible, so only ion-page is added there.
            */
           if (!el.classList.contains('ion-page-invisible') && !el.classList.contains('ion-page-hidden')) {
             el.classList.add('ion-page');
-            el.classList.add('ion-page-invisible');
+            if (this.context.isInOutlet()) {
+              el.classList.add('ion-page-invisible');
+            }
           }
 
           this.context.registerIonPage(el, this.props.routeInfo!);
