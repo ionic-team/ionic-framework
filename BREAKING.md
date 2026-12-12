@@ -18,6 +18,7 @@ This is a comprehensive list of the breaking changes introduced in the major ver
 - [Browser and Platform Support](#version-10x-browser-platform-support)
 - [Global Styles](#version-10x-global-styles)
 - [Components](#version-10x-components)
+  - [Accordion](#version-10x-accordion)
   - [Backdrop](#version-10x-backdrop)
   - [Button](#version-10x-button)
   - [Card](#version-10x-card)
@@ -29,12 +30,15 @@ This is a comprehensive list of the breaking changes introduced in the major ver
   - [Grid](#version-10x-grid)
   - [Image](#version-10x-image)
   - [Input Otp](#version-10x-input-otp)
+  - [Item](#version-10x-item)
   - [Item Divider](#version-10x-item-divider)
+  - [Item Sliding](#version-10x-item-sliding)
   - [Label](#version-10x-label)
   - [Menu Toggle](#version-10x-menu-toggle)
   - [Nav Link](#version-10x-nav-link)
   - [Note](#version-10x-note)
   - [Radio Group](#version-10x-radio-group)
+  - [Refresher](#version-10x-refresher)
   - [Ripple Effect](#version-10x-ripple-effect)
   - [Route](#version-10x-route)
   - [Route Redirect](#version-10x-route-redirect)
@@ -76,6 +80,10 @@ This section details the desktop browser and mobile platform versions that are s
 - The deprecated color step CSS variables, `--ion-color-step-[number]`, have been removed and should be replaced with either `--ion-background-color-step-[number]` or `--ion-text-color-step-[number]` depending on the specific use case, as outlined in the [migration guide](https://ionicframework.com/docs/updating/8-0#step-color-tokens).
 
 <h2 id="version-10x-components">Components</h2>
+
+<h4 id="version-10x-accordion">Accordion</h4>
+
+- In the ios theme, the line above the header of an accordion that follows an expanded one is drawn by the accordion instead of a border on the header item. It uses `--ion-item-border-color`, or `--ion-border-color` when that isn't set, and the shade of the header item's `color` when it has one. `--border-color` on the header item no longer changes its color.
 
 <h4 id="version-10x-backdrop">Backdrop</h4>
 
@@ -652,6 +660,12 @@ Converted `ion-input-otp` to use [Shadow DOM](https://developer.mozilla.org/en-U
 
 If you were targeting the internals of `ion-input-otp` in your CSS, you will need to target the `group`, `container`, `native`, `separator` or `description` [Shadow Parts](https://ionicframework.com/docs/theming/css-shadow-parts) instead, or use the provided CSS Variables.
 
+<h4 id="version-10x-item">Item</h4>
+
+The lines between items are drawn with an element instead of a border, so `--border-width` and `--inner-border-width` no longer show, hide or resize them, and `--border-style` no longer changes their style. `--border-color` still sets their color.
+
+`--border-width` and `--inner-border-width` still draw a border on the item, so an app that set them to thicken a line now gets that border on top of the line. Remove those overrides. To hide a line, set `lines="none"` on the item or the list. To show one, set `lines="full"` or `lines="inset"`.
+
 <h4 id="version-10x-item-divider">Item Divider</h4>
 
 - Component CSS variables have been removed. The component now utilizes the centralized Ionic Theming system. Global updates should be managed via the theme tokens file, while component-specific overrides are handled through localized CSS variables.
@@ -666,6 +680,12 @@ If you were targeting the internals of `ion-input-otp` in your CSS, you will nee
    - `--inner-padding-bottom` is replaced by `IonItemDivider.inner.padding.bottom` for global styles and `--ion-item-divider-inner-padding-bottom` for component-specific overrides.
    - `--inner-padding-start` is replaced by `IonItemDivider.inner.padding.start` for global styles and `--ion-item-divider-inner-padding-start` for component-specific overrides.
 - Specific mode classes (e.g., `ion-item-divider.md`) are no longer supported. Style modifications based on the active theme must be implemented using theme tokens rather than direct class targeting.
+
+<h4 id="version-10x-item-sliding">Item Sliding</h4>
+
+Inside an `ion-list`, `role="listitem"` is now set on `ion-item-sliding` instead of the `ion-item` inside it, so that the item and its options are announced as one list item.
+
+If you were targeting `ion-item[role="listitem"]` inside an `ion-item-sliding`, target the `ion-item-sliding` instead. An `aria-label` that names the list item should be set on the `ion-item-sliding`.
 
 <h4 id="version-10x-label">Label</h4>
 
@@ -809,6 +829,10 @@ Converted `ion-radio-group` to use [Shadow DOM](https://developer.mozilla.org/en
 If you were targeting the internals of `ion-radio-group` in your CSS, you will need to target the `supporting-text`, `helper-text` or `error-text` [Shadow Parts](https://ionicframework.com/docs/theming/css-shadow-parts) instead, or use the provided CSS Variables.
 
 Additionally, the `radio-group-wrapper` div element has been removed, causing slotted elements to be direct children of the `ion-radio-group`.
+
+<h4 id="version-10x-refresher">Refresher</h4>
+
+- The deprecated `ionStart` event has been removed. Use the `ionPullStart` event instead, which is emitted at the same point in the pull gesture.
 
 <h4 id="version-10x-ripple-effect">Ripple Effect</h4>
 

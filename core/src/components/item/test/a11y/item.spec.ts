@@ -1,5 +1,6 @@
 import { newSpecPage } from '@stencil/core/testing';
 
+import { ItemSliding } from '../../../item-sliding/item-sliding';
 import { List } from '../../../list/list';
 import { RadioGroup } from '../../../radio-group/radio-group';
 import { Radio } from '../../../radio/radio';
@@ -48,5 +49,59 @@ describe('ion-item', () => {
 
     const item = page.body.querySelector('ion-item')!;
     expect(item.getAttribute('role')).toBe(null);
+  });
+
+  it('should not have a role when used inside item sliding and list', async () => {
+    const page = await newSpecPage({
+      components: [Item, ItemSliding, List],
+      html: `
+        <ion-list>
+          <ion-item-sliding>
+            <ion-item>Hello World</ion-item>
+          </ion-item-sliding>
+        </ion-list>
+      `,
+    });
+
+    const item = page.body.querySelector('ion-item')!;
+    expect(item.getAttribute('role')).toBe(null);
+  });
+
+  it('should not have a role when wrapped in another element inside item sliding', async () => {
+    const page = await newSpecPage({
+      components: [Item, ItemSliding, List],
+      html: `
+        <ion-list>
+          <ion-item-sliding>
+            <div>
+              <ion-item>Hello World</ion-item>
+            </div>
+          </ion-item-sliding>
+        </ion-list>
+      `,
+    });
+
+    const item = page.body.querySelector('ion-item')!;
+    expect(item.getAttribute('role')).toBe(null);
+  });
+
+  it('should keep the listitem role in a list nested inside item sliding', async () => {
+    const page = await newSpecPage({
+      components: [Item, ItemSliding, List],
+      html: `
+        <ion-list>
+          <ion-item-sliding>
+            <ion-item id="sliding-item">
+              <ion-list>
+                <ion-item id="nested-item">Hello World</ion-item>
+              </ion-list>
+            </ion-item>
+          </ion-item-sliding>
+        </ion-list>
+      `,
+    });
+
+    const nestedItem = page.body.querySelector('#nested-item')!;
+    expect(nestedItem.getAttribute('role')).toBe('listitem');
   });
 });
