@@ -27,6 +27,8 @@ const INDICATOR_CONTROL_SELECTOR = 'ion-checkbox, ion-radio, ion-toggle';
  * @part inner - The inner wrapper element that arranges the item content.
  * @part container - The wrapper element that contains the default slot.
  * @part detail-icon - The chevron icon for the item. Only applies when `detail="true"`.
+ * @part line - The full-width line at the bottom of the item.
+ * @part inner-line - The inset line at the bottom of the item content.
  */
 @Component({
   tag: 'ion-item',
@@ -207,7 +209,8 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
     /**
      * A non-clickable item renders a `div`, which ARIA doesn't allow a name on, so an
      * `aria-label` written after load also stays on the Host, which is a `listitem`
-     * when the item is in an `ion-list`.
+     * when the item is in an `ion-list`, unless it's the item of an `ion-item-sliding`,
+     * which takes the role instead.
      */
     this.ariaController = createAttributeController(
       this.el,
@@ -504,11 +507,24 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
     }
 
     const showDetail = detail !== undefined ? detail : theme === 'ios' && clickable;
+    /**
+     * Without `lines`, both render so a parent list's `lines` can pick one.
+     * The theme's stylesheet decides whether they show.
+     */
+    const showLine = lines === undefined || lines === 'full';
+    const showInnerLine = lines === undefined || lines === 'inset';
     this.itemStyles.forEach((value) => {
       Object.assign(childStyles, value);
     });
     const ariaDisabled = disabled || childStyles['item-interactive-disabled'] ? 'true' : null;
     const inList = hostContext('ion-list', this.el) && !hostContext('ion-radio-group', this.el);
+    /**
+     * In a sliding item the `ion-item-sliding` is the list item, so that the item and its
+     * options are one list item for assistive technology. The item can be wrapped in
+     * another element, so the closest sliding item or list is checked. The items of a
+     * list nested inside a sliding item find that list first and keep their role.
+     */
+    const inItemSliding = this.el.closest('ion-item-sliding, ion-list')?.tagName === 'ION-ITEM-SLIDING';
 
     /**
      * Inputs and textareas do not need to show a cursor pointer.
@@ -545,7 +561,7 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
             'item-rtl': isRTL(el),
           }),
         }}
-        role={inList ? 'listitem' : null}
+        role={inList && !inItemSliding ? 'listitem' : null}
       >
         <TagType
           {...attrs}
@@ -572,7 +588,9 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
                 flip-rtl={shouldFlipIcon}
               ></ion-icon>
             )}
+            {showInnerLine && <div class="item-inner-line" part="inner-line"></div>}
           </div>
+          {showLine && <div class="item-line" part="line"></div>}
           {canActivate && theme === 'md' && <ion-ripple-effect></ion-ripple-effect>}
         </TagType>
       </Host>

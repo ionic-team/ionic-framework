@@ -106,11 +106,14 @@ export const IonAccordionGroup: StencilVueComponent<JSX.IonAccordionGroup, JSX.I
   'readonly',
   'expand',
   'shape',
+  'headingLevel',
   'ionChange',
-  'ionValueChange'
+  'ionValueChange',
+  'ionHeadingLevelChange'
 ], [
   'ionChange',
-  'ionValueChange'
+  'ionValueChange',
+  'ionHeadingLevelChange'
 ],
 'value', 'ionChange', undefined);
 
@@ -392,8 +395,7 @@ export const IonDatetimeButton: StencilVueComponent<JSX.IonDatetimeButton> = /*@
 
 
 export const IonDivider: StencilVueComponent<JSX.IonDivider> = /*@__PURE__*/ defineContainer<JSX.IonDivider>('ion-divider', defineIonDivider, [
-  'spacing',
-  'inset'
+  'spacing'
 ]);
 
 
@@ -408,6 +410,7 @@ export const IonFab: StencilVueComponent<JSX.IonFab> = /*@__PURE__*/ defineConta
 export const IonFabButton: StencilVueComponent<JSX.IonFabButton> = /*@__PURE__*/ defineContainer<JSX.IonFabButton>('ion-fab-button', defineIonFabButton, [
   'color',
   'activated',
+  'animated',
   'disabled',
   'download',
   'href',
@@ -431,7 +434,8 @@ export const IonFabButton: StencilVueComponent<JSX.IonFabButton> = /*@__PURE__*/
 
 export const IonFabList: StencilVueComponent<JSX.IonFabList> = /*@__PURE__*/ defineContainer<JSX.IonFabList>('ion-fab-list', defineIonFabList, [
   'activated',
-  'side'
+  'side',
+  'animated'
 ]);
 
 
@@ -549,7 +553,10 @@ export const IonInputOtp: StencilVueComponent<JSX.IonInputOtp, JSX.IonInputOtp["
   'autocapitalize',
   'color',
   'disabled',
+  'errorText',
   'fill',
+  'helperText',
+  'inputLabelFormatter',
   'inputmode',
   'length',
   'pattern',
@@ -841,13 +848,11 @@ export const IonRefresher: StencilVueComponent<JSX.IonRefresher> = /*@__PURE__*/
   'disabled',
   'ionRefresh',
   'ionPull',
-  'ionStart',
   'ionPullStart',
   'ionPullEnd'
 ], [
   'ionRefresh',
   'ionPull',
-  'ionStart',
   'ionPullStart',
   'ionPullEnd'
 ]);
@@ -1136,6 +1141,8 @@ export const IonToggle: StencilVueComponent<JSX.IonToggle, JSX.IonToggle["checke
   'helperText',
   'value',
   'enableOnOffLabels',
+  'checkedIcon',
+  'uncheckedIcon',
   'labelPlacement',
   'justify',
   'alignment',

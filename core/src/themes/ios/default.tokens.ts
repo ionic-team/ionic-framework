@@ -59,6 +59,10 @@ export const defaultTheme: DefaultTheme = {
         size: 'large',
       },
 
+      IonDivider: {
+        spacing: 'medium',
+      },
+
       IonNote: {
         hue: 'bold',
       },
@@ -2148,6 +2152,78 @@ export const defaultTheme: DefaultTheme = {
         start: 'var(--ion-spacing-0)',
         top: 'var(--ion-spacing-0)',
       },
+    },
+
+    IonDivider: {
+      color: '#c6c6c8',
+
+      // One screen pixel at each density, like native iOS separators.
+      mediaQuery: {
+        min: {
+          resolution: {
+            '2dppx': {
+              thickness: '0.5px',
+            },
+
+            '3dppx': {
+              thickness: '0.3334px',
+            },
+          },
+        },
+      },
+
+      spacing: {
+        xxsmall: {
+          margin: {
+            bottom: 'var(--ion-spacing-xxs)',
+            top: 'var(--ion-spacing-xxs)',
+          },
+        },
+
+        xsmall: {
+          margin: {
+            bottom: 'var(--ion-spacing-sm)',
+            top: 'var(--ion-spacing-sm)',
+          },
+        },
+
+        small: {
+          margin: {
+            bottom: 'var(--ion-spacing-md)',
+            top: 'var(--ion-spacing-md)',
+          },
+        },
+
+        medium: {
+          margin: {
+            bottom: 'var(--ion-spacing-lg)',
+            top: 'var(--ion-spacing-lg)',
+          },
+        },
+
+        large: {
+          margin: {
+            bottom: 'var(--ion-spacing-xxl)',
+            top: 'var(--ion-spacing-xxl)',
+          },
+        },
+
+        xlarge: {
+          margin: {
+            bottom: 'var(--ion-spacing-xxxxl)',
+            top: 'var(--ion-spacing-xxxxl)',
+          },
+        },
+
+        xxlarge: {
+          margin: {
+            bottom: 'var(--ion-spacing-1000)',
+            top: 'var(--ion-spacing-1000)',
+          },
+        },
+      },
+
+      thickness: 'var(--ion-border-width-xxs)',
     },
 
     IonGallery: {
