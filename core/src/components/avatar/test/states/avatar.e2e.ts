@@ -9,8 +9,16 @@ configs({ directions: ['ltr'], modes: ['ionic-md', 'md', 'ios'] }).forEach(({ co
   test.describe(title('avatar: states'), () => {
     test('should not have visual regressions', async ({ page }) => {
       await page.setContent(
-        ` 
-        <div id="container"> 
+        `
+        <style>
+          #container {
+            width: max-content;
+
+            padding: 16px;
+          }
+        </style>
+
+        <div id="container">
           <ion-avatar disabled> AV </ion-avatar>
           <ion-avatar disabled>
             <ion-icon name="person-outline"></ion-icon>
@@ -18,7 +26,11 @@ configs({ directions: ['ltr'], modes: ['ionic-md', 'md', 'ios'] }).forEach(({ co
           <ion-avatar disabled>
             <img src="/src/components/avatar/test/avatar.svg" />
           </ion-avatar>
-        </div> 
+          <ion-avatar disabled>
+            <img src="/src/components/avatar/test/avatar.svg" />
+            <ion-badge hue="bold" color="danger" shape="round">1</ion-badge>
+          </ion-avatar>
+        </div>
       `,
         config
       );

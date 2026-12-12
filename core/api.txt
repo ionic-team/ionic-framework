@@ -193,7 +193,6 @@ ion-avatar,prop,size,"large" | "medium" | "small" | "xlarge" | "xsmall" | "xxsma
 ion-avatar,css-prop,--ion-avatar-background
 ion-avatar,css-prop,--ion-avatar-color
 ion-avatar,css-prop,--ion-avatar-font-family
-ion-avatar,css-prop,--ion-avatar-letter-spacing
 ion-avatar,css-prop,--ion-avatar-shape-rectangular-border-radius
 ion-avatar,css-prop,--ion-avatar-shape-round-border-radius
 ion-avatar,css-prop,--ion-avatar-shape-soft-border-radius
@@ -201,6 +200,7 @@ ion-avatar,css-prop,--ion-avatar-size-large-height
 ion-avatar,css-prop,--ion-avatar-size-large-icon-font-size
 ion-avatar,css-prop,--ion-avatar-size-large-initials-font-size
 ion-avatar,css-prop,--ion-avatar-size-large-initials-font-weight
+ion-avatar,css-prop,--ion-avatar-size-large-initials-letter-spacing
 ion-avatar,css-prop,--ion-avatar-size-large-initials-line-height
 ion-avatar,css-prop,--ion-avatar-size-large-initials-padding-bottom
 ion-avatar,css-prop,--ion-avatar-size-large-initials-padding-end
@@ -211,6 +211,7 @@ ion-avatar,css-prop,--ion-avatar-size-medium-height
 ion-avatar,css-prop,--ion-avatar-size-medium-icon-font-size
 ion-avatar,css-prop,--ion-avatar-size-medium-initials-font-size
 ion-avatar,css-prop,--ion-avatar-size-medium-initials-font-weight
+ion-avatar,css-prop,--ion-avatar-size-medium-initials-letter-spacing
 ion-avatar,css-prop,--ion-avatar-size-medium-initials-line-height
 ion-avatar,css-prop,--ion-avatar-size-medium-initials-padding-bottom
 ion-avatar,css-prop,--ion-avatar-size-medium-initials-padding-end
@@ -221,6 +222,7 @@ ion-avatar,css-prop,--ion-avatar-size-small-height
 ion-avatar,css-prop,--ion-avatar-size-small-icon-font-size
 ion-avatar,css-prop,--ion-avatar-size-small-initials-font-size
 ion-avatar,css-prop,--ion-avatar-size-small-initials-font-weight
+ion-avatar,css-prop,--ion-avatar-size-small-initials-letter-spacing
 ion-avatar,css-prop,--ion-avatar-size-small-initials-line-height
 ion-avatar,css-prop,--ion-avatar-size-small-initials-padding-bottom
 ion-avatar,css-prop,--ion-avatar-size-small-initials-padding-end
@@ -231,6 +233,7 @@ ion-avatar,css-prop,--ion-avatar-size-xlarge-height
 ion-avatar,css-prop,--ion-avatar-size-xlarge-icon-font-size
 ion-avatar,css-prop,--ion-avatar-size-xlarge-initials-font-size
 ion-avatar,css-prop,--ion-avatar-size-xlarge-initials-font-weight
+ion-avatar,css-prop,--ion-avatar-size-xlarge-initials-letter-spacing
 ion-avatar,css-prop,--ion-avatar-size-xlarge-initials-line-height
 ion-avatar,css-prop,--ion-avatar-size-xlarge-initials-padding-bottom
 ion-avatar,css-prop,--ion-avatar-size-xlarge-initials-padding-end
@@ -241,6 +244,7 @@ ion-avatar,css-prop,--ion-avatar-size-xsmall-height
 ion-avatar,css-prop,--ion-avatar-size-xsmall-icon-font-size
 ion-avatar,css-prop,--ion-avatar-size-xsmall-initials-font-size
 ion-avatar,css-prop,--ion-avatar-size-xsmall-initials-font-weight
+ion-avatar,css-prop,--ion-avatar-size-xsmall-initials-letter-spacing
 ion-avatar,css-prop,--ion-avatar-size-xsmall-initials-line-height
 ion-avatar,css-prop,--ion-avatar-size-xsmall-initials-padding-bottom
 ion-avatar,css-prop,--ion-avatar-size-xsmall-initials-padding-end
@@ -251,13 +255,14 @@ ion-avatar,css-prop,--ion-avatar-size-xxsmall-height
 ion-avatar,css-prop,--ion-avatar-size-xxsmall-icon-font-size
 ion-avatar,css-prop,--ion-avatar-size-xxsmall-initials-font-size
 ion-avatar,css-prop,--ion-avatar-size-xxsmall-initials-font-weight
+ion-avatar,css-prop,--ion-avatar-size-xxsmall-initials-letter-spacing
 ion-avatar,css-prop,--ion-avatar-size-xxsmall-initials-line-height
 ion-avatar,css-prop,--ion-avatar-size-xxsmall-initials-padding-bottom
 ion-avatar,css-prop,--ion-avatar-size-xxsmall-initials-padding-end
 ion-avatar,css-prop,--ion-avatar-size-xxsmall-initials-padding-start
 ion-avatar,css-prop,--ion-avatar-size-xxsmall-initials-padding-top
 ion-avatar,css-prop,--ion-avatar-size-xxsmall-width
-ion-avatar,css-prop,--ion-avatar-state-disabled-overlay-background
+ion-avatar,css-prop,--ion-avatar-state-disabled-opacity
 
 ion-back-button,shadow
 ion-back-button,prop,color,"danger" | "dark" | "light" | "medium" | "primary" | "secondary" | "success" | "tertiary" | "warning" | string & Record<never, never> | undefined,undefined,false,true

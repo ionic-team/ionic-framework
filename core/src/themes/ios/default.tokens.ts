@@ -150,6 +150,9 @@ export const defaultTheme: DefaultTheme = {
 
   components: {
     IonAvatar: {
+      background: ionColor('primary', 'base'),
+      color: ionColor('primary', 'contrast'),
+
       shape: {
         rectangular: {
           border: {
@@ -173,32 +176,158 @@ export const defaultTheme: DefaultTheme = {
       size: {
         xxsmall: {
           height: 'var(--ion-scaling-400)',
+
+          icon: {
+            font: {
+              size: dynamicFont(global.root, 12),
+            },
+          },
+
+          initials: {
+            font: {
+              size: dynamicFont(global.root, 11),
+              weight: 'var(--ion-font-weight-medium)',
+            },
+
+            letterSpacing: '0.006em',
+
+            line: {
+              height: 1.181818,
+            },
+          },
+
           width: 'var(--ion-scaling-400)',
         },
 
         xsmall: {
           height: 'var(--ion-scaling-xs)',
+
+          icon: {
+            font: {
+              size: dynamicFont(global.root, 16),
+            },
+          },
+
+          initials: {
+            font: {
+              size: dynamicFont(global.root, 12),
+              weight: 'var(--ion-font-weight-medium)',
+            },
+
+            letterSpacing: '0',
+
+            line: {
+              height: 1.333333,
+            },
+          },
+
           width: 'var(--ion-scaling-xs)',
         },
 
         small: {
           height: 'var(--ion-scaling-750)',
+
+          icon: {
+            font: {
+              size: dynamicFont(global.root, 19),
+            },
+          },
+
+          initials: {
+            font: {
+              size: dynamicFont(global.root, 15),
+              weight: 'var(--ion-font-weight-medium)',
+            },
+
+            letterSpacing: '-0.016em',
+
+            line: {
+              height: 1.333333,
+            },
+          },
+
           width: 'var(--ion-scaling-750)',
         },
 
         medium: {
           height: 'var(--ion-scaling-lg)',
+
+          icon: {
+            font: {
+              size: dynamicFont(global.root, 22),
+            },
+          },
+
+          initials: {
+            font: {
+              size: dynamicFont(global.root, 17),
+              weight: 'var(--ion-font-weight-medium)',
+            },
+
+            letterSpacing: '-0.026em',
+
+            line: {
+              height: 1.294118,
+            },
+          },
+
           width: 'var(--ion-scaling-lg)',
         },
 
         large: {
           height: 'var(--ion-scaling-xxl)',
+
+          icon: {
+            font: {
+              size: dynamicFont(global.root, 26),
+            },
+          },
+
+          initials: {
+            font: {
+              size: dynamicFont(global.root, 20),
+              weight: 'var(--ion-font-weight-medium)',
+            },
+
+            letterSpacing: '-0.023em',
+
+            line: {
+              height: 1.25,
+            },
+          },
+
           width: 'var(--ion-scaling-xxl)',
         },
 
         xlarge: {
           height: '52px',
+
+          icon: {
+            font: {
+              size: dynamicFont(global.root, 30),
+            },
+          },
+
+          initials: {
+            font: {
+              size: dynamicFont(global.root, 22),
+              weight: 'var(--ion-font-weight-medium)',
+            },
+
+            letterSpacing: '-0.012em',
+
+            line: {
+              height: 1.272727,
+            },
+          },
+
           width: '52px',
+        },
+      },
+
+      state: {
+        disabled: {
+          opacity: 0.38,
         },
       },
     },
