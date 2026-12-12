@@ -86,7 +86,7 @@ The following breaking changes apply to `ion-avatar`:
 2. In the `md` and `ios` themes, an avatar without a `size` is now smaller. <sup>[2](#version-10x-avatar-default-size)</sup>
 3. In the `md` and `ios` themes, initials and icons are now centered in the avatar. <sup>[3](#version-10x-avatar-centered-content)</sup>
 4. In the `md` and `ios` themes, an `ion-badge` without a `vertical` position now sits on the top corner of the avatar. <sup>[4](#version-10x-avatar-badge-position)</sup>
-5. In the `md` and `ios` themes, initials and icons now have a primary background, and their size follows the avatar's `size`. <sup>[5](#version-10x-avatar-initials-icons)</sup>
+5. In the `md` and `ios` themes, initials, icons and images now have a primary background, and the size of initials and icons follows the avatar's `size`. <sup>[5](#version-10x-avatar-initials-icons)</sup>
 6. Mode classes (`ion-avatar.md`, `ion-avatar.ios`) are no longer supported. <sup>[6](#version-10x-avatar-mode-classes)</sup>
 
 <h5 id="version-10x-avatar-replaced-css-variables">Replaced CSS variables</h5>
@@ -111,9 +111,9 @@ In the `md` and `ios` themes, initials and an `ion-icon` are now centered in the
 
 In the `md` and `ios` themes, an `ion-badge` in an avatar without a `vertical` position now overlays the top corner of the avatar, as a badge with `vertical="top"` does, instead of sitting next to the avatar's content. To revert to the previous appearance, set `position: static` on the `ion-badge`.
 
-<h5 id="version-10x-avatar-initials-icons">Initials and icons</h5>
+<h5 id="version-10x-avatar-initials-icons">Initials, icons and images</h5>
 
-In the `md` and `ios` themes, an avatar with initials or an `ion-icon` now has the primary color as its background and the primary contrast color for its content, as the monogram avatar does in the Material Design 2 guidelines, instead of no background and the inherited text color. The font size, font weight, letter spacing, line height and icon size for each `size` are now set instead of inherited. A `medium` avatar's initials are `20px` with a `32px` line height in the `md` theme, and `17px` with a `22px` line height in the `ios` theme, both with a `500` weight and the letter spacing of their text style (`0.0125em` in `md`, `-0.026em` in `ios`). To revert to the previous appearance, set `IonAvatar.background` to `transparent`, and `IonAvatar.color` and each size's `IonAvatar.size.<size>.initials.font.size`, `IonAvatar.size.<size>.initials.font.weight`, `IonAvatar.size.<size>.initials.letterSpacing`, `IonAvatar.size.<size>.initials.line.height` and `IonAvatar.size.<size>.icon.font.size` to `inherit` for global styles, or the matching `--ion-avatar-*` variables for component-specific styles.
+In the `md` and `ios` themes, an avatar with initials or an `ion-icon` now has the primary color as its background and the primary contrast color for its content, as the monogram avatar does in the Material Design 2 guidelines, instead of no background and the inherited text color. An avatar with an image shows the same background while the image loads, when it fails to load, and through any transparent parts of the image. The font size, font weight, letter spacing, line height and icon size for each `size` are now set instead of inherited. A `medium` avatar's initials are `20px` with a `32px` line height in the `md` theme, and `17px` with a `22px` line height in the `ios` theme, both with a `500` weight and the letter spacing of their text style (`0.0125em` in `md`, `-0.026em` in `ios`). To revert to the previous appearance, set `IonAvatar.background` to `transparent`, and `IonAvatar.color` and each size's `IonAvatar.size.<size>.initials.font.size`, `IonAvatar.size.<size>.initials.font.weight`, `IonAvatar.size.<size>.initials.letterSpacing`, `IonAvatar.size.<size>.initials.line.height` and `IonAvatar.size.<size>.icon.font.size` to `inherit` for global styles, or the matching `--ion-avatar-*` variables for component-specific styles.
 
 <h5 id="version-10x-avatar-mode-classes">Mode classes</h5>
 
