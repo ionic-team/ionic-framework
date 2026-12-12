@@ -38,6 +38,32 @@ configs({ directions: ['ltr'], modes: ['md'] }).forEach(({ config, title }) => {
   });
 });
 
+configs({ directions: ['ltr'], modes: ['ios'] }).forEach(({ config, title }) => {
+  test.describe(title('button: translucent toolbar'), () => {
+    test('should not inherit the opacity of a translucent toolbar', async ({ page }) => {
+      test.info().annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/31889',
+      });
+      await page.setContent(
+        `
+        <ion-header translucent="true">
+          <ion-toolbar>
+            <ion-buttons slot="end">
+              <ion-button>Close</ion-button>
+            </ion-buttons>
+          </ion-toolbar>
+        </ion-header>
+      `,
+        config
+      );
+
+      const buttonNative = page.locator('ion-button .button-native');
+      await expect(buttonNative).toHaveCSS('opacity', '1');
+    });
+  });
+});
+
 /**
  * Ripple effect is only available in MD mode.
  */
