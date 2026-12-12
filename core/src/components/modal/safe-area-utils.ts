@@ -47,6 +47,12 @@ export interface ModalSafeAreaContext {
 const EDGE_THRESHOLD = 5;
 
 /**
+ * A modal that spans the viewport width reaches both side edges, so it
+ * needs the side safe-area to keep its content clear of a side notch.
+ */
+const getSideSafeArea = (horizontal: boolean): SafeAreaValue => (horizontal ? 'inherit' : '0px');
+
+/**
  * Cache for resolved root safe-area-top value, invalidated once per frame.
  */
 let cachedRootSafeAreaTop: number | null = null;
@@ -120,7 +126,21 @@ export const getModalCoveredAxes = (hostEl: HTMLElement): ModalCoveredAxes => {
     return { vertical: true, horizontal: true };
   }
 
-  return measureCoveredAxes(hostEl);
+  return measureCoveredAxes(hostEl, false);
+};
+
+/**
+ * Determines which viewport axes a sheet or card modal spans. These are
+ * always measured, because `--max-width` can keep a modal with fullscreen
+ * `--width` and `--height` clear of the edges, and the prediction should be
+ * right before the enter animation runs.
+ *
+ * The layout size is measured, which ignores transforms. A card modal can
+ * sit inside its presenting element (for example when `ion-app` is passed),
+ * which the card scales down, so its transformed box would read as inset.
+ */
+export const getSheetOrCardCoveredAxes = (hostEl: HTMLElement): ModalCoveredAxes => {
+  return measureCoveredAxes(hostEl, true);
 };
 
 /**
@@ -131,12 +151,12 @@ export const getModalCoveredAxes = (hostEl: HTMLElement): ModalCoveredAxes => {
  * is temporarily removed to allow the wrapper to be measured. The class
  * is restored in the same task before the browser can paint.
  *
- * Only the wrapper's size is measured. Its position is affected by the
- * enter animation, which initially translates it by its own height, while
- * the translation does not affect its measured size.
+ * Only the wrapper's size is measured, since the enter animation
+ * translates it by its own height. `ignoreTransforms` reads the layout
+ * size instead of the transformed box.
  */
-const measureCoveredAxes = (hostEl: HTMLElement): ModalCoveredAxes => {
-  const wrapperEl = hostEl.shadowRoot?.querySelector('.modal-wrapper');
+const measureCoveredAxes = (hostEl: HTMLElement, ignoreTransforms: boolean): ModalCoveredAxes => {
+  const wrapperEl = hostEl.shadowRoot?.querySelector<HTMLElement>('.modal-wrapper');
   if (wrapperEl == null || win === undefined) {
     return { vertical: false, horizontal: false };
   }
@@ -146,7 +166,9 @@ const measureCoveredAxes = (hostEl: HTMLElement): ModalCoveredAxes => {
     hostEl.classList.remove('overlay-hidden');
   }
 
-  const { width, height } = wrapperEl.getBoundingClientRect();
+  const { width, height } = ignoreTransforms
+    ? { width: wrapperEl.offsetWidth, height: wrapperEl.offsetHeight }
+    : wrapperEl.getBoundingClientRect();
 
   if (wasHidden) {
     hostEl.classList.add('overlay-hidden');
@@ -167,6 +189,8 @@ const measureCoveredAxes = (hostEl: HTMLElement): ModalCoveredAxes => {
  */
 export const getInitialSafeAreaConfig = (context: ModalSafeAreaContext): SafeAreaConfig => {
   const { isSheetModal, isCardModal } = context;
+  const { vertical, horizontal } = context.coveredAxes ?? { vertical: true, horizontal: true };
+  const side = getSideSafeArea(horizontal);
 
   // Sheet modals always zero top safe-area. The sheet height offset from the
   // top edge is handled by --ion-modal-offset-top (set in modal.tsx) using
@@ -177,8 +201,8 @@ export const getInitialSafeAreaConfig = (context: ModalSafeAreaContext): SafeAre
     return {
       top: '0px',
       bottom: 'inherit',
-      left: '0px',
-      right: '0px',
+      left: side,
+      right: side,
     };
   }
 
@@ -188,8 +212,8 @@ export const getInitialSafeAreaConfig = (context: ModalSafeAreaContext): SafeAre
     return {
       top: 'inherit',
       bottom: 'inherit',
-      left: '0px',
-      right: '0px',
+      left: side,
+      right: side,
     };
   }
 
@@ -204,13 +228,11 @@ export const getInitialSafeAreaConfig = (context: ModalSafeAreaContext): SafeAre
    * can also render regular modals as centered dialogs, while content-sized
    * modals may still be clamped to the viewport.
    */
-  const { vertical, horizontal } = context.coveredAxes ?? { vertical: true, horizontal: true };
-
   return {
     top: vertical ? 'inherit' : '0px',
     bottom: vertical ? 'inherit' : '0px',
-    left: horizontal ? 'inherit' : '0px',
-    right: horizontal ? 'inherit' : '0px',
+    left: side,
+    right: side,
   };
 };
 
@@ -219,10 +241,11 @@ export const getInitialSafeAreaConfig = (context: ModalSafeAreaContext): SafeAre
  * Detects which edges the modal overlaps with and only applies safe-area to those edges.
  *
  * Note: On Android edge-to-edge (API 36+), getBoundingClientRect() may report
- * inconsistent values. Sheet and card modals avoid this by using configuration-based
- * prediction instead. Regular modals use coordinate detection which works reliably
- * on web and iOS; Android edge-to-edge may need a configuration-based fallback
- * once a reliable detection mechanism is available.
+ * inconsistent values. Sheet and card modals avoid this by predicting top and
+ * bottom from their configuration and measuring only their layout width for the
+ * sides. Regular modals use coordinate detection which works reliably on web and
+ * iOS; Android edge-to-edge may need a configuration-based fallback once a
+ * reliable detection mechanism is available.
  *
  * @param wrapperEl - The modal wrapper element to measure
  * @returns SafeAreaConfig based on position
@@ -239,6 +262,20 @@ export const getPositionBasedSafeAreaConfig = (wrapperEl: HTMLElement): SafeArea
     left: rect.left <= EDGE_THRESHOLD ? 'inherit' : '0px',
     right: rect.right >= vw - EDGE_THRESHOLD ? 'inherit' : '0px',
   };
+};
+
+/**
+ * Updates only the side safe-area of a presented sheet or card modal, since
+ * rotating or folding the device can change whether they span the viewport
+ * width. Their top and bottom are set at presentation because their height
+ * depends on them.
+ *
+ * @param hostEl - The modal host element (ion-modal)
+ */
+export const updateSideSafeAreaOverrides = (hostEl: HTMLElement): void => {
+  const side = getSideSafeArea(getSheetOrCardCoveredAxes(hostEl).horizontal);
+  hostEl.style.setProperty('--ion-safe-area-left', side);
+  hostEl.style.setProperty('--ion-safe-area-right', side);
 };
 
 /**

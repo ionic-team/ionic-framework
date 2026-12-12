@@ -39,4 +39,24 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
       `);
     });
   });
+
+  test.describe(title('radio-group: accessible description'), () => {
+    test('should describe the group with the helper text', async ({ page }) => {
+      await page.setContent(
+        `<ion-radio-group aria-label="Plan" helper-text="Helper text" error-text="Error text"><ion-radio value="basic">Basic</ion-radio></ion-radio-group>`,
+        config
+      );
+
+      await expect(page.getByRole('radiogroup', { name: 'Plan' })).toHaveAccessibleDescription('Helper text');
+    });
+
+    test('should describe the group with the error text when invalid', async ({ page }) => {
+      await page.setContent(
+        `<ion-radio-group aria-label="Plan" class="ion-invalid ion-touched" helper-text="Helper text" error-text="Error text"><ion-radio value="basic">Basic</ion-radio></ion-radio-group>`,
+        config
+      );
+
+      await expect(page.getByRole('radiogroup', { name: 'Plan' })).toHaveAccessibleDescription('Error text');
+    });
+  });
 });
