@@ -68,3 +68,56 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
     });
   });
 });
+
+/**
+ * Collapsible large titles only apply to the iOS mode.
+ * This behavior does not vary across directions.
+ */
+configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('header: accessibility tree'), () => {
+    test.beforeEach(async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-app>
+          <div class="ion-page">
+            <ion-header>
+              <ion-toolbar>
+                <ion-title>Inbox</ion-title>
+              </ion-toolbar>
+            </ion-header>
+            <ion-content fullscreen="true">
+              <ion-header collapse="condense" id="large-title-header">
+                <ion-toolbar>
+                  <ion-title size="large">Inbox</ion-title>
+                </ion-toolbar>
+              </ion-header>
+              <div style="height: 2000px">Messages</div>
+            </ion-content>
+          </div>
+        </ion-app>
+      `,
+        config
+      );
+    });
+
+    test('should expose only the large title before scrolling', async ({ page }) => {
+      await expect(page.locator('ion-app')).toMatchAriaSnapshot(`
+        - /children: deep-equal
+        - main:
+          - banner: Inbox
+          - text: Messages
+      `);
+    });
+
+    test('should expose only the small title after scrolling', async ({ page }) => {
+      await page.locator('ion-content').evaluate((el: HTMLIonContentElement) => el.scrollToBottom());
+      await page.locator('#large-title-header.header-collapse-condense-inactive').waitFor();
+
+      await expect(page.locator('ion-app')).toMatchAriaSnapshot(`
+        - /children: deep-equal
+        - banner: Inbox
+        - main: Messages
+      `);
+    });
+  });
+});

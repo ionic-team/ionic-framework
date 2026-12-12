@@ -29,3 +29,72 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
     });
   });
 });
+
+/**
+ * This behavior does not vary across directions.
+ */
+configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('menu: accessibility tree'), () => {
+    test.beforeEach(async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-app>
+          <ion-menu content-id="main">
+            <ion-header>
+              <ion-toolbar>
+                <ion-title>Menu</ion-title>
+              </ion-toolbar>
+            </ion-header>
+            <ion-content>
+              <ion-list>
+                <ion-item button="true">Settings</ion-item>
+              </ion-list>
+            </ion-content>
+          </ion-menu>
+          <div class="ion-page" id="main">
+            <ion-header>
+              <ion-toolbar>
+                <ion-buttons slot="start">
+                  <ion-menu-button></ion-menu-button>
+                </ion-buttons>
+                <ion-title>Inbox</ion-title>
+              </ion-toolbar>
+            </ion-header>
+            <ion-content>
+              <p>Messages</p>
+            </ion-content>
+          </div>
+        </ion-app>
+      `,
+        config
+      );
+    });
+
+    test('should expose only the main content when the menu is closed', async ({ page }) => {
+      await expect(page.locator('ion-app')).toMatchAriaSnapshot(`
+        - /children: deep-equal
+        - banner:
+          - button "menu"
+          - text: Inbox
+        - main:
+          - paragraph: Messages
+      `);
+    });
+
+    test('should expose only the menu when it is open', async ({ page }) => {
+      const ionDidOpen = await page.spyOnEvent('ionDidOpen');
+
+      await page.locator('ion-menu').evaluate((el: HTMLIonMenuElement) => el.open());
+      await ionDidOpen.next();
+
+      await expect(page.locator('ion-app')).toMatchAriaSnapshot(`
+        - /children: deep-equal
+        - navigation "menu":
+          - text: Menu
+          - list:
+            - listitem:
+              - button "Settings"
+      `);
+    });
+  });
+});
