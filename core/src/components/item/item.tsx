@@ -376,10 +376,11 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
   }
 
   private isFocusable(): boolean {
-    const focusableChild = this.el.querySelector('.ion-focusable');
+    const focusableChild = this.el.querySelector('.ion-focusable, ion-select');
     // An item is focusable when it can receive keyboard focus: when it is
     // clickable (has a `button` or `href`), when it has a single input cover
     // (e.g. a radio or checkbox), or when it contains a focusable child.
+    // `ion-select` is matched by tag because it does not carry `ion-focusable`.
     // Focusable items get the `ion-focusable` class so the `ion-focused`
     // class is applied while tabbing through them.
     return this.isClickable() || this.hasCover() || focusableChild !== null;
@@ -393,10 +394,15 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
   }
 
   private getFirstInteractive() {
-    const controls = this.el.querySelectorAll<HTMLElement>(
-      'ion-toggle:not([disabled]), ion-checkbox:not([disabled]), ion-radio:not([disabled]), ion-select:not([disabled]), ion-input:not([disabled]), ion-textarea:not([disabled])'
+    const controls = this.el.querySelectorAll<HTMLElement & { disabled?: boolean }>(
+      'ion-toggle, ion-checkbox, ion-radio, ion-select, ion-input, ion-textarea'
     );
-    return controls[0];
+    /**
+     * Read the disabled property, not the attribute: a control can emit
+     * ionStyle, and re-render this item, before it reflects the attribute.
+     * Fall back to the attribute when the control is not defined yet.
+     */
+    return Array.from(controls).find((control) => !(control.disabled ?? control.hasAttribute('disabled')));
   }
 
   /**

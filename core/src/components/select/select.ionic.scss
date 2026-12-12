@@ -25,6 +25,10 @@
   min-height: globals.$ion-scale-1100;
 }
 
+:host(.ion-color) {
+  --highlight-color-focused: #{globals.current-color(base)};
+}
+
 // Select Hint Text
 // ----------------------------------------------------------------
 

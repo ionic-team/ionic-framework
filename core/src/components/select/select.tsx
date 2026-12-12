@@ -119,12 +119,8 @@ export class Select implements ComponentInterface {
   @State() isExpanded = false;
 
   /**
-   * The `hasFocus` state ensures the focus class is
-   * added regardless of how the element is focused.
-   * The `ion-focused` class only applies when focused
-   * via tabbing, not by clicking.
-   * The `has-focus` logic was added to ensure the class
-   * is applied in both cases.
+   * Whether the native button is focused, via keyboard
+   * or pointer. Drives the `has-focus` class.
    */
   @State() hasFocus = false;
 
@@ -169,7 +165,7 @@ export class Select implements ComponentInterface {
   /**
    * If `true`, the user cannot interact with the select.
    */
-  @Prop() disabled = false;
+  @Prop({ reflect: true }) disabled = false;
 
   /**
    * The fill for the item. If `"solid"` the item will have a background. If
@@ -1557,8 +1553,6 @@ export class Select implements ComponentInterface {
           'has-label': this.hasLabel,
           'has-placeholder': placeholder !== undefined,
           'has-focus': hasFocus,
-          // TODO(FW-6451): Remove `ion-focusable` class in favor of `has-focus`.
-          'ion-focusable': true,
           [`select-${rtl}`]: true,
           [`select-fill-${fill}`]: fill !== undefined,
           [`select-justify-${justify}`]: justifyEnabled,
@@ -1873,12 +1867,14 @@ const INTERACTIVE_SLOTTED_CONTENT = [
   'ion-button',
   'ion-checkbox',
   'ion-radio',
+  'ion-select',
   'ion-toggle',
   '[tabindex]:not([tabindex^="-"])',
   /**
-   * Covers the remaining Ionic controls. The tags above are still listed
-   * because ion-checkbox and ion-radio only carry this class when they are
-   * outside an item, so a select inside an item would lose the match.
+   * Covers the remaining Ionic controls. ion-checkbox and ion-radio are
+   * still listed because they only carry this class outside an item, so
+   * one slotted into a select inside an item would not match. ion-select
+   * is listed because it never carries the class.
    */
   '.ion-focusable',
 ].join(', ');
