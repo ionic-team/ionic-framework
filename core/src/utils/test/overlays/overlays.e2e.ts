@@ -876,8 +876,7 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await expect(page.locator('#last')).toBeFocused();
     });
 
-    // The item carries the focus indicator for its control but cannot take focus itself.
-    test.describe('ion-item that is focusable only on behalf of a slotted control', () => {
+    test.describe('ion-item that cannot take focus but draws the indicator for a slotted control', () => {
       [
         {
           name: 'checkbox',

@@ -348,6 +348,21 @@ export class Menu implements ComponentInterface, MenuI {
   }
 
   /**
+   * Shift + Tab from the menu itself wraps to its last element. The focus
+   * trap cannot do this: it only sees focus land outside the menu, not the
+   * direction, and when nothing comes before the menu no focus event fires.
+   */
+  @Listen('keydown')
+  onShiftTabFromMenu(ev: KeyboardEvent) {
+    if (this._isOpen && ev.key === 'Tab' && ev.shiftKey && ev.target === this.el) {
+      // Keep the default Shift + Tab if focus could not move (e.g. a link item, FW-8188), so the key is never swallowed.
+      if (focusLastDescendant(this.el)) {
+        ev.preventDefault();
+      }
+    }
+  }
+
+  /**
    * Returns `true` is the menu is open.
    */
   @Method()
@@ -459,11 +474,12 @@ export class Menu implements ComponentInterface, MenuI {
       focusFirstDescendant(el);
 
       /**
-       * If the cached last focused element is the menu itself or the
-       * now-active first element, the user pressed Shift + Tab from
-       * the start of the menu, so we need to wrap to the last descendant.
+       * If the cached last focused element is the same as the now-
+       * active element, that means the user was on the first element
+       * already and pressed Shift + Tab, so we need to wrap to the
+       * last descendant.
        */
-      if (lastFocus === el || lastFocus === doc.activeElement) {
+      if (lastFocus === doc.activeElement) {
         focusLastDescendant(el);
       }
     }
@@ -792,13 +808,6 @@ export class Menu implements ComponentInterface, MenuI {
       if (focusedMenu !== this.el) {
         this.el.focus();
       }
-
-      /**
-       * The focus listener is not attached yet, so record the starting
-       * focus here. Otherwise Shift + Tab right after opening would not
-       * be recognized as leaving from the start of the menu.
-       */
-      this.lastFocus = document.activeElement as HTMLElement;
 
       // start focus trapping
       document.addEventListener('focus', this.handleFocus, true);

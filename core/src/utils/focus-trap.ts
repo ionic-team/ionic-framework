@@ -20,8 +20,8 @@ export const focusableQueryString =
  * `.ion-focusable` only marks where the focus indicator is drawn: an
  * `ion-item` wrapping a single control carries it on the control's behalf,
  * but has no `tabindex` and nothing focusable in its shadow root, so it
- * must not become a tab stop. Only shadow hosts are checked; every other
- * match is kept.
+ * must not become a tab stop. Only shadow hosts without a `tabindex` are
+ * checked; every other match is kept.
  */
 export const canReceiveFocus = (el: HTMLElement): boolean => {
   const shadowRoot = el.shadowRoot;
@@ -31,7 +31,9 @@ export const canReceiveFocus = (el: HTMLElement): boolean => {
 
   /**
    * `a[href]` is not in `focusableQueryString`, so add it here to keep hosts
-   * that render only a link (e.g. `ion-button` with `href`) in the list.
+   * that render only a link (e.g. `ion-button` with `href`) in the list, so
+   * Tab from a focused link finds its place. Moving focus into such a host
+   * with Tab is a separate, known gap.
    */
   return shadowRoot.querySelector(`${focusableQueryString}, a[href]:not([tabindex^="-"]):not([hidden])`) !== null;
 };
@@ -68,12 +70,18 @@ export const focusFirstDescendant = <R extends HTMLElement, T extends HTMLElemen
  * leave the container we are trying to trap focus in.
  *
  * If no fallback is specified then we focus the container itself.
+ *
+ * Returns `false` if focus went to the fallback or the descendant did not
+ * take it.
  */
-export const focusLastDescendant = <R extends HTMLElement, T extends HTMLElement>(ref: R, fallbackElement?: T) => {
+export const focusLastDescendant = <R extends HTMLElement, T extends HTMLElement>(
+  ref: R,
+  fallbackElement?: T
+): boolean => {
   const inputs = getFocusableDescendants(ref);
   const lastInput = inputs.length > 0 ? inputs[inputs.length - 1] : null;
 
-  focusElementInContext(lastInput, fallbackElement ?? ref);
+  return focusElementInContext(lastInput, fallbackElement ?? ref);
 };
 
 /**
@@ -96,7 +104,7 @@ export const focusLastDescendant = <R extends HTMLElement, T extends HTMLElement
 const focusElementInContext = <T extends HTMLElement>(
   hostToFocus: HTMLElement | null | undefined,
   fallbackElement: T
-) => {
+): boolean => {
   let elementToFocus = hostToFocus;
 
   const shadowRoot = hostToFocus?.shadowRoot;
@@ -120,12 +128,16 @@ const focusElementInContext = <T extends HTMLElement>(
     const radioGroup = elementToFocus.closest('ion-radio-group');
 
     if (radioGroup) {
+      // setFocus() may resolve after this returns, so treat it as focused.
       radioGroup.setFocus();
-    } else {
-      focusRedirectedElement(elementToFocus);
+      return true;
     }
-  } else {
-    // Focus fallback element instead of letting focus escape
-    fallbackElement.focus();
+
+    focusRedirectedElement(elementToFocus);
+    return (elementToFocus.getRootNode() as Document | ShadowRoot).activeElement === elementToFocus;
   }
+
+  // Focus fallback element instead of letting focus escape
+  fallbackElement.focus();
+  return false;
 };
