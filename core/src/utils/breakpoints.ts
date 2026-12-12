@@ -70,7 +70,7 @@ export interface BreakpointMap<T> {
  * @param value The value to check.
  * @return Whether the value is a plain object.
  */
-const isPlainObject = (value: unknown): value is Record<string, unknown> => {
+export const isPlainObject = (value: unknown): value is Record<string, unknown> => {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 };
 
