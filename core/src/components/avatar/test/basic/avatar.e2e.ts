@@ -20,6 +20,44 @@ configs({ directions: ['ltr'], modes: ['ionic-md', 'md', 'ios'] }).forEach(({ co
       await expect(avatarItemStart).toHaveScreenshot(screenshot(`avatar-item-start-diff`));
       await expect(avatarItemEnd).toHaveScreenshot(screenshot(`avatar-item-end-diff`));
     });
+
+    test('should show the background when the image fails to load', async ({ page }) => {
+      await page.setContent(
+        `
+          <style>
+            #container {
+              display: flex;
+              gap: 10px;
+
+              width: max-content;
+            }
+          </style>
+
+          <div id="container">
+            <ion-avatar>
+              <img src="/src/components/avatar/test/missing.svg" alt="" />
+            </ion-avatar>
+            <ion-avatar>
+              <ion-img src="/src/components/avatar/test/missing.svg" alt=""></ion-img>
+            </ion-avatar>
+          </div>
+        `,
+        config
+      );
+
+      await page.waitForFunction(() => {
+        const images = [
+          ...document.querySelectorAll('img'),
+          ...[...document.querySelectorAll('ion-img')].map((el) => el.shadowRoot?.querySelector('img')),
+        ];
+
+        return images.every((img) => img?.complete && img.naturalWidth === 0);
+      });
+
+      const container = page.locator('#container');
+
+      await expect(container).toHaveScreenshot(screenshot(`avatar-image-error`));
+    });
   });
 });
 
@@ -76,6 +114,38 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ config, title }) => {
 
       await expect(avatar).toHaveClass(/avatar-image/);
       await expect(avatar).not.toHaveClass(/avatar-skeleton/);
+    });
+  });
+
+  test.describe(title('avatar: image'), () => {
+    test('should show the background when the image failed before it was added', async ({ page }) => {
+      await page.setContent(
+        `
+          <ion-avatar>
+            <ion-skeleton-text></ion-skeleton-text>
+          </ion-avatar>
+        `,
+        config
+      );
+
+      const avatar = page.locator('ion-avatar');
+
+      /**
+       * The image fails before it is in the avatar, so the
+       * avatar never receives its `error` event.
+       */
+      await avatar.evaluate(async (el: HTMLElement) => {
+        const img = document.createElement('img');
+
+        await new Promise((resolve) => {
+          img.onerror = resolve;
+          img.src = '/src/components/avatar/test/missing.svg';
+        });
+
+        el.querySelector('ion-skeleton-text')!.replaceWith(img);
+      });
+
+      await expect(avatar).toHaveClass(/avatar-image-failed/);
     });
   });
 });

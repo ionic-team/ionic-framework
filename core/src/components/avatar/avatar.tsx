@@ -1,5 +1,5 @@
 import type { ComponentInterface } from '@stencil/core';
-import { Component, Element, Host, Prop, forceUpdate, h } from '@stencil/core';
+import { Component, Element, Host, Listen, Prop, State, forceUpdate, h } from '@stencil/core';
 import { createBadgeManager } from '@utils/badge-position';
 
 import { config } from '../../global/config';
@@ -57,6 +57,73 @@ export class Avatar implements ComponentInterface {
    */
   @Prop() disabled = false;
 
+  /**
+   * Whether the avatar's image failed to load, so its
+   * background shows in its place.
+   */
+  @State() imageFailed = false;
+
+  /**
+   * Marks a slotted `img` as failed. Its `error` event
+   * doesn't bubble, so it's caught on its way down.
+   */
+  @Listen('error', { capture: true })
+  onError(ev: Event) {
+    this.onImageResult(ev, true);
+  }
+
+  /**
+   * Clears the failed state when a slotted `img` loads, such
+   * as after its `src` changes. Its `load` event doesn't
+   * bubble, so it's caught on its way down.
+   */
+  @Listen('load', { capture: true })
+  onLoad(ev: Event) {
+    this.onImageResult(ev, false);
+  }
+
+  /**
+   * Marks a slotted `ion-img` as failed. Its native image is
+   * in its shadow root, so the avatar listens for the event
+   * `ion-img` emits instead.
+   */
+  @Listen('ionError')
+  onIonImgError(ev: Event) {
+    this.onImageResult(ev, true);
+  }
+
+  /**
+   * Clears the failed state when a slotted `ion-img` loads,
+   * such as after its `src` changes.
+   */
+  @Listen('ionImgDidLoad')
+  onIonImgDidLoad(ev: Event) {
+    this.onImageResult(ev, false);
+  }
+
+  private onImageResult(ev: Event, failed: boolean) {
+    const target = ev.target as Element | null;
+
+    if (target?.matches?.('img, ion-img') && this.isOwn(target)) {
+      this.imageFailed = failed;
+    }
+  }
+
+  /**
+   * An image can fail before the avatar listens for its
+   * `error` event. Decoding an image that already finished
+   * loading rejects when it failed.
+   */
+  private checkImages() {
+    Array.from(this.el.querySelectorAll('img'))
+      .filter((img) => this.isOwn(img) && img.complete && !!img.getAttribute('src'))
+      .forEach((img) => {
+        img.decode?.().catch(() => {
+          this.imageFailed = true;
+        });
+      });
+  }
+
   connectedCallback() {
     if (this.hasLoaded) {
       this.badgeManager.init();
@@ -66,6 +133,7 @@ export class Avatar implements ComponentInterface {
   componentDidLoad() {
     this.hasLoaded = true;
     this.badgeManager.init();
+    this.checkImages();
   }
 
   disconnectedCallback() {
@@ -73,13 +141,17 @@ export class Avatar implements ComponentInterface {
   }
 
   /**
-   * Whether the avatar's own content matches the selector.
-   * Content inside a badge or a nested avatar belongs to that
-   * element, so an icon inside a badge doesn't make the
-   * avatar an icon avatar.
+   * Whether the element is the avatar's own content. Content
+   * inside a badge or a nested avatar belongs to that element,
+   * so an icon inside a badge doesn't make the avatar an icon
+   * avatar.
    */
+  private isOwn(el: Element) {
+    return el.closest('ion-avatar, ion-badge') === this.el;
+  }
+
   private hasContent(selector: string) {
-    return Array.from(this.el.querySelectorAll(selector)).some((el) => el.closest('ion-avatar, ion-badge') === this.el);
+    return Array.from(this.el.querySelectorAll(selector)).some((el) => this.isOwn(el));
   }
 
   get hasImage() {
@@ -96,6 +168,9 @@ export class Avatar implements ComponentInterface {
 
   private onSlotChanged = () => {
     this.badgeManager.onSlotChanged();
+
+    this.imageFailed = false;
+    this.checkImages();
 
     /**
      * Ensures that the content classes, such as `avatar-image`,
@@ -129,7 +204,7 @@ export class Avatar implements ComponentInterface {
   }
 
   render() {
-    const { hasImage, hasIcon, hasSkeleton, disabled, shapeValue, sizeValue } = this;
+    const { hasImage, hasIcon, hasSkeleton, imageFailed, disabled, shapeValue, sizeValue } = this;
 
     return (
       <Host
@@ -137,6 +212,7 @@ export class Avatar implements ComponentInterface {
           [`avatar-size-${sizeValue}`]: true,
           [`avatar-shape-${shapeValue}`]: true,
           [`avatar-image`]: hasImage,
+          [`avatar-image-failed`]: hasImage && imageFailed,
           [`avatar-icon`]: hasIcon,
           [`avatar-skeleton`]: hasSkeleton,
           [`avatar-disabled`]: disabled,
