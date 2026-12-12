@@ -738,6 +738,57 @@ configs({ modes: ['ios'] }).forEach(({ title, config }) => {
       await expect(firstInput).toBeFocused();
     });
 
+    test('should focus the first empty input box when clicking an empty box after tabbing out', async ({
+      page,
+      pageUtils,
+    }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8186',
+      });
+
+      await page.setContent(
+        `
+        <ion-input-otp aria-label="Code"></ion-input-otp>
+        <button id="after">After</button>
+      `,
+        config
+      );
+
+      await pageUtils.pressKeys('Tab');
+      await pageUtils.pressKeys('Tab');
+      await expect(page.locator('#after')).toBeFocused();
+
+      const inputs = page.locator('ion-input-otp input');
+      await inputs.nth(3).click();
+
+      await expect(inputs.first()).toBeFocused();
+    });
+
+    ['ArrowLeft', 'ArrowRight'].forEach((key) => {
+      test(`should focus the first empty input box when clicking an empty box after ${key} did not move focus`, async ({
+        page,
+        pageUtils,
+      }, testInfo) => {
+        testInfo.annotations.push({
+          type: 'issue',
+          description: 'FW-8186',
+        });
+
+        await page.setContent(`<ion-input-otp aria-label="Code"></ion-input-otp>`, config);
+
+        const inputs = page.locator('ion-input-otp input');
+
+        // The first box is empty, so neither arrow key has a box to move to
+        await inputs.first().click();
+        await pageUtils.pressKeys(key);
+        await expect(inputs.first()).toBeFocused();
+
+        await inputs.nth(3).click();
+        await expect(inputs.first()).toBeFocused();
+      });
+    });
+
     test('should allow arrow key navigation when readonly is true', async ({ page }) => {
       await page.setContent(`<ion-input-otp value="1234" readonly>Description</ion-input-otp>`, config);
 
@@ -1461,6 +1512,37 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await pageUtils.pressKeys('Tab');
       await expect(inputOtp.locator('input').first()).toBeFocused();
       await expect(inputOtp).toHaveClass(/has-focus/);
+    });
+
+    test('should focus the first empty input box when clicking an empty box after tabbing out inside an overlay focus trap', async ({
+      page,
+      pageUtils,
+    }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8186',
+      });
+
+      await page.setContent(
+        `
+        <ion-modal>
+          <ion-input-otp aria-label="Code"></ion-input-otp>
+          <button id="last">Last</button>
+        </ion-modal>
+      `,
+        config
+      );
+
+      await presentModal(page);
+
+      const inputs = page.locator('ion-input-otp input');
+
+      await inputs.first().focus();
+      await pageUtils.pressKeys('Tab');
+      await expect(page.locator('#last')).toBeFocused();
+
+      await inputs.nth(3).click();
+      await expect(inputs.first()).toBeFocused();
     });
 
     test('should focus the first empty input box when tabbed to inside an overlay focus trap', async ({

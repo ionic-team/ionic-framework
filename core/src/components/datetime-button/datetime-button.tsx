@@ -465,6 +465,8 @@ export class DatetimeButton implements ComponentInterface {
           [`${selectedButton}-active`]: datetimeActive,
           ['datetime-button-disabled']: disabled,
         })}
+        // Until the buttons render there is nothing for an overlay focus trap to focus
+        data-focus-ignore={!dateText && !timeText ? true : undefined}
       >
         {dateText && (
           <button

@@ -689,7 +689,7 @@ You can either wrap your `ion-accordion-group` in a form, or manually toggle Foc
 
 ## Overlay Focus Trap
 
-Overlays (`ion-alert`, `ion-action-sheet`, `ion-loading`, `ion-modal`, `ion-popover`) trap keyboard focus so that `Tab`/`Shift+Tab` cycle only through the controls inside the open overlay. This trap lives in [`core/src/utils/overlays.ts`](../core/src/utils/overlays.ts) and is intentionally generic. It does not reference any component's private class names or tag names.
+Overlays (`ion-alert`, `ion-action-sheet`, `ion-loading`, `ion-modal`, `ion-popover`) trap keyboard focus so that `Tab`/`Shift+Tab` cycle only through the controls inside the open overlay. This trap lives in [`core/src/utils/overlays.ts`](../core/src/utils/overlays.ts) and is intentionally generic. Apart from the component tags listed in `focusableQueryString`, it does not reference any component's private class names or tag names.
 
 The trap drops matches that cannot take focus: an element matched by the focusable query (`focusableQueryString` in [`core/src/utils/focus-trap.ts`](../core/src/utils/focus-trap.ts)) is skipped when it is a shadow host with no `tabindex` and nothing focusable (or an `a[href]`) in its shadow root. Elements without a shadow root are always kept. An `ion-item` that carries `ion-focusable` only to draw the focus indicator for a slotted control is therefore skipped without any marker, and the control itself is the tab stop.
 
@@ -710,6 +710,9 @@ _The `data-roving-focus`, `data-focus-ignore` and `data-focus-expand` attributes
 - `data-focus-order` values only need to be relative (e.g. Modal sheet handle `1`, Cancel button `2`). They are numeric so the trap stays component-agnostic.
 - Use `data-focus-ignore` instead of removing `ion-focusable`/`tabindex` when an element the trap would keep (one without a shadow root, one with a `tabindex`, or a shadow host with a focusable element inside, such as a clickable `ion-item`) must keep its focus styling but should not be an independent tab stop. A shadow host that cannot take focus needs no marker; the trap skips it. The select modal's option wrappers are such hosts and keep the marker only as an explicit opt-out.
 - These attributes have no associated CSS, so adding them does not affect rendering.
+- A component whose focusable control lives in its Shadow DOM is only found through `focusableQueryString` in [`core/src/utils/focus-trap.ts`](../core/src/utils/focus-trap.ts), which matches a `tabindex`, the `.ion-focusable` class, or the component's tag (e.g. `ion-textarea`, `ion-input-otp`, `ion-datetime-button`). A component that matches none of them is skipped by `Tab`.
+- When the host has a public `setFocus()` method, the trap focuses the host and leaves the inner focus to the component. If the host has no `tabindex`, override its `focus()` to call `setFocus()`, as `ion-textarea` and `ion-input-otp` do.
+- When the host has neither `setFocus()` nor a `tabindex`, the trap steps through the focusable elements of its shadow root in order, such as the date and time buttons of `ion-datetime-button`. `ion-datetime-button` also sets `data-focus-ignore` on its host until its buttons render, so the empty host is never a tab stop.
 
 ### References
 
