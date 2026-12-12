@@ -289,8 +289,6 @@
 
 .alert-button-group {
   @include margin-horizontal(null, -$alert-ios-button-border-width);
-
-  flex-wrap: $alert-ios-button-group-flex-wrap;
 }
 
 /**
