@@ -92,6 +92,9 @@ const dragIntoMarginAndHold = async (page: Page, edge: 'top' | 'bottom') => {
   const steps = 5;
   for (let i = 1; i <= steps; i++) {
     await page.mouse.move(startX, startY + (endY - startY) * (i / steps));
+    // The gesture handles one move per frame. Safari can receive all of the
+    // moves within a single frame, so wait for a repaint between them.
+    await page.evaluate(() => new Promise(requestAnimationFrame));
   }
 
   /**
