@@ -187,7 +187,13 @@ export class ReorderGroup implements ComponentInterface {
     }
 
     this.lastToIndex = indexForItem(item);
-    this.selectedItemHeight = item.getBoundingClientRect().height;
+    /**
+     * The swap boundaries are compared against the pointer, so they stay in
+     * viewport pixels. The displaced items are moved with translateY, which
+     * uses the item's own pixels, so undo any scale on an ancestor.
+     */
+    const scale = box.height > 0 ? el.offsetHeight / box.height : 1;
+    this.selectedItemHeight = item.getBoundingClientRect().height * scale;
     this.state = ReorderGroupState.Active;
 
     item.classList.add(ITEM_REORDER_SELECTED);
