@@ -291,8 +291,11 @@ export class Checkbox implements ComponentInterface {
     }
   };
 
-  // Prevent checkbox toggle when a slotted label element calls
-  // stopPropagation on click.
+  /**
+   * Prevents the label from toggling the checkbox when slotted content
+   * stops click propagation, or when it handles its own click, such as a
+   * button, which WebKit still forwards to the input.
+   */
   @Listen('click', { capture: true })
   onClickCapture(ev: Event) {
     this.clickController?.handleClickCapture(ev);

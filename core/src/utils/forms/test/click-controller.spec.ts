@@ -325,13 +325,10 @@ describe('Click Controller', () => {
   });
 
   /**
-   * ion-checkbox wraps its default slot in a label pointing at a native
-   * control in its shadow root. Any content in the default slot counts as
-   * slotted, and the label calls `handleLabelClick` on the way out so a click
-   * on plain label text still toggles the control. The mock document has no
-   * slot assignment, so the label's handler runs from the host's bubble phase.
-   * It also ignores `capture`, running every listener in bubble order, so these
-   * avoid slotted content that stops propagation.
+   * ion-checkbox's label wraps its default slot, so any default-slotted content
+   * counts as slotted. Mock-doc has no slot assignment and ignores `capture`, so
+   * `handleLabelClick` runs from the host's bubble phase and these avoid
+   * content that stops propagation.
    */
   describe('with the default slot', () => {
     let shadowInput: HTMLInputElement;

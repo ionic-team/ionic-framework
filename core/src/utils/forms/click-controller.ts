@@ -98,7 +98,9 @@ const isInteractiveSlottedClick = (ev: Event, slotted: HTMLElement | null): bool
  * to an internal control that already re-bubbles targeting the host.
  * @param options.defaultSlot - Treat all default-slotted content as slotted,
  * for components such as ion-checkbox whose label wraps the default slot. The
- * forwarded click is also cancelled, so the native control doesn't toggle.
+ * forwarded click is cancelled when the slotted content is interactive or
+ * stops propagation. Call `handleLabelClick` from the label's click handler
+ * so a click on plain slotted text still toggles the control.
  */
 export const createClickController = (
   el: HTMLElement,

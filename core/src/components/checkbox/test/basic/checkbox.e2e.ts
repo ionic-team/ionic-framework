@@ -166,7 +166,12 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await expect(checkbox).toHaveJSProperty('checked', false);
     });
 
-    test('should not toggle when label content that stops click propagation is clicked', async ({ page }) => {
+    test('should not toggle when label content that stops click propagation is clicked', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/30241',
+      });
+
       await page.setContent(
         `
         <ion-checkbox justify="space-between">
