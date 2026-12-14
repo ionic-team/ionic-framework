@@ -197,12 +197,14 @@ export class Platform {
   }
 
   /**
-   * Returns if this element is using right-to-left language direction or not.
+   * Returns if the given element is using right-to-left language direction or not.
+   * The direction comes from the nearest `dir="ltr"` or `dir="rtl"` on the element
+   * or its ancestors, then the document's `dir`, and is `ltr` when none is set.
    * We recommend the app's `index.html` file already has the correct `dir`
    * attribute value set, such as `<html dir="ltr">` or `<html dir="rtl">`.
    * [W3C: Structural markup and right-to-left text in HTML](http://www.w3.org/International/questions/qa-html-dir)
    *
-   * @param el The element to resolve the direction for. Elements inherit the nearest `dir` setting.
+   * @param el The element to resolve the direction for.
    */
   isRTL(el: Element): boolean {
     return coreIsRTL(el);
