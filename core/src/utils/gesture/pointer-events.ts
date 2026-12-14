@@ -20,6 +20,7 @@ export const createPointerEvents = (
   let rmMouseStart: (() => void) | undefined;
   let rmMouseMove: (() => void) | undefined;
   let rmMouseUp: (() => void) | undefined;
+  let rmContextMenu: (() => void) | undefined;
   let lastTouchEvent = 0;
 
   const handleTouchStart = (ev: any) => {
@@ -69,6 +70,13 @@ export const createPointerEvents = (
     if (!rmMouseUp) {
       rmMouseUp = addEventListener(getDocument(el), 'mouseup', handleMouseUp, options);
     }
+    /**
+     * Opening the context menu (Ctrl+click on macOS) swallows the
+     * mouseup, so end the gesture here instead.
+     */
+    if (!rmContextMenu) {
+      rmContextMenu = addEventListener(getDocument(el), 'contextmenu', handleMouseUp, options);
+    }
   };
 
   const handleTouchEnd = (ev: any) => {
@@ -105,7 +113,10 @@ export const createPointerEvents = (
     if (rmMouseUp) {
       rmMouseUp();
     }
-    rmMouseMove = rmMouseUp = undefined;
+    if (rmContextMenu) {
+      rmContextMenu();
+    }
+    rmMouseMove = rmMouseUp = rmContextMenu = undefined;
   };
 
   const stop = () => {
