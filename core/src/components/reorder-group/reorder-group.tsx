@@ -192,8 +192,8 @@ export class ReorderGroup implements ComponentInterface {
      * viewport pixels. The displaced items are moved with translateY, which
      * uses the item's own pixels, so undo any scale on an ancestor.
      */
-    const scale = box.height > 0 ? el.offsetHeight / box.height : 1;
-    this.selectedItemHeight = item.getBoundingClientRect().height * scale;
+    const scale = box.height > 0 && el.offsetHeight > 0 ? box.height / el.offsetHeight : 1;
+    this.selectedItemHeight = item.getBoundingClientRect().height / scale;
     this.state = ReorderGroupState.Active;
 
     item.classList.add(ITEM_REORDER_SELECTED);
