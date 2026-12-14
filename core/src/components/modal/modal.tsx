@@ -2,7 +2,7 @@ import type { ComponentInterface, EventEmitter } from '@stencil/core';
 import { Component, Element, Event, Host, Listen, Method, Prop, State, Watch, h, writeTask } from '@stencil/core';
 import { findIonContent, printIonContentErrorMsg } from '@utils/content';
 import { CoreDelegate, attachComponent, detachComponent } from '@utils/framework-delegate';
-import { raf, inheritAttributes, hasLazyBuild, getElementRoot } from '@utils/helpers';
+import { raf, inheritAttributes, hasLazyBuild, getElementRoot, omitAttributes } from '@utils/helpers';
 import type { Attributes } from '@utils/helpers';
 import { createLockController } from '@utils/lock-controller';
 import { printIonWarning } from '@utils/logging';
@@ -101,6 +101,8 @@ export class Modal implements ComponentInterface, OverlayInterface {
   private moveSheetToBreakpoint?: (options: MoveSheetToBreakpointOptions) => Promise<void>;
   private resetSheetContentScroll?: () => void;
   private inheritedAttributes: Attributes = {};
+  // Keys moved from htmlAttributes to the dialog; htmlAttributes itself belongs to the caller.
+  private inheritedHtmlAttributeKeys: string[] = [];
   private statusBarStyle?: StatusBarStyle;
 
   private inline = false;
@@ -531,7 +533,8 @@ export class Modal implements ComponentInterface, OverlayInterface {
           /**
            * If an attribute we need to inherit was
            * set using htmlAttributes then add it to
-           * inheritedAttributes and remove it from htmlAttributes.
+           * inheritedAttributes and keep it off the host. htmlAttributes
+           * is not modified, so the caller can reuse the same object.
            * This ensures the attribute is inherited and not
            * set on the host.
            *
@@ -545,7 +548,7 @@ export class Modal implements ComponentInterface, OverlayInterface {
             [attribute]: htmlAttributes[attribute],
           };
 
-          delete htmlAttributes[attribute];
+          this.inheritedHtmlAttributeKeys.push(attribute);
         }
       });
     }
@@ -1737,7 +1740,7 @@ export class Modal implements ComponentInterface, OverlayInterface {
         no-router
         // Allow the modal to be navigable when the handle is focusable
         tabIndex={isHandleCycle && isSheetModalWithHandle ? 0 : -1}
-        {...(htmlAttributes as any)}
+        {...(omitAttributes(htmlAttributes, this.inheritedHtmlAttributeKeys) as any)}
         style={{
           zIndex: `${20000 + this.overlayIndex}`,
         }}
