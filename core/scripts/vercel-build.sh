@@ -16,29 +16,22 @@ set -e
 
 # Vercel places core/ at /vercel/path1 (bind mount). The full repo clone
 # lives at /vercel/path0. We can't rely on `..` to reach it, so we search.
-CORE_DIR=$(pwd)
+#
+# Both paths are resolved with `pwd -P` so they can be compared as strings.
+# The core/ symlink step below relies on this to tell whether REPO_ROOT/core
+# is already CORE_DIR. An unresolved path such as core/../core would not match
+# and the step would delete core/ itself.
+CORE_DIR=$(pwd -P)
 OUTPUT_DIR="${CORE_DIR}/../_vercel_output"
 
 # Find the actual repo root (the directory containing packages/)
 REPO_ROOT=""
 for candidate in /vercel/path0 /vercel/path1 "${CORE_DIR}/.."; do
   if [ -d "${candidate}/packages" ]; then
-    REPO_ROOT="${candidate}"
+    REPO_ROOT=$(cd "${candidate}" && pwd -P)
     break
   fi
 done
-
-# Vercel does not document where it places the repo clone, and it has moved
-# core/ to /vercel/build. When none of the paths above match, search /vercel
-# for the directory that holds packages/angular. Matching packages/angular
-# rather than packages/ keeps unrelated packages/ folders, such as ones inside
-# node_modules, from being picked as the repo root.
-if [ -z "${REPO_ROOT}" ] && [ -d /vercel ]; then
-  FOUND=$(find /vercel -maxdepth 4 -type d -path "*/packages/angular" -not -path "*/node_modules/*" -print -quit 2>/dev/null)
-  if [ -n "${FOUND}" ]; then
-    REPO_ROOT="${FOUND%/packages/angular}"
-  fi
-fi
 
 echo "=== Ionic Framework Preview Build ==="
 echo "Core dir: ${CORE_DIR}"
