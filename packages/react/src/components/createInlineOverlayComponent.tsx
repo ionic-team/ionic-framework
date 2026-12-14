@@ -3,6 +3,9 @@ import { componentOnReady } from '@ionic/core/components';
 import React, { createElement } from 'react';
 import { createPortal } from 'react-dom';
 
+import { StackContext } from '../routing/StackContext';
+import type { StackContextState } from '../routing/StackContext';
+
 import {
   attachProps,
   camelToDashCase,
@@ -27,6 +30,16 @@ type InlineOverlayState = {
  * React event-delegation root.
  */
 const NestedOverlayContext = React.createContext(false);
+
+/**
+ * Stops an `IonPage` inside the overlay from registering with the enclosing
+ * outlet, which would mistake it for the route's page. An outlet inside the
+ * overlay provides its own.
+ */
+const outsideOutletContext: StackContextState = {
+  registerIonPage: () => undefined,
+  isInOutlet: () => false,
+};
 
 type DestroyWatch = { marker: HTMLElement; onDestroy: () => void };
 
@@ -370,7 +383,7 @@ export const createInlineOverlayComponent = <PropType, ElementType>(
                   ref: this.wrapperRef,
                   className: getWrapperClasses(),
                 },
-                children
+                createElement(StackContext.Provider, { value: outsideOutletContext }, children)
               )
             : null
         )

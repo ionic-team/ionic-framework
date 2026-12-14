@@ -20,6 +20,7 @@ export const createPointerEvents = (
   let rmMouseStart: (() => void) | undefined;
   let rmMouseMove: (() => void) | undefined;
   let rmMouseUp: (() => void) | undefined;
+  let rmContextMenu: (() => void) | undefined;
   let lastTouchEvent = 0;
 
   const handleTouchStart = (ev: any) => {
@@ -52,6 +53,14 @@ export const createPointerEvents = (
     if (lastTouchEvent > Date.now()) {
       return;
     }
+    /**
+     * Only the primary button should start a gesture. On macOS, the
+     * context menu opened by a right click swallows the mouseup, which
+     * would leave the gesture active until the next click.
+     */
+    if (ev.button > 0) {
+      return;
+    }
     if (!pointerDown(ev)) {
       return;
     }
@@ -60,6 +69,13 @@ export const createPointerEvents = (
     }
     if (!rmMouseUp) {
       rmMouseUp = addEventListener(getDocument(el), 'mouseup', handleMouseUp, options);
+    }
+    /**
+     * Opening the context menu (Ctrl+click on macOS) swallows the
+     * mouseup, so end the gesture here instead.
+     */
+    if (!rmContextMenu) {
+      rmContextMenu = addEventListener(getDocument(el), 'contextmenu', handleMouseUp, options);
     }
   };
 
@@ -97,7 +113,10 @@ export const createPointerEvents = (
     if (rmMouseUp) {
       rmMouseUp();
     }
-    rmMouseMove = rmMouseUp = undefined;
+    if (rmContextMenu) {
+      rmContextMenu();
+    }
+    rmMouseMove = rmMouseUp = rmContextMenu = undefined;
   };
 
   const stop = () => {

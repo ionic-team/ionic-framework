@@ -1,4 +1,13 @@
-import { AfterViewInit, ElementRef, Injector, OnDestroy, Directive, HostListener } from '@angular/core';
+import {
+  AfterViewInit,
+  DoCheck,
+  ElementRef,
+  Injector,
+  OnDestroy,
+  Directive,
+  HostListener,
+  effect,
+} from '@angular/core';
 import { ControlValueAccessor, NgControl } from '@angular/forms';
 import { Subscription } from 'rxjs';
 
@@ -7,7 +16,7 @@ import { raf } from '../../utils/util';
 // TODO(FW-2827): types
 
 @Directive()
-export class ValueAccessor implements ControlValueAccessor, AfterViewInit, OnDestroy {
+export class ValueAccessor implements ControlValueAccessor, AfterViewInit, DoCheck, OnDestroy {
   private onChange: (value: any) => void = () => {
     /**/
   };
@@ -15,13 +24,21 @@ export class ValueAccessor implements ControlValueAccessor, AfterViewInit, OnDes
     /**/
   };
   protected lastValue: any;
+  private signalControl?: NgControl;
   private statusChanges?: Subscription;
+  private reactiveControl?: NgControl;
+  private lastReactiveState?: string;
 
   constructor(protected injector: Injector, protected elementRef: ElementRef) {}
 
+  /** Falls back to copying the `ng-*` classes until a control is set. */
+  protected updateIonicClasses(): void {
+    setIonicClasses(this.elementRef, this.signalControl ?? this.reactiveControl);
+  }
+
   writeValue(value: any): void {
     this.elementRef.nativeElement.value = this.lastValue = value;
-    setIonicClasses(this.elementRef);
+    this.updateIonicClasses();
   }
 
   /**
@@ -43,7 +60,7 @@ export class ValueAccessor implements ControlValueAccessor, AfterViewInit, OnDes
         this.lastValue = value;
         this.onChange(value);
       }
-      setIonicClasses(this.elementRef);
+      this.updateIonicClasses();
     }
   }
 
@@ -51,7 +68,7 @@ export class ValueAccessor implements ControlValueAccessor, AfterViewInit, OnDes
   _handleBlurEvent(el: any): void {
     if (el === this.elementRef.nativeElement) {
       this.onTouched();
-      setIonicClasses(this.elementRef);
+      this.updateIonicClasses();
 
       // When ion-radio is blurred, el and this.elementRef.nativeElement are
       // different so we need to check if the closest ion-radio-group is the same
@@ -74,6 +91,21 @@ export class ValueAccessor implements ControlValueAccessor, AfterViewInit, OnDes
     this.elementRef.nativeElement.disabled = isDisabled;
   }
 
+  /**
+   * Angular validates with `emitEvent: false` during setup, so an async
+   * validator can settle without emitting `statusChanges`.
+   */
+  ngDoCheck(): void {
+    if (!this.reactiveControl) {
+      return;
+    }
+    const state = getStateClasses(this.reactiveControl).join(' ');
+    if (state !== this.lastReactiveState) {
+      this.lastReactiveState = state;
+      this.updateIonicClasses();
+    }
+  }
+
   ngOnDestroy(): void {
     if (this.statusChanges) {
       this.statusChanges.unsubscribe();
@@ -81,21 +113,27 @@ export class ValueAccessor implements ControlValueAccessor, AfterViewInit, OnDes
   }
 
   ngAfterViewInit(): void {
-    let ngControl;
-    try {
-      ngControl = this.injector.get<NgControl>(NgControl);
-    } catch {
-      /* No FormControl or ngModel binding */
-    }
-
+    // A control bound to an ancestor, like a wrapper component, can cover several inputs.
+    const ngControl = this.injector.get(NgControl, null, { self: true });
     if (!ngControl) {
       return;
     }
 
-    // Listen for changes in validity, disabled, or pending states
-    if (ngControl.statusChanges) {
-      this.statusChanges = ngControl.statusChanges.subscribe(() => setIonicClasses(this.elementRef));
+    /**
+     * Signal forms provide an NgControl with no `statusChanges` or `markAs*`
+     * methods, but its getters read signals, so an effect tracks them.
+     */
+    if (!ngControl.statusChanges) {
+      this.signalControl = ngControl;
+      effect(() => this.updateIonicClasses(), { injector: this.injector });
+      return;
     }
+
+    this.reactiveControl = ngControl;
+    this.lastReactiveState = getStateClasses(ngControl).join(' ');
+
+    // Listen for changes in validity, disabled, or pending states
+    this.statusChanges = ngControl.statusChanges.subscribe(() => this.updateIonicClasses());
 
     /**
      * TODO FW-2787: Remove this in favor of https://github.com/angular/angular/issues/10887
@@ -109,7 +147,7 @@ export class ValueAccessor implements ControlValueAccessor, AfterViewInit, OnDes
           const oldFn = formControl[method].bind(formControl);
           formControl[method] = (...params: any[]) => {
             oldFn(...params);
-            setIonicClasses(this.elementRef);
+            this.updateIonicClasses();
           };
         }
       });
@@ -117,11 +155,17 @@ export class ValueAccessor implements ControlValueAccessor, AfterViewInit, OnDes
   }
 }
 
-export const setIonicClasses = (element: ElementRef): void => {
+/**
+ * Sets the Ionic form status classes on the element and its parent item. When
+ * `control` is passed, they come from its state instead of the `ng-*` classes.
+ */
+export const setIonicClasses = (element: ElementRef, control?: NgControl): void => {
+  // Read the state outside the raf so a calling effect tracks its signals.
+  const stateClasses = control ? getStateClasses(control) : undefined;
   raf(() => {
     const input = element.nativeElement as HTMLInputElement;
     const hasValue = input.value != null && input.value.toString().length > 0;
-    const classes = getClasses(input);
+    const classes = stateClasses ?? getClasses(input);
     setClasses(input, classes);
     const item = input.closest('ion-item');
     if (item) {
@@ -132,6 +176,18 @@ export const setIonicClasses = (element: ElementRef): void => {
       }
     }
   });
+};
+
+const getStateClasses = (control: NgControl): string[] => {
+  const classes = [control.touched ? 'ion-touched' : 'ion-untouched', control.dirty ? 'ion-dirty' : 'ion-pristine'];
+  if (control.valid) {
+    classes.push('ion-valid');
+  } else if (control.invalid) {
+    classes.push('ion-invalid');
+  } else if (control.pending) {
+    classes.push('ion-pending');
+  }
+  return classes;
 };
 
 const getClasses = (element: HTMLElement) => {
@@ -148,7 +204,15 @@ const getClasses = (element: HTMLElement) => {
 
 const setClasses = (element: HTMLElement, classes: string[]) => {
   const classList = element.classList;
-  classList.remove('ion-valid', 'ion-invalid', 'ion-touched', 'ion-untouched', 'ion-dirty', 'ion-pristine');
+  classList.remove(
+    'ion-valid',
+    'ion-invalid',
+    'ion-pending',
+    'ion-touched',
+    'ion-untouched',
+    'ion-dirty',
+    'ion-pristine'
+  );
   classList.add(...classes);
 };
 
