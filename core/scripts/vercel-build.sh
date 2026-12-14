@@ -28,6 +28,18 @@ for candidate in /vercel/path0 /vercel/path1 "${CORE_DIR}/.."; do
   fi
 done
 
+# Vercel does not document where it places the repo clone, and it has moved
+# core/ to /vercel/build. When none of the paths above match, search /vercel
+# for the directory that holds packages/angular. Matching packages/angular
+# rather than packages/ keeps unrelated packages/ folders, such as ones inside
+# node_modules, from being picked as the repo root.
+if [ -z "${REPO_ROOT}" ] && [ -d /vercel ]; then
+  FOUND=$(find /vercel -maxdepth 4 -type d -path "*/packages/angular" -not -path "*/node_modules/*" -print -quit 2>/dev/null)
+  if [ -n "${FOUND}" ]; then
+    REPO_ROOT="${FOUND%/packages/angular}"
+  fi
+fi
+
 echo "=== Ionic Framework Preview Build ==="
 echo "Core dir: ${CORE_DIR}"
 echo "Repo root: ${REPO_ROOT:-NOT FOUND}"
@@ -128,6 +140,14 @@ if [ -z "${REPO_ROOT}" ]; then
   echo ""
   echo "WARNING: Could not find repo root (no directory with packages/ found)"
   echo "Only core tests will be deployed (framework test apps require the full repo)."
+
+  # List what Vercel placed around core/ so the build log shows where the
+  # repo clone is, or that it is missing.
+  echo ""
+  echo "Contents of /vercel:"
+  ls -la /vercel 2>/dev/null || echo "(not found)"
+  echo "Contents of ${CORE_DIR}/..:"
+  ls -la "${CORE_DIR}/.." 2>/dev/null || echo "(not found)"
 
   # Generate landing page and exit -- core tests are still useful
   cat > "${OUTPUT_DIR}/index.html" << 'LANDING_EOF'
