@@ -250,8 +250,15 @@ export class InputOTP implements ComponentInterface {
   }
 
   @Watch('value')
-  valueChanged() {
-    this.initializeValues();
+  valueChanged(newValue: string | number | null | undefined) {
+    /**
+     * Skip re-initializing when the value came from the input boxes themselves
+     * (see updateValue). Re-initializing would move every character to the start,
+     * so boxes filled out of order (e.g. by a password manager) would lose characters.
+     */
+    if (String(newValue ?? '') !== this.inputValues.join('')) {
+      this.initializeValues();
+    }
     this.updateTabIndexes();
   }
 
@@ -464,6 +471,7 @@ export class InputOTP implements ComponentInterface {
     const { inputValues, length } = this;
     const newValue = inputValues.join('');
     this.value = newValue;
+    this.previousInputValues = [...inputValues];
     this.emitIonInput(event);
     if (newValue.length === length) {
       this.ionComplete.emit({ value: newValue });

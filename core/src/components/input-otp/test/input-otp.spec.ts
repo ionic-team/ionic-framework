@@ -214,3 +214,36 @@ describe('input-otp: host aria attributes', () => {
     expect(group.getAttribute('aria-label')).toBe('PIN');
   });
 });
+
+describe('input-otp: filling boxes out of order', () => {
+  const fillInOrder = async (order: number[]) => {
+    const page = await newSpecPage({
+      components: [InputOTP],
+      html: `<ion-input-otp length="4"></ion-input-otp>`,
+    });
+    const inputOtp = page.body.querySelector('ion-input-otp')!;
+    const inputs = Array.from(page.body.querySelectorAll('ion-input-otp input')) as HTMLInputElement[];
+
+    for (const index of order) {
+      inputs[index].value = String(index + 1);
+      inputs[index].dispatchEvent(new Event('input'));
+      await page.waitForChanges();
+    }
+
+    return { inputOtp, inputs };
+  };
+
+  it('should keep every character when the boxes are filled from last to first', async () => {
+    const { inputOtp, inputs } = await fillInOrder([3, 2, 1, 0]);
+
+    expect(inputs.map((input) => input.value)).toEqual(['1', '2', '3', '4']);
+    expect(inputOtp.value).toBe('1234');
+  });
+
+  it('should keep every character when the boxes are filled in mixed order', async () => {
+    const { inputOtp, inputs } = await fillInOrder([2, 0, 3, 1]);
+
+    expect(inputs.map((input) => input.value)).toEqual(['1', '2', '3', '4']);
+    expect(inputOtp.value).toBe('1234');
+  });
+});
