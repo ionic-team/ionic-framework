@@ -163,9 +163,10 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
         - main:
           - /children: deep-equal
           - list:
-            - listitem: Inbox message
-            - button "Archive"
-            - button "Delete"
+            - listitem:
+              - text: Inbox message
+              - button "Archive"
+              - button "Delete"
       `);
     });
   });
