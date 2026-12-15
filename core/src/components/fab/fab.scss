@@ -23,11 +23,13 @@
 }
 
 :host(.fab-horizontal-start) {
-  /* stylelint-disable */
-  @include ltr() {
-    left: calc(#{$fab-content-margin} + var(--ion-safe-area-left, 0px));
-  }
+  /*
+   * Safari before 16.4 ignores the `:dir()` override below, so this logical
+   * property sets its RTL position, and the safe-area inset flips with it.
+   */
+  inset-inline-start: calc(#{$fab-content-margin} + var(--ion-safe-area-left, 0px));
 
+  /* stylelint-disable */
   @include rtl() {
     right: calc(#{$fab-content-margin} + var(--ion-safe-area-right, 0px));
     left: unset;
@@ -36,11 +38,13 @@
 }
 
 :host(.fab-horizontal-end) {
-  /* stylelint-disable */
-  @include ltr() {
-    right: calc(#{$fab-content-margin} + var(--ion-safe-area-right, 0px));
-  }
+  /*
+   * Safari before 16.4 ignores the `:dir()` override below, so this logical
+   * property sets its RTL position, and the safe-area inset flips with it.
+   */
+  inset-inline-end: calc(#{$fab-content-margin} + var(--ion-safe-area-right, 0px));
 
+  /* stylelint-disable */
   @include rtl() {
     left: calc(#{$fab-content-margin} + var(--ion-safe-area-left, 0px));
     right: unset;
