@@ -5,7 +5,7 @@ import { configs, test } from '@utils/test/playwright';
  * This runs in both directions to verify that each inset stays on
  * its physical side in RTL, since the safe areas do not flip.
  */
-configs().forEach(({ title, config }) => {
+configs({ modes: ['ios', 'md', 'ionic-md'] }).forEach(({ title, config }) => {
   test.describe(title('toast: side safe area'), () => {
     test.beforeEach(async ({ page }, testInfo) => {
       testInfo.annotations.push({

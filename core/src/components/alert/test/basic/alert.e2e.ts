@@ -127,7 +127,7 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ config, title }) => 
 /**
  * This behavior does not vary across directions.
  */
-configs({ directions: ['ltr'] }).forEach(({ config, screenshot, title }) => {
+configs({ modes: ['ios', 'md', 'ionic-md'], directions: ['ltr'] }).forEach(({ config, screenshot, title }) => {
   test.describe(title('alert: stacked button order'), () => {
     const openAlert = async (page: E2EPage, buttons: unknown[]) => {
       await page.setContent(
@@ -204,7 +204,7 @@ configs({ directions: ['ltr'] }).forEach(({ config, screenshot, title }) => {
       await page.locator('ion-alert .alert-button').first().focus();
 
       // Larger text makes the buttons wrap, like zooming in does
-      await page.evaluate(() => (document.documentElement.style.fontSize = '36px'));
+      await page.evaluate(() => (document.documentElement.style.fontSize = '48px'));
       await expect(buttonGroup).toHaveClass(/alert-button-group-vertical/);
 
       await expect(page.locator('ion-alert .alert-button:focus')).toHaveText('Cancel');

@@ -5,7 +5,7 @@ import { configs, test } from '@utils/test/playwright';
  * This behavior does not vary across directions since the
  * safe area insets are applied to the physical left and right.
  */
-configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
+configs({ directions: ['ltr'], modes: ['ios', 'md', 'ionic-md'] }).forEach(({ title, config }) => {
   test.describe(title('action sheet: side safe area'), () => {
     test.beforeEach(async ({ page }, testInfo) => {
       testInfo.annotations.push({
