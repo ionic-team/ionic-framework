@@ -143,22 +143,45 @@ export const setSpinnerOpacity = (spinner: HTMLElement, opacity: number) => {
   spinner.style.setProperty('opacity', opacity.toString());
 };
 
+/**
+ * The native iOS refresh control finishes drawing its tick marks
+ * slightly before the pull is far enough to trigger a refresh.
+ */
+const TICKS_COMPLETE_AT = 0.875;
+
+/**
+ * How much later, and faster, each tick mark fades in than the
+ * first one, matched to the native iOS refresh control. It is divided
+ * by the number of ticks so spinners with more ticks fade in a
+ * similar pattern.
+ */
+const TICK_STAGGER = 4;
+
+/**
+ * Returns the opacity of the tick mark at `index` for the given
+ * pull amount (0 to 1, where 1 triggers a refresh). Every tick
+ * reaches full opacity at `TICKS_COMPLETE_AT`.
+ */
+export const getPullingTickOpacity = (index: number, numTicks: number, pullAmount: number) => {
+  const progress = clamp(0, pullAmount / TICKS_COMPLETE_AT, 1);
+  const stagger = TICK_STAGGER / numTicks;
+  return clamp(0, 1 - (1 - progress) * (1 + stagger * index), 1);
+};
+
+/**
+ * Returns the clip path that hides the part of the refresher the
+ * content still covers, given how much of the refresher's height
+ * has been revealed above the content.
+ */
+export const getPullingClipPath = (refresherHeight: number, revealedHeight: number) => {
+  const hiddenHeight = refresherHeight - revealedHeight;
+  return hiddenHeight > 0 ? `inset(0px 0px ${hiddenHeight}px 0px)` : 'none';
+};
+
 export const handleScrollWhilePulling = (ticks: NodeListOf<SVGElement>, numTicks: number, pullAmount: number) => {
-  const max = 1;
   writeTask(() => {
     ticks.forEach((el, i) => {
-      /**
-       * Compute the opacity of each tick
-       * mark as a percentage of the pullAmount
-       * offset by max / numTicks so
-       * the tick marks are shown staggered.
-       */
-      const min = i * (max / numTicks);
-      const range = max - min;
-      const start = pullAmount - min;
-      const progression = clamp(0, start / range, 1);
-
-      el.style.setProperty('opacity', progression.toString());
+      el.style.setProperty('opacity', getPullingTickOpacity(i, numTicks, pullAmount).toString());
     });
   });
 };
