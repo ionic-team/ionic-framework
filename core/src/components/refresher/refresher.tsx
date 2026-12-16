@@ -207,8 +207,8 @@ export class Refresher implements ComponentInterface {
   }
 
   /**
-   * Returns how far below the top of the refresher the scroll content
-   * currently starts, including any overscroll from the pull.
+   * Returns how far below the top of the refresher the content starts,
+   * including the overscroll from the pull.
    */
   private getRevealedHeight() {
     const scrollEl = this.scrollEl!;

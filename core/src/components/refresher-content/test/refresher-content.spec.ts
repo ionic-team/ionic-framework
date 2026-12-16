@@ -1,6 +1,7 @@
 import { newSpecPage } from '@stencil/core/testing';
 
 import { config } from '../../../global/config';
+import { initialize } from '../../../global/ionic-global';
 import { RefresherContent } from '../refresher-content';
 
 describe('refresher-content: custom html', () => {
@@ -49,5 +50,20 @@ describe('refresher-content: custom html', () => {
     const refreshingContent = page.body.querySelector('.refresher-refreshing-text')!;
     expect(refreshingContent.textContent).toContain('Custom Refreshing Text');
     expect(refreshingContent.querySelector('button.custom-refreshing-html')).toBe(null);
+  });
+});
+
+describe('refresher-content: pulling icon', () => {
+  it('should show an arrow when the ios native refresher is not supported', async () => {
+    // The spec environment has no rubber band scrolling support.
+    initialize({ mode: 'ios' });
+    const page = await newSpecPage({
+      components: [RefresherContent],
+      html: `<ion-refresher-content></ion-refresher-content>`,
+    });
+
+    const pullingIcon = page.body.querySelector('.refresher-pulling-icon')!;
+    expect(pullingIcon.querySelector('ion-icon')).not.toBe(null);
+    expect(pullingIcon.querySelector('ion-spinner')).toBe(null);
   });
 });

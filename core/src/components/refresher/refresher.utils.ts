@@ -150,10 +150,9 @@ export const setSpinnerOpacity = (spinner: HTMLElement, opacity: number) => {
 const TICKS_COMPLETE_AT = 0.875;
 
 /**
- * How much later, and faster, each tick mark fades in than the
- * first one, matched to the native iOS refresh control. It is divided
- * by the number of ticks so spinners with more ticks fade in a
- * similar pattern.
+ * How much later and faster each tick fades in than the one before it,
+ * matched to the native iOS refresh control. It's divided by the tick
+ * count so spinners with more ticks fade in the same way.
  */
 const TICK_STAGGER = 4;
 
@@ -169,9 +168,8 @@ export const getPullingTickOpacity = (index: number, numTicks: number, pullAmoun
 };
 
 /**
- * Returns the clip path that hides the part of the refresher the
- * content still covers, given how much of the refresher's height
- * has been revealed above the content.
+ * Returns a clip path that hides the part of the refresher the
+ * content still covers.
  */
 export const getPullingClipPath = (refresherHeight: number, revealedHeight: number) => {
   const hiddenHeight = refresherHeight - revealedHeight;
