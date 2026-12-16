@@ -1,6 +1,6 @@
 {
   "name": "@ionic/vue",
-  "version": "9.0.15",
+  "version": "9.1.0",
   "description": "Vue specific wrapper for @ionic/core",
   "scripts": {
     "eslint": "eslint src",
@@ -78,8 +78,8 @@
     }
   },
   "dependencies": {
-    "@ionic/core": "^9.0.15",
-    "@stencil/vue-output-target": "0.14.7",
+    "@ionic/core": "^9.1.0",
+    "@stencil/vue-output-target": "0.15.2",
     "ionicons": "^8.1.1"
   },
   "vetur": {

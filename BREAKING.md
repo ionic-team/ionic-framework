@@ -28,6 +28,7 @@ This is a comprehensive list of the breaking changes introduced in the major ver
   - [Label](#version-10x-label)
   - [Nav Link](#version-10x-nav-link)
   - [Radio Group](#version-10x-radio-group)
+  - [Refresher](#version-10x-refresher)
   - [Route](#version-10x-route)
   - [Route Redirect](#version-10x-route-redirect)
   - [Textarea](#version-10x-textarea)
@@ -329,6 +330,10 @@ Converted `ion-radio-group` to use [Shadow DOM](https://developer.mozilla.org/en
 If you were targeting the internals of `ion-radio-group` in your CSS, you will need to target the `supporting-text`, `helper-text` or `error-text` [Shadow Parts](https://ionicframework.com/docs/theming/css-shadow-parts) instead, or use the provided CSS Variables.
 
 Additionally, the `radio-group-wrapper` div element has been removed, causing slotted elements to be direct children of the `ion-radio-group`.
+
+<h4 id="version-10x-refresher">Refresher</h4>
+
+- The deprecated `ionStart` event has been removed. Use the `ionPullStart` event instead, which is emitted at the same point in the pull gesture.
 
 <h4 id="version-10x-route">Route</h4>
 

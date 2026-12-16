@@ -10,7 +10,7 @@ import {
   forwardRef,
 } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
-import { inputNames, setIonicClasses, ValueAccessor } from '@ionic/angular/common';
+import { inputNames, ValueAccessor } from '@ionic/angular/common';
 import type { CheckboxChangeEventDetail, Components } from '@ionic/core/components';
 import { defineCustomElement } from '@ionic/core/components/ion-checkbox.js';
 
@@ -64,7 +64,7 @@ export class IonCheckbox extends ValueAccessor {
 
   writeValue(value: boolean): void {
     this.elementRef.nativeElement.checked = this.lastValue = value;
-    setIonicClasses(this.elementRef);
+    this.updateIonicClasses();
   }
 
   @HostListener('ionChange', ['$event.target'])

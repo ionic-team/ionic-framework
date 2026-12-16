@@ -717,5 +717,113 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
 
       await expect(page.locator('#last')).toBeFocused();
     });
+
+    test('should keep focus on the input while presenting a popover with keyboardClose false', async ({ page }) => {
+      test.info().annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/31199',
+      });
+      // Nest the input under the app root so the popover locks it, as in a real app.
+      await page.setContent(
+        `
+        <ion-app>
+          <div id="ion-view-container-root">
+            <input id="test-input" />
+          </div>
+        </ion-app>
+        <ion-popover keyboard-close="false">
+          <ion-content>Popover Content</ion-content>
+        </ion-popover>
+      `,
+        config
+      );
+
+      const ionPopoverDidPresent = await page.spyOnEvent('ionPopoverDidPresent');
+      const popover = page.locator('ion-popover');
+      const input = page.locator('#test-input');
+
+      await input.click();
+      await expect(input).toBeFocused();
+
+      await popover.evaluate((el: HTMLIonPopoverElement) => el.present());
+      await ionPopoverDidPresent.next();
+
+      // The input keeps focus while the popover is presented
+      await expect(input).toBeFocused();
+      await expect(page.locator('#ion-view-container-root')).not.toHaveAttribute('aria-hidden', 'true');
+
+      // Typing still goes into the input
+      await page.keyboard.press('a');
+      await expect(input).toHaveValue('a');
+    });
+
+    test('should blur the input when presenting a popover with the default keyboardClose', async ({ page }) => {
+      test.info().annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/31199',
+      });
+      await page.setContent(
+        `
+        <ion-popover>
+          <ion-content>Popover Content</ion-content>
+        </ion-popover>
+        <input id="test-input" />
+      `,
+        config
+      );
+
+      const ionPopoverDidPresent = await page.spyOnEvent('ionPopoverDidPresent');
+      const popover = page.locator('ion-popover');
+      const input = page.locator('#test-input');
+
+      await input.click();
+      await expect(input).toBeFocused();
+
+      await popover.evaluate((el: HTMLIonPopoverElement) => el.present());
+      await ionPopoverDidPresent.next();
+
+      // The overlay takes focus, so it is removed from the input
+      await expect(input).not.toBeFocused();
+    });
+
+    test('should return focus to the input when dismissing a popover with keyboardClose false', async ({ page }) => {
+      test.info().annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/31199',
+      });
+      // Nest the input under the app root so the popover locks it, as in a real app.
+      await page.setContent(
+        `
+        <ion-app>
+          <div id="ion-view-container-root">
+            <input id="test-input" />
+          </div>
+        </ion-app>
+        <ion-popover keyboard-close="false">
+          <ion-content>Popover Content</ion-content>
+        </ion-popover>
+      `,
+        config
+      );
+
+      const ionPopoverDidPresent = await page.spyOnEvent('ionPopoverDidPresent');
+      const ionPopoverDidDismiss = await page.spyOnEvent('ionPopoverDidDismiss');
+      const popover = page.locator('ion-popover');
+      const input = page.locator('#test-input');
+
+      await input.click();
+      await expect(input).toBeFocused();
+
+      await popover.evaluate((el: HTMLIonPopoverElement) => el.present());
+      await ionPopoverDidPresent.next();
+
+      await expect(input).toBeFocused();
+
+      await popover.evaluate((el: HTMLIonPopoverElement) => el.dismiss());
+      await ionPopoverDidDismiss.next();
+
+      // Focus is restored to the input after the popover is dismissed
+      await expect(input).toBeFocused();
+    });
   });
 });

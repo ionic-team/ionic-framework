@@ -35,6 +35,19 @@
   line-height: dynamic-font(20px);
 }
 
+// Input Hint Text
+// ----------------------------------------------------------------
+
+.input-otp-bottom {
+  font-size: dynamic-font(12px);
+
+  line-height: dynamic-font(20px);
+}
+
+.input-otp-bottom .helper-text {
+  color: $text-color-step-300;
+}
+
 // Sizes
 // --------------------------------------------------
 
@@ -85,7 +98,7 @@
 }
 
 :host(.input-otp-fill-solid) {
-  --border-color: #{$background-color-step-50};
+  --internal-border-color: #{$background-color-step-50};
   --background: #{$background-color-step-50};
 }
 
@@ -98,7 +111,7 @@
 
 :host(.input-otp-fill-outline.input-otp-disabled) {
   --background: #{$background-color-step-50};
-  --border-color: #{$background-color-step-100};
+  --internal-border-color: #{$background-color-step-100};
 }
 
 :host(.input-otp-fill-outline.input-otp-readonly) {
@@ -107,7 +120,7 @@
 
 :host(.input-otp-fill-solid.input-otp-disabled),
 :host(.input-otp-fill-solid.input-otp-readonly) {
-  --border-color: #{$background-color-step-100};
+  --internal-border-color: #{$background-color-step-100};
   --background: #{$background-color-step-100};
 }
 
