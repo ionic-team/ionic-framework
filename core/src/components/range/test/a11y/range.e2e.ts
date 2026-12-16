@@ -51,6 +51,22 @@ configs({ directions: ['ltr'], palettes: ['light', 'dark'] }).forEach(({ title, 
       await expect(withVisibleLabel.getByRole('slider', { name: /^Price.*maximum$/ })).toHaveCount(1);
       await expect(withAriaLabel.getByRole('slider', { name: 'Distance minimum' })).toHaveCount(1);
       await expect(withAriaLabel.getByRole('slider', { name: 'Distance maximum' })).toHaveCount(1);
+    });
+
+    /**
+     * Kept apart from the test above: in Firefox the page crashes when axe
+     * runs after the name of a slider with a visible label was queried.
+     */
+    test('should not have accessibility violations with two knobs', async ({ page }) => {
+      await page.setContent(
+        `
+        <main>
+          <ion-range dual-knobs="true" label="Price"></ion-range>
+          <ion-range dual-knobs="true" aria-label="Distance"></ion-range>
+        </main>
+      `,
+        config
+      );
 
       const results = await new AxeBuilder({ page }).analyze();
       expect(results.violations).toEqual([]);
