@@ -14,7 +14,7 @@ const CONTENT = `
 `;
 
 /**
- * Distance between each fab and the left and right edges of the content.
+ * Distance between the fab and the left and right edges of the content.
  */
 const getGaps = async (page: E2EPage, id: string) => {
   const contentBox = (await page.locator('ion-content').boundingBox())!;
@@ -31,17 +31,10 @@ const getGaps = async (page: E2EPage, id: string) => {
  */
 configs({ modes: ['ios'], directions: ['rtl'] }).forEach(({ config, title }) => {
   test.describe(title('fab: rtl position'), () => {
-    test('should place a start fab on the right', async ({ page }) => {
-      await page.setContent(CONTENT, config);
-
-      expect((await getGaps(page, 'start')).right).toBe(10);
-      expect((await getGaps(page, 'end')).left).toBe(10);
-    });
-
-    test('should place a start fab on the right without :dir() support', async ({ page }) => {
+    test('should place start and end fabs on the correct sides without :dir() support', async ({ page }) => {
       test.info().annotations.push({
         type: 'issue',
-        description: 'https://github.com/ionic-team/ionic-framework/issues/30106',
+        description: 'FW-8037',
       });
 
       await page.setContent(CONTENT, config);

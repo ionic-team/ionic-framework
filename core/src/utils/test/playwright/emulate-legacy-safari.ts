@@ -9,6 +9,14 @@ import type { Locator } from '@playwright/test';
  */
 export const emulateLegacySafari = async (locator: Locator) => {
   await locator.evaluateAll((elements: HTMLElement[]) => {
+    /**
+     * Without a match nothing is emulated, and the test would pass
+     * on the `:dir()` override alone.
+     */
+    if (elements.length === 0) {
+      throw new Error('emulateLegacySafari: the locator matched no elements');
+    }
+
     elements.forEach((el) => {
       const shadowRoot = el.shadowRoot!;
       const styleEls = Array.from(shadowRoot.querySelectorAll('style'));

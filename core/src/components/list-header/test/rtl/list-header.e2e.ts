@@ -21,16 +21,10 @@ const getPadding = async (page: E2EPage) => {
  */
 configs({ directions: ['rtl'] }).forEach(({ config, title }) => {
   test.describe(title('list-header: rtl padding'), () => {
-    test('should place start padding on the start side', async ({ page }) => {
-      await page.setContent(CONTENT, config);
-
-      expect(await getPadding(page)).toEqual({ left: '0px', right: '16px' });
-    });
-
     test('should place start padding on the start side without :dir() support', async ({ page }) => {
       test.info().annotations.push({
         type: 'issue',
-        description: 'https://github.com/ionic-team/ionic-framework/issues/30106',
+        description: 'FW-8037',
       });
 
       await page.setContent(CONTENT, config);

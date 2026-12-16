@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Item Divider - RTL</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <link href="../../../../../css/ionic.bundle.css" rel="stylesheet" />
+    <link href="../../../../../scripts/testing/styles.css" rel="stylesheet" />
+    <script src="../../../../../scripts/testing/scripts.js"></script>
+    <script nomodule src="../../../../../dist/ionic/ionic.js"></script>
+    <script type="module" src="../../../../../dist/ionic/ionic.esm.js"></script>
+    <style>
+      .start {
+        width: 24px;
+        height: 24px;
+
+        border-radius: 4px;
+
+        background: crimson;
+      }
+
+      table {
+        width: 100%;
+
+        border-collapse: collapse;
+
+        font: 12px ui-monospace, Menlo, monospace;
+      }
+
+      td {
+        padding: 4px 16px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <ion-app>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Item Divider - RTL</ion-title>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content>
+        <!--
+          The second divider emulates Safari / WKWebView 15 to 16.3 by removing every
+          `:dir()` and `:host-context()` rule from its shadow styles, which is what
+          those versions do when they parse them. In both dividers the start slot
+          should sit 16px in from the right edge.
+        -->
+        <h2>Current browsers</h2>
+        <ion-item-divider data-case="current">
+          <div slot="start" class="start"></div>
+          <ion-label>مرحبا بالعالم</ion-label>
+        </ion-item-divider>
+        <table data-out="current"></table>
+
+        <h2>Safari 15 to 16.3 (emulated)</h2>
+        <ion-item-divider data-case="legacy">
+          <div slot="start" class="start"></div>
+          <ion-label>مرحبا بالعالم</ion-label>
+        </ion-item-divider>
+        <table data-out="legacy"></table>
+      </ion-content>
+    </ion-app>
+
+    <script type="module">
+      /**
+       * Replaces the element's shadow styles with a copy that has every `:dir()`
+       * and `:host-context()` rule removed, so only this instance is affected.
+       */
+      const emulateLegacySafari = (el) => {
+        const shadowRoot = el.shadowRoot;
+        const styleEls = [...shadowRoot.querySelectorAll('style')];
+        const sources = [...shadowRoot.adoptedStyleSheets, ...styleEls.map((styleEl) => styleEl.sheet)];
+        const text = sources.map((sheet) => [...sheet.cssRules].map((rule) => rule.cssText).join('\n')).join('\n');
+
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(text);
+
+        const dropDirRules = (list) => {
+          for (let i = list.cssRules.length - 1; i >= 0; i--) {
+            const rule = list.cssRules[i];
+            if (rule instanceof CSSSupportsRule && rule.conditionText.includes(':dir(')) {
+              list.deleteRule(i);
+            } else if (rule instanceof CSSStyleRule && /:dir\(|:host-context\(/.test(rule.selectorText)) {
+              list.deleteRule(i);
+            } else if (rule.cssRules) {
+              dropDirRules(rule);
+            }
+          }
+        };
+        dropDirRules(sheet);
+
+        styleEls.forEach((styleEl) => styleEl.remove());
+        shadowRoot.adoptedStyleSheets = [sheet];
+      };
+
+      const measure = (divider) => {
+        const host = getComputedStyle(divider);
+        const inner = getComputedStyle(divider.shadowRoot.querySelector('.item-divider-inner'));
+        const gap = Math.round(
+          divider.getBoundingClientRect().right - divider.querySelector('[slot=start]').getBoundingClientRect().right
+        );
+
+        document.querySelector(`[data-out="${divider.dataset.case}"]`).innerHTML = `
+          <tr><td>host padding L / R</td><td>${host.paddingLeft} / ${host.paddingRight}</td></tr>
+          <tr><td>.item-divider-inner padding L / R</td><td>${inner.paddingLeft} / ${inner.paddingRight}</td></tr>
+          <tr><td>start slot gap from right edge</td><td>${gap}px</td></tr>`;
+      };
+
+      await customElements.whenDefined('ion-item-divider');
+      const dividers = [...document.querySelectorAll('ion-item-divider')];
+      await Promise.all(dividers.map((divider) => divider.componentOnReady()));
+
+      /**
+       * Safari before 16.4 has no constructable stylesheets, so it cannot run
+       * the emulation. It is a legacy browser itself, so both cases show its
+       * real behavior there.
+       */
+      if ('adoptedStyleSheets' in Document.prototype) {
+        emulateLegacySafari(document.querySelector('[data-case="legacy"]'));
+      }
+
+      requestAnimationFrame(() => dividers.forEach(measure));
+    </script>
+  </body>
+</html>
