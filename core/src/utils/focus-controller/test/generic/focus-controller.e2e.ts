@@ -60,5 +60,26 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
 
       await expect(goToPageOneButton).toBeFocused();
     });
+
+    test('should return focus to the most recently focused element when going back', async ({ page, browserName }) => {
+      test.skip(browserName === 'webkit', 'Desktop Safari does not consider buttons to be focusable');
+
+      const goToPageOneButton = page.locator('page-root button.page-one');
+      const goToPageThreeButton = page.locator('page-root button.page-three');
+      const nav = page.locator('ion-nav') as E2ELocator;
+      const ionNavDidChange = await (nav as any).spyOnEvent('ionNavDidChange');
+
+      await goToPageOneButton.click();
+      await ionNavDidChange.next();
+      await page.locator('page-one ion-back-button').click();
+      await ionNavDidChange.next();
+
+      await goToPageThreeButton.click();
+      await ionNavDidChange.next();
+      await page.locator('page-three ion-back-button').click();
+      await ionNavDidChange.next();
+
+      await expect(goToPageThreeButton).toBeFocused();
+    });
   });
 });
