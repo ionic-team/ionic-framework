@@ -1,9 +1,10 @@
 import type { ComponentInterface } from '@stencil/core';
 import { Build, Component, Element, Host, Prop, State, Watch, h } from '@stencil/core';
+import { win } from '@utils/browser';
 import { findIonContent, getScrollElement, printIonContentErrorMsg } from '@utils/content';
 import { raf } from '@utils/helpers';
 import type { KeyboardController } from '@utils/keyboard/keyboard-controller';
-import { createKeyboardController } from '@utils/keyboard/keyboard-controller';
+import { createKeyboardController, isEditableElementFocused } from '@utils/keyboard/keyboard-controller';
 
 import { getIonMode } from '../../global/ionic-global';
 
@@ -26,6 +27,7 @@ export class Footer implements ComponentInterface {
   private keyboardCtrlPromise: Promise<KeyboardController> | null = null;
   private tabsMutationObserver?: MutationObserver;
   private tabsResizeObserver?: ResizeObserver;
+  private keyboardDidHideHandler?: () => void;
 
   @State() private keyboardVisible = false;
 
@@ -154,6 +156,7 @@ export class Footer implements ComponentInterface {
   }
 
   private unwatchTabBar() {
+    this.removeKeyboardDidHideListener();
     this.tabsMutationObserver?.disconnect();
     this.tabsMutationObserver = undefined;
     this.tabsResizeObserver?.disconnect();
@@ -190,7 +193,39 @@ export class Footer implements ComponentInterface {
       return;
     }
 
+    /**
+     * A footer added while the keyboard is open missed keyboardWillShow,
+     * so only trust `tab-bar-hidden` while something editable has focus.
+     */
+    if (tabBar.classList.contains('tab-bar-hidden') && isEditableElementFocused()) {
+      this.recheckOnKeyboardDidHide();
+      return;
+    }
+
     this.bottomTabBarVisible = tabBar.getClientRects().length > 0;
+  }
+
+  /**
+   * Nothing else re-checks if the tab bar keeps its keyboard class
+   * after the keyboard closes.
+   */
+  private recheckOnKeyboardDidHide() {
+    if (this.keyboardDidHideHandler) {
+      return;
+    }
+
+    this.keyboardDidHideHandler = () => {
+      this.removeKeyboardDidHideListener();
+      raf(() => raf(() => this.updateBottomTabBarVisible()));
+    };
+    win?.addEventListener('keyboardDidHide', this.keyboardDidHideHandler);
+  }
+
+  private removeKeyboardDidHideListener() {
+    if (this.keyboardDidHideHandler) {
+      win?.removeEventListener('keyboardDidHide', this.keyboardDidHideHandler);
+      this.keyboardDidHideHandler = undefined;
+    }
   }
 
   private checkCollapsibleFooter = () => {

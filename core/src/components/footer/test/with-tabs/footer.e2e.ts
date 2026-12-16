@@ -28,7 +28,7 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       });
     });
 
-    const setup = async (page: E2EPage, tabBarAttributes = 'slot="bottom"') => {
+    const setup = async (page: E2EPage, tabBarAttributes = 'slot="bottom"', tabsAttributes = '') => {
       await page.setContent(
         `
         <style>
@@ -37,7 +37,7 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
           }
         </style>
         <ion-app>
-          <ion-tabs>
+          <ion-tabs ${tabsAttributes}>
             <ion-tab tab="tab-one">
               <ion-content></ion-content>
               <ion-footer>
@@ -124,7 +124,7 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       await expect(toolbar).toHaveCSS('padding-bottom', '40px');
     });
 
-    test('should pad the footer for the home indicator when the tab bar stays hidden after the keyboard closes', async ({
+    test('should pad the footer for the home indicator when the tab bar is left with tab-bar-hidden', async ({
       page,
     }) => {
       const toolbar = await setup(page);
@@ -139,6 +139,54 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       await tabBar.evaluate((el: HTMLElement) => el.classList.add('tab-bar-hidden'));
 
       await expect(toolbar).toHaveCSS('padding-bottom', '40px');
+    });
+
+    test('should not pad a footer added while the keyboard is open until the keyboard closes', async ({ page }) => {
+      await setup(page);
+      const tabBar = page.locator('ion-tab-bar');
+
+      await page.locator('ion-content').evaluate((el: HTMLElement) => {
+        const input = document.createElement('input');
+        el.appendChild(input);
+        input.focus();
+      });
+      await page.evaluate(() => window.dispatchEvent(new Event('keyboardWillShow')));
+      await expect(tabBar).toHaveClass(/tab-bar-hidden/);
+
+      await page.locator('ion-tab').evaluate((el: HTMLElement) => {
+        el.insertAdjacentHTML(
+          'beforeend',
+          '<ion-footer id="added-footer"><ion-toolbar><ion-title>Added</ion-title></ion-toolbar></ion-footer>'
+        );
+      });
+      const addedFooter = page.locator('#added-footer');
+      await page.waitForChanges();
+
+      await expect(addedFooter).toHaveClass(/hydrated/);
+      await expect(addedFooter).not.toHaveClass(/footer-toolbar-padding/);
+
+      /**
+       * Skip keyboardWillHide so the tab bar keeps its keyboard class.
+       */
+      await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+      await page.evaluate(() => window.dispatchEvent(new Event('keyboardDidHide')));
+
+      await expect(tabBar).toHaveClass(/tab-bar-hidden/);
+      await expect(addedFooter).toHaveClass(/footer-toolbar-padding/);
+    });
+
+    test('should not pad the footer while the tabs view starts hidden', async ({ page }) => {
+      await setup(page, 'slot="bottom"', 'style="display: none"');
+      const footer = page.locator('ion-footer');
+
+      await page.waitForChanges();
+
+      /**
+       * WebKit reports computed styles oddly on hidden elements, so
+       * check the class.
+       */
+      await expect(footer).toHaveClass(/hydrated/);
+      await expect(footer).not.toHaveClass(/footer-toolbar-padding/);
     });
 
     test('should keep the footer padding unchanged while the whole tabs view is hidden', async ({ page }) => {
