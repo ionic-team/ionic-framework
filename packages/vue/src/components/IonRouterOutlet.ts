@@ -510,8 +510,23 @@ See https://ionicframework.com/docs/vue/navigation#ionpage for more information.
       if (!enteringViewItem.mount) {
         enteringViewItem.mount = true;
         enteringViewItem.registerCallback = () => {
-          handlePageTransition();
           enteringViewItem.registerCallback = undefined;
+
+          /**
+           * handlePageTransition() transitions to the view of the
+           * current route. If the route has moved on while this page
+           * was still mounting (async components or async setup), the
+           * current view is another one that has not registered its
+           * <ion-page> yet. That view runs its own transition once it
+           * registers, so there is nothing to do for this one.
+           */
+          const currentViewItem = viewStacks.findViewItemByRouteInfo(
+            ionRouter.getCurrentRouteInfo(),
+            id
+          );
+          if (currentViewItem !== enteringViewItem) return;
+
+          handlePageTransition();
         };
       } else {
         handlePageTransition();

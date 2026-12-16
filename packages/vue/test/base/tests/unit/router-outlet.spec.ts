@@ -1,4 +1,4 @@
-import { enableAutoUnmount, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRouter, createWebHistory } from '@ionic/vue-router';
 import {
@@ -147,5 +147,67 @@ describe('Routing', () => {
         animationBuilder: animation
       })
     )
+  });
+
+  /**
+   * https://github.com/ionic-team/ionic-framework/issues/31569
+   */
+  it('should not transition to a page without an ion-page when a superseded page mounts late', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+
+    /**
+     * Pages that render their <ion-page> only after
+     * the test says so, like async components do.
+     */
+    const reveal: Record<string, () => void> = {};
+    const createLatePage = (name: string) => ({
+      components: { IonPage },
+      data: () => ({ ready: false }),
+      created() {
+        reveal[name] = () => { this.ready = true; };
+      },
+      template: `<ion-page v-if="ready" data-pageid="${name}"></ion-page>`,
+    });
+
+    const router = createRouter({
+      history: createWebHistory(process.env.BASE_URL),
+      routes: [
+        { path: '/', component: createLatePage('page1') },
+        { path: '/page2', component: createLatePage('page2') }
+      ]
+    });
+
+    router.push('/');
+    await router.isReady();
+    const wrapper = mount(IonRouterOutlet, {
+      global: {
+        plugins: [router, IonicVue]
+      }
+    });
+    await flushPromises();
+
+    // Move on before page1 has mounted its <ion-page>.
+    await router.push('/page2');
+    await flushPromises();
+
+    // page1 mounts late, while page2 has not mounted its <ion-page> yet.
+    reveal.page1();
+    await waitForRouter();
+
+    expect(warn).not.toHaveBeenCalled();
+    expect(unhandled).not.toHaveBeenCalled();
+
+    // page2 still gets its transition once it mounts.
+    reveal.page2();
+    await waitForRouter();
+
+    const page2 = wrapper.find('[data-pageid="page2"]');
+    expect(page2.exists()).toBe(true);
+    expect(page2.classes()).not.toContain('ion-page-invisible');
+
+    process.off('unhandledRejection', unhandled);
+    warn.mockRestore();
   });
 });
