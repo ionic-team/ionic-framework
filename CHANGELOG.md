@@ -3,6 +3,20 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [9.1.1](https://github.com/ionic-team/ionic-framework/compare/v9.1.0...v9.1.1) (2026-12-16)
+
+### Bug Fixes
+
+* **alert:** render the cancel button last when buttons stack ([#31872](https://github.com/ionic-team/ionic-framework/issues/31872)) ([b146646](https://github.com/ionic-team/ionic-framework/commit/b14664680e06c12ceb55c5bd980f120146933400)), closes [#26367](https://github.com/ionic-team/ionic-framework/issues/26367) [#31130](https://github.com/ionic-team/ionic-framework/issues/31130)
+* **gesture:** only start gestures on the primary mouse button ([#31561](https://github.com/ionic-team/ionic-framework/issues/31561)) ([65524bc](https://github.com/ionic-team/ionic-framework/commit/65524bc193faeb709ecb771e945b8cc3765467b9)), closes [#29872](https://github.com/ionic-team/ionic-framework/issues/29872)
+* **modal:** keep side safe-area on sheet and card modals that span the viewport ([#31926](https://github.com/ionic-team/ionic-framework/issues/31926)) ([5442dff](https://github.com/ionic-team/ionic-framework/commit/5442dffe60220da982984bc5c3765ff48f87a42b)), closes [#31818](https://github.com/ionic-team/ionic-framework/issues/31818) [#31835](https://github.com/ionic-team/ionic-framework/issues/31835)
+* **overlays:** keep action sheet and toast out of side insets ([#31908](https://github.com/ionic-team/ionic-framework/issues/31908)) ([fbfb63e](https://github.com/ionic-team/ionic-framework/commit/fbfb63e4ed84f8a1e73b6004e2f4604055688aa5))
+* **react-router:** hide preserved page when re-entering an ionPage outlet at a different page ([#31806](https://github.com/ionic-team/ionic-framework/issues/31806)) ([402ba8f](https://github.com/ionic-team/ionic-framework/commit/402ba8fe97141079427a3a1ee7c91b8d369d331d)), closes [#31708](https://github.com/ionic-team/ionic-framework/issues/31708) [#31709](https://github.com/ionic-team/ionic-framework/issues/31709)
+* **react-router:** hide stale pages after a redirect from a pushed tab route ([#31807](https://github.com/ionic-team/ionic-framework/issues/31807)) ([d5f5be6](https://github.com/ionic-team/ionic-framework/commit/d5f5be6c4db48dca69f631d3cea89b7656c8b153)), closes [#31709](https://github.com/ionic-team/ionic-framework/issues/31709) [#31708](https://github.com/ionic-team/ionic-framework/issues/31708) [#31806](https://github.com/ionic-team/ionic-framework/issues/31806) [#31708](https://github.com/ionic-team/ionic-framework/issues/31708) [#31708](https://github.com/ionic-team/ionic-framework/issues/31708)
+* **react-router:** remove same-view clone without the outlet ref ([#31932](https://github.com/ionic-team/ionic-framework/issues/31932)) ([598d880](https://github.com/ionic-team/ionic-framework/commit/598d88073d1ff5d00bd092324dd011d6727b9a0e)), closes [#31928](https://github.com/ionic-team/ionic-framework/issues/31928)
+* **reorder-group:** swap items at the correct position with fractional heights ([#31710](https://github.com/ionic-team/ionic-framework/issues/31710)) ([01cbbff](https://github.com/ionic-team/ionic-framework/commit/01cbbffe4365008609f334b9725ab5586ccc8ee4)), closes [#31670](https://github.com/ionic-team/ionic-framework/issues/31670)
+
+
 # [9.1.0](https://github.com/ionic-team/ionic-framework/compare/v9.0.16...v9.1.0) (2026-12-09)
 
 ### Features
