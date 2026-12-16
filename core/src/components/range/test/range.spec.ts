@@ -866,3 +866,88 @@ describe('range: shadow parts', () => {
     });
   });
 });
+
+describe('range: knob names', () => {
+  it('should name the single knob after the aria-label only', async () => {
+    const page = await newSpecPage({
+      components: [Range],
+      html: `<ion-range aria-label="Volume"></ion-range>`,
+    });
+
+    const knob = page.body.querySelector('ion-range')!.shadowRoot!.querySelector('.range-knob-handle')!;
+
+    expect(knob.getAttribute('aria-label')).toBe('Volume');
+    expect(knob.getAttribute('aria-labelledby')).toBe(null);
+  });
+
+  it('should name the single knob after the label only', async () => {
+    const page = await newSpecPage({
+      components: [Range],
+      html: `<ion-range label="Volume"></ion-range>`,
+    });
+
+    const knob = page.body.querySelector('ion-range')!.shadowRoot!.querySelector('.range-knob-handle')!;
+
+    expect(knob.getAttribute('aria-labelledby')).toBe('range-label');
+    expect(knob.querySelector('span[hidden]')).toBe(null);
+  });
+
+  it('should tell the two knobs apart when the range has an aria-label', async () => {
+    const page = await newSpecPage({
+      components: [Range],
+      html: `<ion-range dual-knobs="true" aria-label="Price"></ion-range>`,
+    });
+
+    const range = page.body.querySelector('ion-range')!;
+    range.value = { lower: 20, upper: 80 };
+    await page.waitForChanges();
+
+    const lowerKnob = range.shadowRoot!.querySelector('.range-knob-handle-a')!;
+    const upperKnob = range.shadowRoot!.querySelector('.range-knob-handle-b')!;
+
+    expect(lowerKnob.getAttribute('aria-label')).toBe('Price minimum');
+    expect(upperKnob.getAttribute('aria-label')).toBe('Price maximum');
+  });
+
+  it('should tell the two knobs apart when the range has a visible label', async () => {
+    const page = await newSpecPage({
+      components: [Range],
+      html: `<ion-range dual-knobs="true" label="Price"></ion-range>`,
+    });
+
+    const range = page.body.querySelector('ion-range')!;
+    range.value = { lower: 20, upper: 80 };
+    await page.waitForChanges();
+
+    const lowerKnob = range.shadowRoot!.querySelector('.range-knob-handle-a')!;
+    const upperKnob = range.shadowRoot!.querySelector('.range-knob-handle-b')!;
+
+    expect(lowerKnob.getAttribute('aria-labelledby')).toBe('range-label range-knob-position-a');
+    expect(lowerKnob.querySelector('#range-knob-position-a')!.textContent).toBe('minimum');
+    expect(upperKnob.getAttribute('aria-labelledby')).toBe('range-label range-knob-position-b');
+    expect(upperKnob.querySelector('#range-knob-position-b')!.textContent).toBe('maximum');
+  });
+
+  it('should follow the position when the knobs have crossed', async () => {
+    const page = await newSpecPage({
+      components: [Range],
+      html: `<ion-range dual-knobs="true" aria-label="Price"></ion-range>`,
+    });
+
+    const range = page.body.querySelector('ion-range')!;
+    range.value = { lower: 20, upper: 80 };
+    await page.waitForChanges();
+
+    // Knob A starts as the lower one. Moving it past knob B makes it the upper one.
+    const knobA = range.shadowRoot!.querySelector('.range-knob-handle-a') as HTMLElement;
+    for (let step = 0; step < 70; step++) {
+      knobA.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    }
+    await page.waitForChanges();
+
+    const knobB = range.shadowRoot!.querySelector('.range-knob-handle-b')!;
+
+    expect(knobA.getAttribute('aria-label')).toBe('Price maximum');
+    expect(knobB.getAttribute('aria-label')).toBe('Price minimum');
+  });
+});

@@ -24,6 +24,37 @@ configs({ directions: ['ltr'], palettes: ['light', 'dark'] }).forEach(({ title, 
       const results = await new AxeBuilder({ page }).analyze();
       expect(results.violations).toEqual([]);
     });
+
+    test('should tell the two knobs of a range apart', async ({ page }) => {
+      await page.setContent(
+        `
+        <main>
+          <ion-range id="visible-label" dual-knobs="true" label="Price"></ion-range>
+          <ion-range id="aria-label" dual-knobs="true" aria-label="Distance"></ion-range>
+        </main>
+      `,
+        config
+      );
+
+      const withVisibleLabel = page.locator('#visible-label');
+      await withVisibleLabel.evaluate((el: HTMLIonRangeElement) => (el.value = { lower: 20, upper: 80 }));
+      const withAriaLabel = page.locator('#aria-label');
+      await withAriaLabel.evaluate((el: HTMLIonRangeElement) => (el.value = { lower: 20, upper: 80 }));
+      await page.waitForChanges();
+
+      /**
+       * The visible label wraps the knobs, so their values are part of the
+       * name too ("Price 20 80 minimum"). Only the start and the end of the
+       * name are checked here.
+       */
+      await expect(withVisibleLabel.getByRole('slider', { name: /^Price.*minimum$/ })).toHaveCount(1);
+      await expect(withVisibleLabel.getByRole('slider', { name: /^Price.*maximum$/ })).toHaveCount(1);
+      await expect(withAriaLabel.getByRole('slider', { name: 'Distance minimum' })).toHaveCount(1);
+      await expect(withAriaLabel.getByRole('slider', { name: 'Distance maximum' })).toHaveCount(1);
+
+      const results = await new AxeBuilder({ page }).analyze();
+      expect(results.violations).toEqual([]);
+    });
   });
 });
 
@@ -133,7 +164,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
         config
       );
 
-      // TODO(FW-8173): the slider names should not include the value, and each dual knob should have its own name
+      // TODO(FW-8173): the slider names should not include the value
       // TODO(FW-7029): the label should not also be exposed as text
       await expect(page.locator('main')).toMatchAriaSnapshot(`
         - main:
@@ -144,8 +175,8 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
           - text: Brightness
           - slider "Brightness 50": "50"
           - text: Price
-          - slider "Price 0 0"
-          - slider "Price 0 0"
+          - slider "Price 0 0 minimum"
+          - slider "Price 0 0 maximum"
           - text: Disabled
           - slider "Disabled 20" [disabled]
       `);
