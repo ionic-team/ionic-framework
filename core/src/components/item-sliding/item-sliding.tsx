@@ -4,6 +4,7 @@ import { findClosestIonContent, disableContentScrollY, resetContentScrollY } fro
 import { componentOnReady, isEndSide } from '@utils/helpers';
 import { printIonWarning } from '@utils/logging';
 import { isRTL } from '@utils/rtl';
+import { hostContext } from '@utils/theme';
 import { watchForOptions } from '@utils/watch-options';
 
 import { getIonTheme } from '../../global/ionic-global';
@@ -946,8 +947,15 @@ export class ItemSliding implements ComponentInterface {
 
   render() {
     const theme = getIonTheme(this);
+    /**
+     * The sliding item is the list item, not the `ion-item` inside it. The options are
+     * siblings of that item, so with the role on the item they would be children of the
+     * list that are not list items.
+     */
+    const inList = hostContext('ion-list', this.el) && !hostContext('ion-radio-group', this.el);
     return (
       <Host
+        role={inList ? 'listitem' : null}
         class={{
           [theme]: true,
           'item-sliding-active-slide': this.state !== SlidingState.Disabled,

@@ -20,6 +20,7 @@ import type { RouterDirection } from '../router/utils/interface';
  *
  * @part native - The native HTML button or anchor element that wraps all child elements.
  * @part close-icon - The close icon that is displayed when a fab list opens (uses ion-icon).
+ * @part inner - The wrapper around the button's content, hidden when a fab list opens.
  */
 @Component({
   tag: 'ion-fab-button',
@@ -50,6 +51,14 @@ export class FabButton implements ComponentInterface, AnchorInterface, ButtonInt
    * If `true`, the fab button will be show a close icon.
    */
   @Prop() activated = false;
+
+  /**
+   * If `true`, the fab button will animate between states, such as
+   * swapping its content for the close icon. As the main button of an
+   * `ion-fab`, it also sets whether the `ion-fab-list` buttons show one
+   * at a time, unless the list sets its own `animated`.
+   */
+  @Prop() animated = true;
 
   /**
    * If `true`, the user cannot interact with the fab button.
@@ -269,6 +278,7 @@ export class FabButton implements ComponentInterface, AnchorInterface, ButtonInt
       color,
       href,
       activated,
+      animated,
       show,
       translucent,
       size,
@@ -277,6 +287,7 @@ export class FabButton implements ComponentInterface, AnchorInterface, ButtonInt
     } = this;
     const inList = hostContext('ion-fab-list', el);
     const theme = getIonTheme(this);
+    const shouldAnimate = animated && config.getBoolean('animated', true);
     const tabindexAttributes = this.tabindexController?.attributes ?? {};
     const TagType = href === undefined ? 'button' : ('a' as any);
     const attrs =
@@ -306,6 +317,7 @@ export class FabButton implements ComponentInterface, AnchorInterface, ButtonInt
           'fab-button-in-list': inList,
           'fab-button-translucent-in-list': inList && translucent,
           'fab-button-close-active': activated,
+          'fab-button-animated': shouldAnimate,
           'fab-button-show': show,
           'fab-button-disabled': disabled,
           'fab-button-translucent': translucent,
@@ -332,7 +344,7 @@ export class FabButton implements ComponentInterface, AnchorInterface, ButtonInt
             class="close-icon"
             lazy={false}
           ></ion-icon>
-          <span class="button-inner">
+          <span class="button-inner" part="inner">
             <slot></slot>
           </span>
           {theme === 'md' && <ion-ripple-effect></ion-ripple-effect>}

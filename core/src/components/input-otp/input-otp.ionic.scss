@@ -13,7 +13,7 @@
   --min-width: #{globals.$ion-scale-1000};
   --border-width: #{globals.$ion-border-size-025};
   --border-style: solid;
-  --border-color: #{globals.$ion-border-input-default};
+  --internal-border-color: #{globals.$ion-border-input-default};
   --separator-width: #{globals.$ion-scale-200};
   --separator-border-radius: #{globals.$ion-border-radius-full};
   --separator-color: #{globals.$ion-bg-neutral-subtle-press};
@@ -34,6 +34,17 @@
 .input-otp-description {
   @include globals.typography(globals.$ion-body-sm-medium);
 
+  color: globals.$ion-text-subtlest;
+}
+
+// Input Hint Text
+// ----------------------------------------------------------------
+
+.input-otp-bottom {
+  @include globals.typography(globals.$ion-body-sm-medium);
+}
+
+.input-otp-bottom .helper-text {
   color: globals.$ion-text-subtlest;
 }
 
@@ -87,7 +98,7 @@
 }
 
 :host(.input-otp-fill-solid) {
-  --border-color: #{globals.$ion-bg-input-bold-default};
+  --internal-border-color: #{globals.$ion-bg-input-bold-default};
   --background: #{globals.$ion-bg-input-bold-default};
 }
 
@@ -100,7 +111,7 @@
 
 :host(.input-otp-fill-outline.input-otp-disabled) {
   --background: #{globals.$ion-bg-input-disabled};
-  --border-color: #{globals.$ion-border-disabled};
+  --internal-border-color: #{globals.$ion-border-disabled};
 }
 
 :host(.input-otp-fill-outline.input-otp-readonly) {
@@ -108,12 +119,12 @@
 }
 
 :host(.input-otp-fill-solid.input-otp-disabled) {
-  --border-color: #{globals.$ion-bg-input-bold-disabled};
+  --internal-border-color: #{globals.$ion-bg-input-bold-disabled};
   --background: #{globals.$ion-bg-input-bold-disabled};
 }
 
 :host(.input-otp-fill-solid.input-otp-readonly) {
-  --border-color: #{globals.$ion-bg-input-bold-read-only};
+  --internal-border-color: #{globals.$ion-bg-input-bold-read-only};
   --background: #{globals.$ion-bg-input-bold-read-only};
 }
 

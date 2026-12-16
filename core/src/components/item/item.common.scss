@@ -163,12 +163,13 @@
   @include padding(var(--padding-top), null, var(--padding-bottom));
   @include text-inherit();
 
-  /* stylelint-disable */
-  @include ltr() {
-    padding-right: var(--padding-end);
-    padding-left: calc(var(--padding-start) + var(--ion-safe-area-left, 0px));
-  }
+  /*
+   * Safari before 16.4 ignores the `:dir()` override below, so these logical
+   * properties set its RTL padding, and the safe-area inset flips with them.
+   */
+  @include padding-horizontal(calc(var(--padding-start) + var(--ion-safe-area-left, 0px)), var(--padding-end));
 
+  /* stylelint-disable */
   @include rtl() {
     padding-right: calc(var(--padding-start) + var(--ion-safe-area-right, 0px));
     padding-left: var(--padding-end);
@@ -230,12 +231,16 @@ a {
   @include margin(0);
   @include padding(var(--inner-padding-top), null, var(--inner-padding-bottom));
 
-  /* stylelint-disable */
-  @include ltr() {
-    padding-right: calc(var(--ion-safe-area-right, 0px) + var(--inner-padding-end));
-    padding-left: var(--inner-padding-start);
-  }
+  /*
+   * Safari before 16.4 ignores the `:dir()` override below, so these logical
+   * properties set its RTL padding, and the safe-area inset flips with them.
+   */
+  @include padding-horizontal(
+    var(--inner-padding-start),
+    calc(var(--ion-safe-area-right, 0px) + var(--inner-padding-end))
+  );
 
+  /* stylelint-disable */
   @include rtl() {
     padding-right: var(--inner-padding-start);
     padding-left: calc(var(--ion-safe-area-left, 0px) + var(--inner-padding-end));

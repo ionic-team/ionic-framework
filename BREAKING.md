@@ -24,9 +24,11 @@ This is a comprehensive list of the breaking changes introduced in the major ver
   - [Datetime](#version-10x-datetime)
   - [Grid](#version-10x-grid)
   - [Input Otp](#version-10x-input-otp)
+  - [Item Sliding](#version-10x-item-sliding)
   - [Label](#version-10x-label)
   - [Nav Link](#version-10x-nav-link)
   - [Radio Group](#version-10x-radio-group)
+  - [Refresher](#version-10x-refresher)
   - [Route](#version-10x-route)
   - [Route Redirect](#version-10x-route-redirect)
   - [Textarea](#version-10x-textarea)
@@ -246,6 +248,12 @@ Converted `ion-input-otp` to use [Shadow DOM](https://developer.mozilla.org/en-U
 
 If you were targeting the internals of `ion-input-otp` in your CSS, you will need to target the `group`, `container`, `native`, `separator` or `description` [Shadow Parts](https://ionicframework.com/docs/theming/css-shadow-parts) instead, or use the provided CSS Variables.
 
+<h4 id="version-10x-item-sliding">Item Sliding</h4>
+
+Inside an `ion-list`, `role="listitem"` is now set on `ion-item-sliding` instead of the `ion-item` inside it, so that the item and its options are announced as one list item.
+
+If you were targeting `ion-item[role="listitem"]` inside an `ion-item-sliding`, target the `ion-item-sliding` instead. An `aria-label` that names the list item should be set on the `ion-item-sliding`.
+
 <h4 id="version-10x-label">Label</h4>
 
 Converted `ion-label` to use [Shadow DOM](https://developer.mozilla.org/en-US/docs/Web/Web_Components/Using_shadow_DOM).
@@ -322,6 +330,10 @@ Converted `ion-radio-group` to use [Shadow DOM](https://developer.mozilla.org/en
 If you were targeting the internals of `ion-radio-group` in your CSS, you will need to target the `supporting-text`, `helper-text` or `error-text` [Shadow Parts](https://ionicframework.com/docs/theming/css-shadow-parts) instead, or use the provided CSS Variables.
 
 Additionally, the `radio-group-wrapper` div element has been removed, causing slotted elements to be direct children of the `ion-radio-group`.
+
+<h4 id="version-10x-refresher">Refresher</h4>
+
+- The deprecated `ionStart` event has been removed. Use the `ionPullStart` event instead, which is emitted at the same point in the pull gesture.
 
 <h4 id="version-10x-route">Route</h4>
 

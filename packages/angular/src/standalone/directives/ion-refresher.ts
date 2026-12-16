@@ -20,13 +20,12 @@ import { defineCustomElement as defineIonRefresher } from '@ionic/core/component
   template: '<ng-content></ng-content>',
   // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
   inputs: ['closeDuration', { name: 'disabled', transform: nullableBooleanAttribute }, 'mode', 'pullFactor', 'pullMax', 'pullMin', 'snapbackDuration', 'theme'],
-  outputs: ['ionRefresh', 'ionPull', 'ionStart', 'ionPullStart', 'ionPullEnd'],
+  outputs: ['ionRefresh', 'ionPull', 'ionPullStart', 'ionPullEnd'],
 })
 export class IonRefresher {
   protected el: HTMLIonRefresherElement;
   @Output() ionRefresh = new EventEmitter<IonRefresherCustomEvent<IIonRefresherRefresherEventDetail>>();
   @Output() ionPull = new EventEmitter<IonRefresherCustomEvent<void>>();
-  @Output() ionStart = new EventEmitter<IonRefresherCustomEvent<void>>();
   @Output() ionPullStart = new EventEmitter<IonRefresherCustomEvent<void>>();
   @Output() ionPullEnd = new EventEmitter<IonRefresherCustomEvent<IIonRefresherRefresherPullEndEventDetail>>();
   constructor(c: ChangeDetectorRef, r: ElementRef, protected z: NgZone) {
@@ -52,10 +51,6 @@ called when the async operation has completed.
    * Emitted while the user is pulling down the content and exposing the refresher.
    */
   ionPull: EventEmitter<IonRefresherCustomEvent<void>>;
-  /**
-   * Emitted when the user begins to start pulling down. @deprecated Use `ionPullStart` instead.
-   */
-  ionStart: EventEmitter<IonRefresherCustomEvent<void>>;
   /**
    * Emitted when the user begins to start pulling down.
    */
