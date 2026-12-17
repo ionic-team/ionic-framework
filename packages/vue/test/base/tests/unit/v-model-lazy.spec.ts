@@ -43,7 +43,7 @@ describe("v-model.lazy", () => {
   ];
 
   it.each(cases)(
-    "$name: does not update on ionInput, commits on ionChange",
+    "$name: should not update on ionInput and should commit on ionChange",
     async ({ component, typedValue }) => {
       const onUpdate = vi.fn();
       const wrapper = mount(component as never, {
@@ -68,7 +68,7 @@ describe("v-model.lazy", () => {
     }
   );
 
-  it("ion-input: updates on ionInput without .lazy", async () => {
+  it("ion-input: should update on ionInput without .lazy", async () => {
     const onUpdate = vi.fn();
     const wrapper = mount(IonInput as never, {
       props: {
@@ -86,7 +86,7 @@ describe("v-model.lazy", () => {
     expect(onUpdate).toHaveBeenCalledWith("typed");
   });
 
-  it("ion-input: still calls the user ionChange listener with .lazy", async () => {
+  it("ion-input: should still call the user ionChange listener once with .lazy", async () => {
     const onUpdate = vi.fn();
     const onChange = vi.fn();
     const wrapper = mount(IonInput as never, {
@@ -103,12 +103,49 @@ describe("v-model.lazy", () => {
 
     fireValue(el, "typed", "ionChange");
     await nextTick();
-    expect(onChange).toHaveBeenCalled();
+    expect(onChange).toHaveBeenCalledTimes(1);
     expect(onUpdate).toHaveBeenCalledTimes(1);
     expect(onUpdate).toHaveBeenCalledWith("typed");
   });
 
-  it("ion-input: :value without v-model still renders the value", async () => {
+  it("ion-input: should call the user ionChange listener once without .lazy", async () => {
+    const onChange = vi.fn();
+    const wrapper = mount(IonInput as never, {
+      props: {
+        modelValue: "initial",
+        onIonChange: onChange,
+      },
+      global: { plugins: [IonicVue] },
+    });
+    await nextTick();
+    const el = wrapper.element as HTMLElement;
+
+    fireValue(el, "typed", "ionChange");
+    await nextTick();
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("ion-input: should not commit a bubbled ionChange from a slotted child with .lazy", async () => {
+    const onUpdate = vi.fn();
+    const wrapper = mount(IonInput as never, {
+      props: {
+        modelValue: "initial",
+        modelModifiers: { lazy: true },
+        "onUpdate:modelValue": onUpdate,
+      },
+      global: { plugins: [IonicVue] },
+    });
+    await nextTick();
+    const el = wrapper.element as HTMLElement;
+    const child = document.createElement("ion-select");
+    el.appendChild(child);
+
+    fireValue(child, "EUR", "ionChange");
+    await nextTick();
+    expect(onUpdate).not.toHaveBeenCalled();
+  });
+
+  it("ion-input: should render :value without v-model", async () => {
     const wrapper = mount(IonInput as never, {
       props: { value: "initial" },
       global: { plugins: [IonicVue] },
