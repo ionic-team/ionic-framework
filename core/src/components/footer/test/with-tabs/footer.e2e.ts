@@ -167,12 +167,45 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
 
       /**
        * Skip keyboardWillHide so the tab bar keeps its keyboard class.
+       * The input keeps focus, like with a hardware keyboard.
        */
-      await page.evaluate(() => (document.activeElement as HTMLElement).blur());
       await page.evaluate(() => window.dispatchEvent(new Event('keyboardDidHide')));
 
       await expect(tabBar).toHaveClass(/tab-bar-hidden/);
+      await expect(page.locator('ion-content input')).toBeFocused();
       await expect(addedFooter).toHaveClass(/footer-toolbar-padding/);
+    });
+
+    test('should pad the footer for the home indicator when the keyboard closes with the input focused and the tab bar left with tab-bar-hidden', async ({
+      page,
+    }) => {
+      const toolbar = await setup(page);
+      const tabBar = page.locator('ion-tab-bar');
+
+      await page.locator('ion-content').evaluate((el: HTMLElement) => {
+        const input = document.createElement('input');
+        el.appendChild(input);
+        input.focus();
+      });
+      await page.evaluate(() => window.dispatchEvent(new Event('keyboardWillShow')));
+      await expect(tabBar).toHaveClass(/tab-bar-hidden/);
+      await expect(toolbar).toHaveCSS('padding-bottom', '0px');
+
+      /**
+       * Re-add the class whenever the tab bar drops it, so it stays
+       * stuck after the keyboard closes. The input keeps focus.
+       */
+      await tabBar.evaluate((el: HTMLElement) => {
+        new MutationObserver(() => {
+          if (!el.classList.contains('tab-bar-hidden')) {
+            el.classList.add('tab-bar-hidden');
+          }
+        }).observe(el, { attributes: true, attributeFilter: ['class'] });
+        window.dispatchEvent(new Event('keyboardWillHide'));
+      });
+
+      await expect(page.locator('ion-content input')).toBeFocused();
+      await expect(toolbar).toHaveCSS('padding-bottom', '40px');
     });
 
     test('should not pad the footer while the tabs view starts hidden', async ({ page }) => {

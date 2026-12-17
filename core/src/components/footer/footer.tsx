@@ -45,7 +45,7 @@ export class Footer implements ComponentInterface {
        * re-check once it closes. Wait two frames so the tab bar has
        * re-rendered for the keyboard closing first.
        */
-      raf(() => raf(() => this.updateBottomTabBarVisible()));
+      raf(() => raf(() => this.updateBottomTabBarVisible(true)));
     }
   }
 
@@ -168,8 +168,10 @@ export class Footer implements ComponentInterface {
    * while it takes up space. While the whole `ion-tabs` is hidden,
    * such as on a page the user navigated away from, the last result
    * is kept so the footer doesn't paint with stale padding on return.
+   *
+   * @param keyboardClosed `true` when the keyboard just closed.
    */
-  private updateBottomTabBarVisible() {
+  private updateBottomTabBarVisible(keyboardClosed = false) {
     const tabs = this.el.closest('ion-tabs');
     const tabBar = tabs ? getTabBar(tabs) : undefined;
 
@@ -196,8 +198,10 @@ export class Footer implements ComponentInterface {
     /**
      * A footer added while the keyboard is open missed keyboardWillShow,
      * so only trust `tab-bar-hidden` while something editable has focus.
+     * After the keyboard closes, focus can stay in the input, so the
+     * class then means the tab bar is stuck.
      */
-    if (tabBar.classList.contains('tab-bar-hidden') && isEditableElementFocused()) {
+    if (!keyboardClosed && tabBar.classList.contains('tab-bar-hidden') && isEditableElementFocused()) {
       this.recheckOnKeyboardDidHide();
       return;
     }
@@ -216,7 +220,7 @@ export class Footer implements ComponentInterface {
 
     this.keyboardDidHideHandler = () => {
       this.removeKeyboardDidHideListener();
-      raf(() => raf(() => this.updateBottomTabBarVisible()));
+      raf(() => raf(() => this.updateBottomTabBarVisible(true)));
     };
     win?.addEventListener('keyboardDidHide', this.keyboardDidHideHandler);
   }
