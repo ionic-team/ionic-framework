@@ -54,6 +54,10 @@ describe('refresher-content: custom html', () => {
 });
 
 describe('refresher-content: pulling icon', () => {
+  afterEach(() => {
+    // Restore the default mode so later tests do not run in ios.
+    initialize();
+  });
   it('should show an arrow when the ios native refresher is not supported', async () => {
     // The spec environment has no rubber band scrolling support.
     initialize({ mode: 'ios' });
