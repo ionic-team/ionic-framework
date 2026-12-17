@@ -16,7 +16,6 @@ import {
   eventMethod,
   FOCUS_TRAP_DISABLE_CLASS,
   GESTURE,
-  getPresentedOverlay,
   prepareOverlay,
   present,
   restoreRootFocusTrapAccessibility,
@@ -1232,18 +1231,18 @@ export class Modal implements ComponentInterface, OverlayInterface {
      * shadowRoot's activeElement is null only when the host was focused directly,
      * so redirect to the handle only then and leave present()'s wrapper focus intact.
      *
-     * Only the topmost presented modal may redirect focus to its handle.
-     * When two sheets are presented back to back, the focus trap moves focus
-     * between them; if the covered sheet also redirected focus to its own
-     * handle, the trap would move focus back again, and the two would
-     * ping-pong until the call stack overflows.
+     * Only redirect while the host still holds focus. When another overlay
+     * covers this modal, the focus trap moves focus into it before this
+     * handler runs; redirecting to the handle then would pull focus back
+     * under that overlay, and the trap and this handler would ping-pong
+     * until the call stack overflows.
      */
     if (
       ev.target === el &&
       el.shadowRoot?.activeElement == null &&
       dragHandleEl &&
       dragHandleEl.tabIndex !== -1 &&
-      getPresentedOverlay(document, 'ion-modal') === el
+      document.activeElement === el
     ) {
       dragHandleEl.focus();
     }

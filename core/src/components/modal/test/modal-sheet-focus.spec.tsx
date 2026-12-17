@@ -3,19 +3,7 @@ import { newSpecPage } from '@stencil/core/testing';
 
 import { Modal } from '../modal';
 
-/**
- * Regression tests for ionic-team/ionic-framework#31757: two sheet modals
- * presented back to back overflow the call stack.
- *
- * When the focus trap moves focus between the sheets, the covered sheet's
- * `onModalFocus` redirected focus to its own drag handle, the trap moved
- * focus back again, and the two ping-ponged until the stack overflowed.
- * Only the topmost presented modal may redirect focus to its handle.
- *
- * The `overlay-hidden` class is removed from both hosts to simulate
- * presentation (`present()` removes it); the spec harness does not run the
- * full presentation flow.
- */
+// Regression tests for https://github.com/ionic-team/ionic-framework/issues/31757
 describe('modal sheet focus', () => {
   const setup = async () => {
     const page = await newSpecPage({
@@ -28,8 +16,7 @@ describe('modal sheet focus', () => {
       ),
     });
     const [first, second] = Array.from(page.body.querySelectorAll('ion-modal'));
-    // Simulate presentation: present() removes `overlay-hidden`, which is
-    // what makes getPresentedOverlay() count a modal as presented.
+    // Simulate presentation: present() removes `overlay-hidden`.
     first.classList.remove('overlay-hidden');
     second.classList.remove('overlay-hidden');
     const firstHandle = first.shadowRoot!.querySelector('.modal-handle') as HTMLElement;
@@ -37,19 +24,47 @@ describe('modal sheet focus', () => {
     const focusFirstHandle = jest.spyOn(firstHandle, 'focus');
     const focusSecondHandle = jest.spyOn(secondHandle, 'focus');
 
-    return { first, second, focusFirstHandle, focusSecondHandle };
+    return { page, first, second, focusFirstHandle, focusSecondHandle };
   };
 
+  /**
+   * mock-doc does not track focus, so stub `document.activeElement` to
+   * simulate which element currently holds focus.
+   */
+  const stubActiveElement = (el: Element | null) => {
+    Object.defineProperty(document, 'activeElement', {
+      configurable: true,
+      get: () => el,
+    });
+  };
+
+  afterEach(() => {
+    stubActiveElement(null);
+  });
+
   it('should not redirect focus to the covered sheet modal handle', async () => {
-    const { first, focusFirstHandle } = await setup();
+    const { first, second, focusFirstHandle } = await setup();
+    stubActiveElement(second);
 
     first.dispatchEvent(new FocusEvent('focus'));
 
     expect(focusFirstHandle).not.toHaveBeenCalled();
   });
 
+  it('should not redirect focus when another overlay holds focus', async () => {
+    const { page, second, focusSecondHandle } = await setup();
+    const popover = page.doc.createElement('ion-popover');
+    page.body.appendChild(popover);
+    stubActiveElement(popover);
+
+    second.dispatchEvent(new FocusEvent('focus'));
+
+    expect(focusSecondHandle).not.toHaveBeenCalled();
+  });
+
   it('should still redirect focus to the topmost sheet modal handle', async () => {
     const { second, focusSecondHandle } = await setup();
+    stubActiveElement(second);
 
     second.dispatchEvent(new FocusEvent('focus'));
 
