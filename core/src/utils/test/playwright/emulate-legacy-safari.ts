@@ -6,8 +6,13 @@ import type { Locator } from '@playwright/test';
  * shadow styles are parsed. Playwright's WebKit is a modern build, so this
  * removes the same rules by hand from the shadow root of every element the
  * locator matches, to emulate those versions.
+ *
+ * The emulation itself lives in `scripts/testing/emulate-legacy-safari.js`,
+ * which the `test/rtl` pages load too, so the two can't drift apart.
  */
 export const emulateLegacySafari = async (locator: Locator) => {
+  await locator.page().addScriptTag({ url: '/scripts/testing/emulate-legacy-safari.js' });
+
   await locator.evaluateAll((elements: HTMLElement[]) => {
     /**
      * Without a match nothing is emulated, and the test would pass
@@ -18,36 +23,9 @@ export const emulateLegacySafari = async (locator: Locator) => {
     }
 
     elements.forEach((el) => {
-      const shadowRoot = el.shadowRoot!;
-      const styleEls = Array.from(shadowRoot.querySelectorAll('style'));
-      const sources = [...shadowRoot.adoptedStyleSheets, ...styleEls.map((styleEl) => styleEl.sheet!)];
-      const text = sources
-        .map((sheet) =>
-          Array.from(sheet.cssRules)
-            .map((rule) => rule.cssText)
-            .join('\n')
-        )
-        .join('\n');
-
-      const sheet = new CSSStyleSheet();
-      sheet.replaceSync(text);
-
-      const dropDirRules = (list: CSSStyleSheet | CSSGroupingRule) => {
-        for (let i = list.cssRules.length - 1; i >= 0; i--) {
-          const rule = list.cssRules[i];
-          if (rule instanceof CSSSupportsRule && rule.conditionText.includes(':dir(')) {
-            list.deleteRule(i);
-          } else if (rule instanceof CSSStyleRule && /:dir\(|:host-context\(/.test(rule.selectorText)) {
-            list.deleteRule(i);
-          } else if (rule instanceof CSSGroupingRule) {
-            dropDirRules(rule);
-          }
-        }
-      };
-      dropDirRules(sheet);
-
-      styleEls.forEach((styleEl) => styleEl.remove());
-      shadowRoot.adoptedStyleSheets = [sheet];
+      if (!(window as any).emulateLegacySafari(el)) {
+        throw new Error('emulateLegacySafari: this browser has no constructable stylesheets');
+      }
     });
   });
 };
