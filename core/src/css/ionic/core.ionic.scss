@@ -372,13 +372,6 @@ ion-accordion > [slot="content"] ion-item:not([slot="header"]) {
 // Datetime Styles
 // --------------------------------------------------
 
-// Safari/iOS 15 changes the appearance of input[type="date"].
-// For backwards compatibility from Ionic 5/Safari 14 designs,
-// we override the appearance only when using within an ion-input.
-ion-input input::-webkit-date-and-time-value {
-  text-align: start;
-}
-
 /**
  * The .ion-datetime-button-overlay class contains
  * styles that allow any modal/popover to be

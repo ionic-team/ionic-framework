@@ -405,8 +405,8 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, screenshot, co
        * point of the animation is checked regardless of frame timing.
        */
       const overflow = await input.evaluate(async (el: HTMLIonInputElement) => {
-        const label = el.querySelector('.label-text-wrapper')!;
-        const wrapper = el.querySelector('.input-wrapper')!;
+        const label = el.shadowRoot!.querySelector('.label-text-wrapper')!;
+        const wrapper = el.shadowRoot!.querySelector('.input-wrapper')!;
         const maxRight = wrapper.getBoundingClientRect().right - parseFloat(getComputedStyle(wrapper).paddingRight);
 
         /**
@@ -811,6 +811,102 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
 
         const input = page.locator('ion-input');
         await expect(input).toHaveClass(/label-floating/);
+      });
+    });
+  });
+});
+
+/**
+ * This behavior does not vary across modes/directions
+ */
+configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('input: slot: dynamic content'), () => {
+    /**
+     * Frameworks such as React insert and remove slotted children relative to
+     * their siblings when they render conditionally. The start and end content
+     * is toggled the same way here to verify it is projected each time.
+     */
+    test('should project start and end content that is repeatedly added and removed', async ({ page }) => {
+      await page.setContent(
+        `
+          <ion-input label="Email">
+            <ion-icon slot="start" name="lock-closed" aria-hidden="true"></ion-icon>
+            <ion-icon slot="end" name="eye" aria-hidden="true"></ion-icon>
+          </ion-input>
+        `,
+        config
+      );
+
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+
+      const input = page.locator('ion-input');
+
+      for (let i = 0; i < 3; i++) {
+        await input.evaluate((el: HTMLIonInputElement) => {
+          el.querySelectorAll('[slot="start"], [slot="end"]').forEach((slotted) => slotted.remove());
+        });
+
+        await expect(input.locator('[slot="start"], [slot="end"]')).toHaveCount(0);
+
+        await input.evaluate((el: HTMLIonInputElement) => {
+          const start = document.createElement('div');
+          start.slot = 'start';
+          start.textContent = 'Start';
+
+          const end = document.createElement('div');
+          end.slot = 'end';
+          end.textContent = 'End';
+
+          el.insertBefore(start, el.firstChild);
+          el.appendChild(end);
+        });
+
+        await expect(input.locator('[slot="start"]')).toBeVisible();
+        await expect(input.locator('[slot="end"]')).toBeVisible();
+      }
+
+      const assignedSlots = await input.evaluate((el: HTMLIonInputElement) => {
+        const start = el.querySelector('[slot="start"]')!;
+        const end = el.querySelector('[slot="end"]')!;
+
+        return [start.assignedSlot?.name, end.assignedSlot?.name];
+      });
+
+      expect(assignedSlots).toEqual(['start', 'end']);
+      await expect(input.locator('input')).toBeVisible();
+      expect(errors).toEqual([]);
+    });
+  });
+});
+
+/**
+ * This behavior does not vary across directions. The md and ionic themes
+ * space the slotted content with their own values.
+ */
+(
+  [
+    { mode: 'md', margin: '16px' },
+    { mode: 'ionic-md', margin: '8px' },
+  ] as const
+).forEach(({ mode, margin }) => {
+  configs({ modes: [mode], directions: ['ltr'] }).forEach(({ title, config }) => {
+    test.describe(title('input: slot: spacing'), () => {
+      test('should space start and end content when both slots use the same tag', async ({ page }) => {
+        await page.setContent(
+          `
+            <ion-input label="Email">
+              <ion-icon slot="start" name="lock-closed" aria-hidden="true"></ion-icon>
+              <ion-icon slot="end" name="eye" aria-hidden="true"></ion-icon>
+            </ion-input>
+          `,
+          config
+        );
+
+        const input = page.locator('ion-input');
+
+        await expect(input.locator('[slot="start"]')).toHaveCSS('margin-right', margin);
+        await expect(input.locator('[slot="end"]')).toHaveCSS('margin-left', margin);
       });
     });
   });

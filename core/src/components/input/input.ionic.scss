@@ -271,6 +271,21 @@
   margin-inline-start: globals.$ion-space-200;
 }
 
+/**
+ * Start and end content are siblings in the light DOM, so `:last-of-type`
+ * and `:first-of-type` miss the edge element when both slots hold the same
+ * tag. These rules pick the edge element among content of the same slot.
+ * They are kept separate from the rules above so a browser that does not
+ * support the `of` syntax drops only these rules.
+ */
+::slotted([slot="start"]:nth-last-child(1 of [slot="start"])) {
+  margin-inline-end: globals.$ion-space-200;
+}
+
+::slotted([slot="end"]:nth-child(1 of [slot="end"])) {
+  margin-inline-start: globals.$ion-space-200;
+}
+
 // Input Clear Button
 // ----------------------------------------------------------------
 

@@ -70,7 +70,7 @@ describe('Inputs', () => {
 
   describe('updating text input refs', () => {
     it('typing into input should update ref', () => {
-      cy.get('ion-input input').type('Hello Input', { scrollBehavior: false });
+      cy.get('ion-input').shadow().find('input').type('Hello Input', { scrollBehavior: false });
 
       cy.get('#input-ref').should('have.text', 'Hello Input');
     });
@@ -97,7 +97,7 @@ describe('Inputs', () => {
 
   describe('validation', () => {
     it('should show invalid state for required inputs when empty and touched', () => {
-      cy.get('ion-input input').focus().blur();
+      cy.get('ion-input').shadow().find('input').focus().blur();
       cy.get('ion-input').should('have.class', 'ion-invalid');
 
       cy.get('ion-textarea').shadow().find('textarea').focus().blur();
@@ -105,7 +105,7 @@ describe('Inputs', () => {
     });
 
     it('should show valid state for required inputs when filled', () => {
-      cy.get('ion-input input').type('Test value', { scrollBehavior: false });
+      cy.get('ion-input').shadow().find('input').type('Test value', { scrollBehavior: false });
       cy.get('ion-input').should('have.class', 'ion-valid');
 
       cy.get('ion-textarea').shadow().find('textarea').type('Test value', { scrollBehavior: false });
