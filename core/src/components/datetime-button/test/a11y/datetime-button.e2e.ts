@@ -45,3 +45,48 @@ configs({ directions: ['ltr'], modes: ['ios'] }).forEach(({ title, screenshot, c
     });
   });
 });
+
+/**
+ * This behavior does not vary across directions.
+ */
+configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('datetime-button: accessibility tree'), () => {
+    test.beforeEach(async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-datetime-button locale="en-US" datetime="datetime"></ion-datetime-button>
+        <ion-modal keep-contents-mounted="true">
+          <ion-datetime id="datetime" value="2022-01-01T06:30:00" presentation="date-time"></ion-datetime>
+        </ion-modal>
+      `,
+        config
+      );
+    });
+
+    test('should expose the date and time buttons', async ({ page }) => {
+      const datetimeButton = page.locator('ion-datetime-button');
+
+      await datetimeButton.locator('#time-button').waitFor();
+
+      await expect(datetimeButton).toMatchAriaSnapshot(`
+        - /children: deep-equal
+        - button "Jan 1, 2022" [expanded=false]
+        - button "6:30 AM" [expanded=false]
+      `);
+    });
+
+    test('should expose the expanded state when the datetime is open', async ({ page }) => {
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      const datetimeButton = page.locator('ion-datetime-button');
+
+      await datetimeButton.locator('#date-button').click();
+      await ionModalDidPresent.next();
+
+      await expect(datetimeButton).toMatchAriaSnapshot(`
+        - /children: deep-equal
+        - button "Jan 1, 2022" [expanded]
+        - button "6:30 AM" [expanded]
+      `);
+    });
+  });
+});
