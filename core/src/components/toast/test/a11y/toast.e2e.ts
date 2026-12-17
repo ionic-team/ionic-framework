@@ -275,3 +275,37 @@ configs({ directions: ['ltr'], palettes: ['high-contrast-dark', 'high-contrast']
     });
   }
 );
+
+/**
+ * This behavior does not vary across directions.
+ */
+configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('toast: accessibility tree'), () => {
+    test('should expose the status with its header, message and buttons', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-toast icon="checkmark" header="Saved" message="Your changes were saved."></ion-toast>
+
+        <script>
+          const toast = document.querySelector('ion-toast');
+          toast.buttons = [{ text: 'Undo' }, { icon: 'close', role: 'cancel', htmlAttributes: { 'aria-label': 'Close' } }];
+        </script>
+      `,
+        config
+      );
+
+      const ionToastDidPresent = await page.spyOnEvent('ionToastDidPresent');
+      const toast = page.locator('ion-toast');
+
+      await toast.evaluate((el: HTMLIonToastElement) => el.present());
+      await ionToastDidPresent.next();
+
+      await expect(toast).toMatchAriaSnapshot(`
+        - /children: deep-equal
+        - status: Saved Your changes were saved.
+        - button "Undo"
+        - button "Close"
+      `);
+    });
+  });
+});
