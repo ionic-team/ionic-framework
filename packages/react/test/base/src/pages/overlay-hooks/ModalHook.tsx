@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   IonButton,
   IonContent,
@@ -85,6 +85,18 @@ const ModalHook: React.FC = () => {
 
   const [presentModalWithContext] = useIonModal(ModalWithContext);
 
+  /**
+   * canDismiss refuses the first dismiss and allows the next one
+   */
+  const dismissAttempts = useRef(0);
+  const [canDismissCalls, setCanDismissCalls] = useState(0);
+  const [presentCanDismissModal, dismissCanDismissModal] = useIonModal(Body, {
+    type: 'Can Dismiss',
+    count: count,
+    onIncrement: handleIncrement,
+    onDismiss: () => dismissCanDismissModal(),
+  });
+
   const [presentSecondaryModal] = useIonModal(ModalSecondary);
   const [presentRootModal, dismissRootModal] = useIonModal(Body, {
     type: 'Root',
@@ -150,6 +162,24 @@ const ModalHook: React.FC = () => {
           <IonButton
             expand="block"
             onClick={() => {
+              dismissAttempts.current = 0;
+              setCanDismissCalls(0);
+              presentCanDismissModal({
+                canDismiss: async () => {
+                  dismissAttempts.current += 1;
+                  setCanDismissCalls(dismissAttempts.current);
+                  return dismissAttempts.current > 1;
+                },
+              });
+            }}
+            id="show-can-dismiss-modal"
+          >
+            Show Modal with canDismiss
+          </IonButton>
+
+          <IonButton
+            expand="block"
+            onClick={() => {
               presentRootModal()
             }}
             id="show-root-modal"
@@ -158,6 +188,7 @@ const ModalHook: React.FC = () => {
           </IonButton>
 
           <div>Count: {count}</div>
+          <div>canDismiss calls: {canDismissCalls}</div>
           <div>Dismissed with role: {dismissedRole}</div>
           <div>Data: {dismissedData && JSON.stringify(dismissedData)}</div>
         </IonContent>

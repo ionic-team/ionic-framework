@@ -84,9 +84,16 @@ export function useOverlay<OptionsType, OverlayType extends OverlayBase>(
   }, []);
 
   const dismiss = useCallback(async (data?: any, role?: string) => {
-    overlayRef.current && (await overlayRef.current.dismiss(data, role));
-    overlayRef.current = undefined;
-    containerElRef.current = undefined;
+    const dismissed = overlayRef.current && (await overlayRef.current.dismiss(data, role));
+
+    /**
+     * Keep the references when the overlay stays open, such as when
+     * `canDismiss` refuses, so a later call can still dismiss it.
+     */
+    if (dismissed) {
+      overlayRef.current = undefined;
+      containerElRef.current = undefined;
+    }
   }, []);
 
   return {
