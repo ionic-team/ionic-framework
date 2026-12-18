@@ -16,51 +16,6 @@ configs({ directions: ['ltr'], palettes: ['light', 'dark'] }).forEach(({ title, 
             <ion-icon name="snow" slot="start" aria-hidden="true"></ion-icon>
             <ion-icon name="flame" slot="end" aria-hidden="true"></ion-icon>
           </ion-range>
-        </main>
-      `,
-        config
-      );
-
-      const results = await new AxeBuilder({ page }).analyze();
-      expect(results.violations).toEqual([]);
-    });
-
-    test('should tell the two knobs of a range apart', async ({ page }) => {
-      await page.setContent(
-        `
-        <main>
-          <ion-range id="visible-label" dual-knobs="true" label="Price"></ion-range>
-          <ion-range id="aria-label" dual-knobs="true" aria-label="Distance"></ion-range>
-        </main>
-      `,
-        config
-      );
-
-      const withVisibleLabel = page.locator('#visible-label');
-      await withVisibleLabel.evaluate((el: HTMLIonRangeElement) => (el.value = { lower: 20, upper: 80 }));
-      const withAriaLabel = page.locator('#aria-label');
-      await withAriaLabel.evaluate((el: HTMLIonRangeElement) => (el.value = { lower: 20, upper: 80 }));
-      await page.waitForChanges();
-
-      /**
-       * The visible label wraps the knobs, so their values are part of the
-       * name too ("Price 20 80 minimum"). Only the start and the end of the
-       * name are checked here.
-       */
-      await expect(withVisibleLabel.getByRole('slider', { name: /^Price.*minimum$/ })).toHaveCount(1);
-      await expect(withVisibleLabel.getByRole('slider', { name: /^Price.*maximum$/ })).toHaveCount(1);
-      await expect(withAriaLabel.getByRole('slider', { name: 'Distance minimum' })).toHaveCount(1);
-      await expect(withAriaLabel.getByRole('slider', { name: 'Distance maximum' })).toHaveCount(1);
-    });
-
-    /**
-     * Kept apart from the test above: in Firefox the page crashes when axe
-     * runs after the name of a slider with a visible label was queried.
-     */
-    test('should not have accessibility violations with two knobs', async ({ page }) => {
-      await page.setContent(
-        `
-        <main>
           <ion-range dual-knobs="true" label="Price"></ion-range>
           <ion-range dual-knobs="true" aria-label="Distance"></ion-range>
         </main>
@@ -174,6 +129,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
           <ion-range aria-label="Aria label" value="10"></ion-range>
           <ion-range label="Brightness" pin="true" ticks="true" snaps="true" step="10" value="50"></ion-range>
           <ion-range label="Price" dual-knobs="true"></ion-range>
+          <ion-range aria-label="Distance" dual-knobs="true"></ion-range>
           <ion-range label="Disabled" disabled="true" value="20"></ion-range>
         </main>
       `,
@@ -193,6 +149,8 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
           - text: Price
           - slider "Price 0 0 minimum"
           - slider "Price 0 0 maximum"
+          - slider "Distance minimum"
+          - slider "Distance maximum"
           - text: Disabled
           - slider "Disabled 20" [disabled]
       `);

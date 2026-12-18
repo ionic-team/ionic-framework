@@ -1111,10 +1111,8 @@ const renderKnob = (
   const ariaLabel = inheritedAttributes['aria-label'];
 
   /**
-   * The two knobs of a range share the label of the range, so on their own
-   * they are announced with the same name. Each one also says which end of
-   * the range it sets. This follows the position and not the knob, because
-   * the knobs can cross each other.
+   * Both knobs share the range's label, so each also names the end it sets.
+   * Based on position, not knob, since the knobs can cross.
    */
   const knobPositionText = position === 'lower' ? 'minimum' : 'maximum';
   const knobPositionId = `range-knob-position-${knob.toLowerCase()}`;
