@@ -114,6 +114,11 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
 
       await expect(toolbar).toHaveCSS('padding-bottom', '0px');
 
+      await page.locator('ion-content').evaluate((el: HTMLElement) => {
+        const input = document.createElement('input');
+        el.appendChild(input);
+        input.focus();
+      });
       await page.evaluate(() => window.dispatchEvent(new Event('keyboardWillShow')));
       await expect(tabBar).toHaveClass(/tab-bar-hidden/);
 
