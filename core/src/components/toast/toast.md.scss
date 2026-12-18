@@ -8,7 +8,6 @@
   --background: #{$toast-md-background};
   --border-radius: #{$toast-md-border-radius};
   --box-shadow: #{$toast-md-box-shadow};
-  --button-color: #{ion-color(primary, base)};
   --color: #{$toast-md-color};
   --max-width: #{$toast-max-width};
   --start: 8px;
@@ -73,6 +72,8 @@
 
   background-color: $toast-md-button-background-color;
 
+  color: var(--button-color, #{ion-color(primary, base)});
+
   font-family: var(--ion-font-family);
   font-size: $toast-md-button-font-size;
   font-weight: $toast-md-button-font-weight;
@@ -85,7 +86,15 @@
 }
 
 .toast-button-cancel {
-  color: $toast-md-button-cancel-text-color;
+  color: var(--button-color, #{$toast-md-button-cancel-text-color});
+}
+
+/**
+ * When a color is set, the buttons should inherit
+ * the contrast color unless --button-color is set.
+ */
+:host(.ion-color) .toast-button {
+  color: var(--button-color);
 }
 
 .toast-button-icon-only {
