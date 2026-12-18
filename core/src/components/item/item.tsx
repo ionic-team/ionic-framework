@@ -393,15 +393,10 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
   }
 
   private getFirstInteractive() {
-    const controls = this.el.querySelectorAll<HTMLElement & { disabled?: boolean }>(
-      'ion-toggle, ion-checkbox, ion-radio, ion-select, ion-input, ion-textarea'
+    const controls = this.el.querySelectorAll<HTMLElement>(
+      'ion-toggle:not([disabled]), ion-checkbox:not([disabled]), ion-radio:not([disabled]), ion-select:not([disabled]), ion-input:not([disabled]), ion-textarea:not([disabled])'
     );
-    /**
-     * Read the disabled property, not the attribute: a control can emit
-     * ionStyle, and re-render this item, before it reflects the attribute.
-     * Fall back to the attribute when the control is not defined yet.
-     */
-    return Array.from(controls).find((control) => !(control.disabled ?? control.hasAttribute('disabled')));
+    return controls[0];
   }
 
   /**
