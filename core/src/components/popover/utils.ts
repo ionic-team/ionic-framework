@@ -959,14 +959,12 @@ export const calculateWindowAdjustment = (
    * Adjust popover so it does not
    * go off the bottom of the screen
    * or overlap the bottom safe area.
-   * If popover is on the left or the right of
-   * the trigger, then we should not adjust top
-   * margins.
+   * Only a popover below the trigger (side "bottom")
+   * can hit this. A side "top" popover is already
+   * above the trigger, so the room below the trigger
+   * never applies to it.
    */
-  if (
-    triggerTop + triggerHeight + contentHeight > bodyHeight - safeArea.bottom &&
-    (side === 'top' || side === 'bottom')
-  ) {
+  if (triggerTop + triggerHeight + contentHeight > bodyHeight - safeArea.bottom && side === 'bottom') {
     /**
      * Calculate where the popover top would be if flipped
      * above the trigger. Check whether that position clears
