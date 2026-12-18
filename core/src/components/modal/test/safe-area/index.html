@@ -12,6 +12,10 @@
     <script src="../../../../../scripts/testing/scripts.js"></script>
     <script nomodule src="../../../../../dist/ionic/ionic.js"></script>
     <script type="module" src="../../../../../dist/ionic/ionic.esm.js"></script>
+    <script type="module">
+      import { createAnimation } from '../../../../../dist/ionic/index.esm.js';
+      window.createAnimation = createAnimation;
+    </script>
     <style>
       :root {
         --ion-safe-area-top: 47px;
@@ -67,6 +71,9 @@
 
           <h2>Card Modals (iOS)</h2>
           <button id="card-modal" onclick="presentCardModal()">Present Card Modal</button>
+          <button id="card-modal-custom-animation" onclick="presentCardModal(true)">
+            Present Card Modal (custom animation)
+          </button>
 
           <h2>Centered Dialog (Tablet)</h2>
           <button id="centered-dialog" onclick="presentCenteredDialog()">Present Centered Dialog</button>
@@ -224,13 +231,30 @@
         modal.remove();
       }
 
-      async function presentCardModal() {
-        const presentingEl = document.querySelector('.ion-page');
+      const slideAnimation = (baseEl, from, to) => {
+        const wrapperAnimation = createAnimation()
+          .addElement(baseEl.shadowRoot.querySelectorAll('.modal-wrapper, .modal-shadow'))
+          .fromTo('transform', from, to);
+
+        return createAnimation().addElement(baseEl).duration(300).addAnimation(wrapperAnimation);
+      };
+
+      async function presentCardModal(customAnimation = false) {
+        /**
+         * The modal is moved into ion-app, so presenting from ion-app means
+         * the card scales down an ancestor of itself while it is open.
+         */
+        const presentingEl = document.querySelector('ion-app');
         const element = createModalContent('Card Modal');
         const modal = Object.assign(document.createElement('ion-modal'), {
           component: element,
           presentingElement: presentingEl,
         });
+
+        if (customAnimation) {
+          modal.enterAnimation = (baseEl) => slideAnimation(baseEl, 'translateY(100%)', 'translateY(0)');
+          modal.leaveAnimation = (baseEl) => slideAnimation(baseEl, 'translateY(0)', 'translateY(100%)');
+        }
 
         element.querySelector('.dismiss').addEventListener('click', () => modal.dismiss());
         document.body.appendChild(modal);

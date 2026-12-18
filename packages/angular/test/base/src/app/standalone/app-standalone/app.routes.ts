@@ -1,4 +1,7 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
+import { EMPTY, of } from 'rxjs';
+import { BackHistoryBlockService } from '../back-history/back-history-block.service';
 import { AppComponent } from './app.component';
 
 export const routes: Routes = [
@@ -8,6 +11,7 @@ export const routes: Routes = [
     children: [
       { path: '', loadComponent: () => import('../home-page/home-page.component').then(c => c.HomePageComponent) },
       { path: 'inputs', loadComponent: () => import('../inputs/inputs.component').then(c => c.InputsComponent) },
+      { path: 'toggle-icons', loadComponent: () => import('../toggle-icons/toggle-icons.component').then(c => c.ToggleIconsComponent) },
       { path: 'async-change-detection', loadComponent: () => import('../async-change-detection/async-change-detection.component').then(c => c.AsyncChangeDetectionComponent) },
       { path: 'async-change-detection-tabs', redirectTo: '/standalone/async-change-detection-tabs/tab-one', pathMatch: 'full' },
       {
@@ -36,7 +40,52 @@ export const routes: Routes = [
       { path: 'modal-options-generic', loadComponent: () => import('../modal-options-generic/modal-options-generic.component').then(c => c.ModalOptionsGenericComponent) },
       { path: 'popover-custom-injector', loadComponent: () => import('../popover-custom-injector/popover-custom-injector.component').then(c => c.PopoverCustomInjectorComponent) },
       { path: 'router-outlet', loadComponent: () => import('../router-outlet/router-outlet.component').then(c => c.RouterOutletComponent) },
+      {
+        path: 'router-outlet-query-params',
+        loadComponent: () => import('../router-outlet-query-params/router-outlet-query-params-parent.component').then(c => c.RouterOutletQueryParamsParentComponent),
+        children: [
+          { path: '', loadComponent: () => import('../router-outlet-query-params/router-outlet-query-params.component').then(c => c.RouterOutletQueryParamsComponent) },
+          { path: 'details', loadComponent: () => import('../router-outlet-query-params/router-outlet-query-params-details.component').then(c => c.RouterOutletQueryParamsDetailsComponent) },
+        ]
+      },
       { path: 'back-button', loadComponent: () => import('../back-button/back-button.component').then(c => c.BackButtonComponent) },
+      {
+        path: 'back-history',
+        loadComponent: () => import('../back-history/back-history.component').then(c => c.BackHistoryComponent),
+        // A guard on a parent the pages share, which doesn't run when going back.
+        canActivate: [() => true],
+        children: [
+          { path: '', loadComponent: () => import('../back-history/back-history-a.component').then(c => c.BackHistoryAComponent) },
+          { path: 'b', loadComponent: () => import('../back-history/back-history-b.component').then(c => c.BackHistoryBComponent) },
+          { path: 'c', loadComponent: () => import('../back-history/back-history-c.component').then(c => c.BackHistoryCComponent) },
+          { path: 'd', loadComponent: () => import('../back-history/back-history-d.component').then(c => c.BackHistoryDComponent) },
+          {
+            path: 'guarded',
+            loadComponent: () => import('../back-history/back-history-guarded.component').then(c => c.BackHistoryGuardedComponent),
+            canDeactivate: [(component: { blockLeave: boolean }) => !component.blockLeave]
+          },
+          {
+            // A guard on a componentless parent of the page.
+            path: 'wrapped',
+            canActivate: [() => !inject(BackHistoryBlockService).block],
+            children: [
+              { path: '', loadComponent: () => import('../back-history/back-history-wrapped.component').then(c => c.BackHistoryWrappedComponent) },
+            ]
+          },
+          {
+            // A guard that redirects cancels the navigation without changing history.
+            path: 'redirected',
+            canActivate: [() => inject(Router).parseUrl('/standalone/back-history/d')],
+            children: []
+          },
+          {
+            // A resolver that emits nothing cancels the navigation.
+            path: 'resolved',
+            resolve: { item: () => (inject(BackHistoryBlockService).block ? EMPTY : of(true)) },
+            loadComponent: () => import('../back-history/back-history-wrapped.component').then(c => c.BackHistoryWrappedComponent)
+          },
+        ]
+      },
       { path: 'router-link', loadComponent: () => import('../router-link/router-link.component').then(c => c.RouterLinkComponent) },
       { path: 'nav', loadComponent: () => import('../nav/nav.component').then(c => c.NavComponent) },
       { path: 'nav-modal-root', loadComponent: () => import('../nav-modal-root/nav-modal-root.component').then(c => c.NavModalRootComponent) },
@@ -76,12 +125,45 @@ export const routes: Routes = [
           { path: 'tab4', loadComponent: () => import('../tabs-search-params/tab4.component').then(c => c.TabsSearchParamsTab4Component) }
         ]
       },
+      { path: 'tab-lifecycle', redirectTo: '/standalone/tab-lifecycle/home', pathMatch: 'full' },
+      {
+        path: 'tab-lifecycle',
+        loadComponent: () => import('../tab-lifecycle/tab-lifecycle.component').then(c => c.TabLifecycleComponent),
+        children: [
+          { path: 'home', loadComponent: () => import('../tab-lifecycle/tab-lifecycle-home.component').then(c => c.TabLifecycleHomeComponent) },
+          { path: 'settings', loadComponent: () => import('../tab-lifecycle/tab-lifecycle-settings.component').then(c => c.TabLifecycleSettingsComponent) },
+          {
+            path: 'nested',
+            loadComponent: () => import('../tab-lifecycle/tab-lifecycle-nested.component').then(c => c.TabLifecycleNestedComponent),
+            children: [
+              { path: '', loadComponent: () => import('../tab-lifecycle/tab-lifecycle-inner.component').then(c => c.TabLifecycleInnerComponent) }
+            ]
+          }
+        ]
+      },
+      { path: 'tab-lifecycle-outside', loadComponent: () => import('../tab-lifecycle/tab-lifecycle-outside.component').then(c => c.TabLifecycleOutsideComponent) },
       {
         path: 'swipe-gesture-disabled',
         loadComponent: () => import('../swipe-gesture-disabled/swipe-gesture-disabled.component').then(c => c.SwipeGestureDisabledComponent),
         children: [
           { path: '', loadComponent: () => import('../swipe-gesture-disabled/swipe-gesture-disabled-main.component').then(c => c.SwipeGestureDisabledMainComponent) },
           { path: 'details', loadComponent: () => import('../swipe-gesture-disabled/swipe-gesture-disabled-details.component').then(c => c.SwipeGestureDisabledDetailsComponent) }
+        ]
+      },
+      {
+        path: 'swipe-animated-disabled',
+        loadComponent: () => import('../swipe-animated-disabled/swipe-animated-disabled.component').then(c => c.SwipeAnimatedDisabledComponent),
+        children: [
+          { path: '', loadComponent: () => import('../swipe-animated-disabled/swipe-animated-disabled-main.component').then(c => c.SwipeAnimatedDisabledMainComponent) },
+          { path: 'details', loadComponent: () => import('../swipe-animated-disabled/swipe-animated-disabled-details.component').then(c => c.SwipeAnimatedDisabledDetailsComponent) }
+        ]
+      },
+      {
+        path: 'swipe-back-change-detection',
+        loadComponent: () => import('../swipe-back-change-detection/swipe-back-change-detection.component').then(c => c.SwipeBackChangeDetectionComponent),
+        children: [
+          { path: '', loadComponent: () => import('../swipe-back-change-detection/swipe-back-change-detection-main.component').then(c => c.SwipeBackChangeDetectionMainComponent) },
+          { path: 'details', loadComponent: () => import('../swipe-back-change-detection/swipe-back-change-detection-details.component').then(c => c.SwipeBackChangeDetectionDetailsComponent) }
         ]
       },
       {
@@ -96,6 +178,7 @@ export const routes: Routes = [
           { path: '**', redirectTo: 'input-validation' }
         ]
       },
+      { path: 'version-test', loadChildren: () => import('../version-test/version-test.routes').then(m => m.routes) },
       {
         path: 'value-accessors',
         children: [

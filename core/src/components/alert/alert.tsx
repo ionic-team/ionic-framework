@@ -7,9 +7,11 @@ import { raf } from '@utils/helpers';
 import { createLockController } from '@utils/lock-controller';
 import { printIonWarning } from '@utils/logging';
 import { getOverlayLabelJustify, getOverlayLabelPlacement } from '@utils/overlay-control-label';
+import { OverlayFocusBoundary } from '@utils/overlay-focus-boundary';
 import {
   BACKDROP,
   cleanupRootFocusTrapAccessibility,
+  createCancelButtonController,
   createDelegateController,
   createTriggerController,
   dismiss,
@@ -55,6 +57,7 @@ export class Alert implements ComponentInterface, OverlayInterface {
   private readonly delegateController = createDelegateController(this);
   private readonly lockController = createLockController();
   private readonly triggerController = createTriggerController();
+  private readonly cancelButtonController = createCancelButtonController<AlertButton>();
   private customHTMLEnabled = config.get('innerHTMLTemplatesEnabled', ENABLE_HTML_CONTENT_DEFAULT);
   private activeId?: string;
   private inputType?: string;
@@ -63,6 +66,7 @@ export class Alert implements ComponentInterface, OverlayInterface {
   private wrapperEl?: HTMLElement;
   private buttonGroupEl?: HTMLElement;
   private buttonGroupResizeObserver?: ResizeObserver;
+  private focusedButton?: HTMLElement;
   private gesture?: Gesture;
 
   @State() private isButtonGroupWrapped = false;
@@ -239,15 +243,6 @@ export class Alert implements ComponentInterface, OverlayInterface {
     const inputTypes = new Set(this.processedInputs.map((i) => i.type));
 
     /**
-     * Based on keyboard navigation requirements, the
-     * checkbox should not respond to the enter keydown event.
-     */
-    if (inputTypes.has('checkbox') && ev.key === 'Enter') {
-      ev.preventDefault();
-      return;
-    }
-
-    /**
      * Ensure when alert container is being focused, and the user presses the tab + shift keys, the focus will be set to the last alert button.
      */
     if (ev.target.classList.contains('alert-wrapper')) {
@@ -409,11 +404,28 @@ export class Alert implements ComponentInterface, OverlayInterface {
    */
   private setupButtonActiveGesture() {
     if (!this.gesture && getIonMode(this) === 'ios' && this.wrapperEl) {
-      this.gesture = createButtonActiveGesture(this.wrapperEl, (refEl: HTMLElement) =>
+      this.gesture = createButtonActiveGesture(this.el, this.wrapperEl, (refEl: HTMLElement) =>
         refEl.classList.contains('alert-button')
       );
       this.gesture.enable(true);
     }
+  }
+
+  componentWillRender() {
+    const activeEl = document.activeElement as HTMLElement | null;
+    this.focusedButton = activeEl && this.buttonGroupEl?.contains(activeEl) ? activeEl : undefined;
+  }
+
+  componentDidRender() {
+    /**
+     * Stacking reorders the buttons, and moving the focused button
+     * blurs it. Focus it again so focus stays on the same action.
+     */
+    const { focusedButton } = this;
+    if (focusedButton?.isConnected && document.activeElement !== focusedButton) {
+      focusedButton.focus();
+    }
+    this.focusedButton = undefined;
   }
 
   componentDidLoad() {
@@ -525,10 +537,20 @@ export class Alert implements ComponentInterface, OverlayInterface {
     forceUpdate(this);
   }
 
+  /**
+   * Prevent Enter from toggling the checkbox, which only Space should do.
+   */
+  private onCheckboxKeydown = (ev: KeyboardEvent) => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+    }
+  };
+
   private async buttonClick(button: AlertButton) {
     const role = button.role;
     const values = this.getValues();
     if (isCancel(role)) {
+      this.cancelButtonController.setPressedButton(button);
       return this.dismiss({ values }, role);
     }
     const returnData = await this.callButtonHandler(button, values);
@@ -625,6 +647,7 @@ export class Alert implements ComponentInterface, OverlayInterface {
             <button
               type="button"
               onClick={() => this.cbClick(i)}
+              onKeyDown={this.onCheckboxKeydown}
               aria-checked={`${i.checked}`}
               id={i.id}
               disabled={i.disabled}
@@ -790,7 +813,7 @@ export class Alert implements ComponentInterface, OverlayInterface {
   private dispatchCancelHandler = (ev: CustomEvent) => {
     const role = ev.detail.role;
     if (isCancel(role)) {
-      const cancelButton = this.processedButtons.find((b) => b.role === 'cancel');
+      const cancelButton = this.cancelButtonController.getCancelButton(this.processedButtons);
       this.callButtonHandler(cancelButton);
     }
   };
@@ -841,17 +864,34 @@ export class Alert implements ComponentInterface, OverlayInterface {
   }
 
   private renderAlertButtons() {
-    const buttons = this.processedButtons;
+    const { processedButtons, isButtonGroupWrapped } = this;
     const mode = getIonMode(this);
+    const isStacked = processedButtons.length > 2 || isButtonGroupWrapped;
     const alertButtonGroupClass = {
       'alert-button-group': true,
-      'alert-button-group-vertical': buttons.length > 2 || this.isButtonGroupWrapped,
+      'alert-button-group-vertical': isStacked,
     };
+
+    /**
+     * Stacked buttons render the cancel button last, below the other
+     * actions, which keep the order they were passed in. Reorder the
+     * DOM rather than use CSS `order` so the tab order matches what
+     * is on screen. The `key` moves each button element with its
+     * action, so a focused button is not relabeled as another one.
+     */
+    const buttons = isStacked
+      ? [
+          ...processedButtons.filter((button) => button.role !== 'cancel'),
+          ...processedButtons.filter((button) => button.role === 'cancel'),
+        ]
+      : processedButtons;
+
     return (
       <div class={alertButtonGroupClass} ref={(el) => (this.buttonGroupEl = el)}>
         {buttons.map((button) => (
           <button
             {...button.htmlAttributes}
+            key={processedButtons.indexOf(button)}
             type="button"
             id={button.id}
             class={buttonClass(button)}
@@ -912,7 +952,7 @@ export class Alert implements ComponentInterface, OverlayInterface {
       >
         <ion-backdrop tappable={this.backdropDismiss} />
 
-        <div tabindex="0" aria-hidden="true"></div>
+        <OverlayFocusBoundary overlay={this.el} edge="start" />
 
         <div
           class="alert-wrapper ion-overlay-wrapper"
@@ -950,7 +990,7 @@ export class Alert implements ComponentInterface, OverlayInterface {
           {this.renderAlertButtons()}
         </div>
 
-        <div tabindex="0" aria-hidden="true"></div>
+        <OverlayFocusBoundary overlay={this.el} edge="end" />
       </Host>
     );
   }
