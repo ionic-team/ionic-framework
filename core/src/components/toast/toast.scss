@@ -27,8 +27,8 @@
    *
    * @prop --button-color: Color of the button text
    *
-   * @prop --start: Position from the left if direction is left-to-right, and from the right if direction is right-to-left
-   * @prop --end: Position from the right if direction is left-to-right, and from the left if direction is right-to-left
+   * @prop --start: Position from the left safe area if direction is left-to-right, and from the right safe area if direction is right-to-left
+   * @prop --end: Position from the right safe area if direction is left-to-right, and from the left safe area if direction is right-to-left
    */
   --border-width: 0;
   --border-style: none;
@@ -41,12 +41,20 @@
   --max-height: auto;
   --white-space: normal;
 
-  @include position(0, null, null, 0);
-
   display: block;
   position: absolute;
 
-  width: 100%;
+  /**
+   * Insetting the host by the side safe areas keeps the toast out of
+   * them, such as the iPhone Duo's status bar column, and makes
+   * --start and --end offsets from the safe area edges.
+   */
+  /* stylelint-disable property-disallowed-list */
+  top: 0;
+  right: var(--ion-safe-area-right, 0px);
+  left: var(--ion-safe-area-left, 0px);
+  /* stylelint-enable property-disallowed-list */
+
   height: 100%;
 
   outline: none;

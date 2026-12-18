@@ -70,3 +70,57 @@ configs({ directions: ['ltr'] }).forEach(({ title, screenshot, config }) => {
     });
   });
 });
+
+/**
+ * This behavior does not vary across directions.
+ */
+configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('item-sliding: accessibility tree'), () => {
+    test.beforeEach(async ({ page }) => {
+      await page.setContent(
+        `
+        <main>
+          <ion-list>
+            <ion-item-sliding>
+              <ion-item>
+                <ion-label>Inbox message</ion-label>
+              </ion-item>
+              <ion-item-options side="start">
+                <ion-item-option>Pin</ion-item-option>
+              </ion-item-options>
+              <ion-item-options side="end">
+                <ion-item-option>Archive</ion-item-option>
+                <ion-item-option color="danger">Delete</ion-item-option>
+              </ion-item-options>
+            </ion-item-sliding>
+          </ion-list>
+        </main>
+      `,
+        config
+      );
+    });
+
+    test('should not expose the options when the item is closed', async ({ page }) => {
+      await expect(page.locator('main')).toMatchAriaSnapshot(`
+        - main:
+          - /children: deep-equal
+          - list:
+            - listitem: Inbox message
+      `);
+    });
+
+    test('should expose only the open side options', async ({ page }) => {
+      await page.locator('ion-item-sliding').evaluate((el: HTMLIonItemSlidingElement) => el.open('end'));
+      await page.waitForChanges();
+
+      await expect(page.locator('main')).toMatchAriaSnapshot(`
+        - main:
+          - /children: deep-equal
+          - list:
+            - listitem: Inbox message
+            - button "Archive"
+            - button "Delete"
+      `);
+    });
+  });
+});

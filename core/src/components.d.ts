@@ -18,7 +18,7 @@ import { ScrollBaseDetail, ScrollDetail } from "./components/content/content-int
 import { DatetimeChangeEventDetail, DatetimeHighlight, DatetimeHighlightCallback, DatetimeHourCycle, DatetimeParts, DatetimePresentation, FormatOptions, TitleSelectedDatesFormatter } from "./components/datetime/datetime-interface";
 import { SpinnerTypes } from "./components/spinner/spinner-configs";
 import { InputChangeEventDetail, InputInputEventDetail } from "./components/input/input-interface";
-import { InputOtpChangeEventDetail, InputOtpCompleteEventDetail, InputOtpInputEventDetail } from "./components/input-otp/input-otp-interface";
+import { InputOtpChangeEventDetail, InputOtpCompleteEventDetail, InputOtpInputEventDetail, InputOtpLabelFormatter } from "./components/input-otp/input-otp-interface";
 import { MenuChangeEventDetail, MenuCloseEventDetail, MenuType, Side } from "./components/menu/menu-interface";
 import { ModalBreakpointChangeEventDetail, ModalDragEventDetail, ModalHandleBehavior } from "./components/modal/modal-interface";
 import { NavComponent, NavComponentWithProps, NavOptions, RouterOutletOptions, SwipeGestureHandler, TransitionDoneFn, TransitionInstruction } from "./components/nav/nav-interface";
@@ -55,7 +55,7 @@ export { ScrollBaseDetail, ScrollDetail } from "./components/content/content-int
 export { DatetimeChangeEventDetail, DatetimeHighlight, DatetimeHighlightCallback, DatetimeHourCycle, DatetimeParts, DatetimePresentation, FormatOptions, TitleSelectedDatesFormatter } from "./components/datetime/datetime-interface";
 export { SpinnerTypes } from "./components/spinner/spinner-configs";
 export { InputChangeEventDetail, InputInputEventDetail } from "./components/input/input-interface";
-export { InputOtpChangeEventDetail, InputOtpCompleteEventDetail, InputOtpInputEventDetail } from "./components/input-otp/input-otp-interface";
+export { InputOtpChangeEventDetail, InputOtpCompleteEventDetail, InputOtpInputEventDetail, InputOtpLabelFormatter } from "./components/input-otp/input-otp-interface";
 export { MenuChangeEventDetail, MenuCloseEventDetail, MenuType, Side } from "./components/menu/menu-interface";
 export { ModalBreakpointChangeEventDetail, ModalDragEventDetail, ModalHandleBehavior } from "./components/modal/modal-interface";
 export { NavComponent, NavComponentWithProps, NavOptions, RouterOutletOptions, SwipeGestureHandler, TransitionDoneFn, TransitionInstruction } from "./components/nav/nav-interface";
@@ -128,6 +128,10 @@ export namespace Components {
          */
         "expand": 'compact' | 'inset';
         "getAccordions": () => Promise<HTMLIonAccordionElement[]>;
+        /**
+          * The heading level of each accordion header in the group. When set, each header is exposed to assistive technology as a heading. When the header is an `ion-item`, the heading contains the button used to expand or collapse the accordion. This lets screen reader users navigate between accordions using heading navigation.
+         */
+        "headingLevel"?: 1 | 2 | 3 | 4 | 5 | 6;
         /**
           * The mode determines which platform styles to use.
          */
@@ -1130,6 +1134,11 @@ export namespace Components {
          */
         "activated": boolean;
         /**
+          * If `true`, the fab button will animate between states, such as swapping its content for the close icon. As the main button of an `ion-fab`, it also sets whether the `ion-fab-list` buttons show one at a time, unless the list sets its own `animated`.
+          * @default true
+         */
+        "animated": boolean;
+        /**
           * The icon name to use for the close icon. This will appear when the fab button is pressed. Only applies if it is the main button inside of a fab containing a fab list.
           * @default close
          */
@@ -1202,6 +1211,10 @@ export namespace Components {
           * @default false
          */
         "activated": boolean;
+        /**
+          * If `true`, the fab buttons in the list will show one at a time when the list opens. If not set, it follows the `animated` property of the main fab button in its `ion-fab`, or `true` when the list is not in an `ion-fab`.
+         */
+        "animated"?: boolean;
         /**
           * The side the fab list will show on relative to the main fab button.
           * @default 'bottom'
@@ -1469,10 +1482,22 @@ export namespace Components {
          */
         "disabled": boolean;
         /**
+          * Text that is placed under the input boxes and displayed when an error is detected.
+         */
+        "errorText"?: string;
+        /**
           * The fill for the input boxes. If `"solid"` the input boxes will have a background. If `"outline"` the input boxes will be transparent with a border.
           * @default 'outline'
          */
         "fill"?: 'outline' | 'solid';
+        /**
+          * Text that is placed under the input boxes and displayed when no error is detected.
+         */
+        "helperText"?: string;
+        /**
+          * A callback used to format the accessible name of each input box. It receives the 0-based `index` of the box and the total `length`. By default the name is "Input 1 of 4", or "PIN 1 of 4" with an `aria-label` of "PIN".  See https://ionicframework.com/docs/troubleshooting/runtime#accessing-this if you need to access `this` from within the callback.
+         */
+        "inputLabelFormatter"?: InputOtpLabelFormatter;
         /**
           * A hint to the browser for which keyboard to display. Possible values: `"none"`, `"text"`, `"tel"`, `"url"`, `"email"`, `"numeric"`, `"decimal"`, and `"search"`.  For numbers (type="number"): "numeric" For text (type="text"): "text"
          */
@@ -2719,14 +2744,14 @@ export namespace Components {
          */
         "componentProps"?: { [key: string]: any };
         /**
-          * Relative path that needs to match in order for this route to apply.  Accepts paths similar to expressjs so that you can define parameters in the url /foo/:bar where bar would be available in incoming props.
+          * Relative path that needs to match in order for this route to apply.  Accepts paths similar to expressjs so that you can define parameters in the url /foo/:bar where bar would be available in incoming props.  A url ending in `*`, such as `*` or `/admin/*`, matches any remaining path, including none, so `/admin/*` also matches `/admin`. It only wins over a route that matches the whole path when it has more fixed segments, so `/admin/*` wins over `/:section/:id` but not over `/admin/:id`. It always wins over a route that matches by ignoring trailing segments, such as `/admin` for `/admin/users`. The matched path is passed in the `pathMatch` prop without a leading `/`. A `*` on a route with child routes is ignored.
           * @default ''
          */
         "url": string;
     }
     interface IonRouteRedirect {
         /**
-          * A redirect route, redirects "from" a URL "to" another URL. This property is that "from" URL. It needs to be an exact match of the navigated URL in order to apply.  The path specified in this value is always an absolute path, even if the initial `/` slash is not specified.
+          * A redirect route, redirects "from" a URL "to" another URL. This property is that "from" URL. It needs to be an exact match of the navigated URL in order to apply, unless it contains a `*`. A `*` matches the rest of the path from that segment on, as long as the path has at least as many segments as `from`, so `/admin/*` matches `/admin/posts` but not `/admin`.  The path specified in this value is always an absolute path, even if the initial `/` slash is not specified.
          */
         "from": string;
         /**
@@ -3612,6 +3637,10 @@ export namespace Components {
          */
         "checked": boolean;
         /**
+          * The built-in named SVG icon name or the exact `src` of an SVG file to use when the toggle is checked. Only shown when `enableOnOffLabels` is `true`. Defaults to `checkmark-outline` in `md` mode and a vertical line in `ios` mode.
+         */
+        "checkedIcon"?: string;
+        /**
           * The color to use from your application's color palette. Default options are: `"primary"`, `"secondary"`, `"tertiary"`, `"success"`, `"warning"`, `"danger"`, `"light"`, `"medium"`, and `"dark"`. For more information on colors, see [theming](/docs/theming/basics).
          */
         "color"?: Color;
@@ -3656,6 +3685,10 @@ export namespace Components {
           * @default false
          */
         "required": boolean;
+        /**
+          * The built-in named SVG icon name or the exact `src` of an SVG file to use when the toggle is unchecked. Only shown when `enableOnOffLabels` is `true`. Defaults to `remove-outline` in `md` mode and `ellipse-outline` in `ios` mode.
+         */
+        "uncheckedIcon"?: string;
         /**
           * The value of the toggle does not mean if it's checked or not, use the `checked` property for that.  The value of a toggle is analogous to the value of a `<input type="checkbox">`, it's only used when the toggle participates in a native `<form>`.
           * @default 'on'
@@ -3871,6 +3904,7 @@ declare global {
     interface HTMLIonAccordionGroupElementEventMap {
         "ionChange": AccordionGroupChangeEventDetail;
         "ionValueChange": AccordionGroupChangeEventDetail;
+        "ionHeadingLevelChange": void;
     }
     interface HTMLIonAccordionGroupElement extends Components.IonAccordionGroup, HTMLStencilElement {
         addEventListener<K extends keyof HTMLIonAccordionGroupElementEventMap>(type: K, listener: (this: HTMLIonAccordionGroupElement, ev: IonAccordionGroupCustomEvent<HTMLIonAccordionGroupElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
@@ -5218,6 +5252,10 @@ declare namespace LocalJSX {
          */
         "expand"?: 'compact' | 'inset';
         /**
+          * The heading level of each accordion header in the group. When set, each header is exposed to assistive technology as a heading. When the header is an `ion-item`, the heading contains the button used to expand or collapse the accordion. This lets screen reader users navigate between accordions using heading navigation.
+         */
+        "headingLevel"?: 1 | 2 | 3 | 4 | 5 | 6;
+        /**
           * The mode determines which platform styles to use.
          */
         "mode"?: "ios" | "md";
@@ -5229,6 +5267,10 @@ declare namespace LocalJSX {
           * Emitted when the value property has changed as a result of a user action such as a click.  This event will not emit when programmatically setting the `value` property.
          */
         "onIonChange"?: (event: IonAccordionGroupCustomEvent<AccordionGroupChangeEventDetail>) => void;
+        /**
+          * Emitted when the heading level property has changed. This is used to ensure that ion-accordion re-renders its header with the new heading level. It does not bubble so that accordions in an outer group do not respond to a change in a nested group.
+         */
+        "onIonHeadingLevelChange"?: (event: IonAccordionGroupCustomEvent<void>) => void;
         /**
           * Emitted when the value property has changed. This is used to ensure that ion-accordion can respond to any value property changes.
          */
@@ -6262,6 +6304,11 @@ declare namespace LocalJSX {
          */
         "activated"?: boolean;
         /**
+          * If `true`, the fab button will animate between states, such as swapping its content for the close icon. As the main button of an `ion-fab`, it also sets whether the `ion-fab-list` buttons show one at a time, unless the list sets its own `animated`.
+          * @default true
+         */
+        "animated"?: boolean;
+        /**
           * The icon name to use for the close icon. This will appear when the fab button is pressed. Only applies if it is the main button inside of a fab containing a fab list.
           * @default close
          */
@@ -6342,6 +6389,10 @@ declare namespace LocalJSX {
           * @default false
          */
         "activated"?: boolean;
+        /**
+          * If `true`, the fab buttons in the list will show one at a time when the list opens. If not set, it follows the `animated` property of the main fab button in its `ion-fab`, or `true` when the list is not in an `ion-fab`.
+         */
+        "animated"?: boolean;
         /**
           * The side the fab list will show on relative to the main fab button.
           * @default 'bottom'
@@ -6629,10 +6680,22 @@ declare namespace LocalJSX {
          */
         "disabled"?: boolean;
         /**
+          * Text that is placed under the input boxes and displayed when an error is detected.
+         */
+        "errorText"?: string;
+        /**
           * The fill for the input boxes. If `"solid"` the input boxes will have a background. If `"outline"` the input boxes will be transparent with a border.
           * @default 'outline'
          */
         "fill"?: 'outline' | 'solid';
+        /**
+          * Text that is placed under the input boxes and displayed when no error is detected.
+         */
+        "helperText"?: string;
+        /**
+          * A callback used to format the accessible name of each input box. It receives the 0-based `index` of the box and the total `length`. By default the name is "Input 1 of 4", or "PIN 1 of 4" with an `aria-label` of "PIN".  See https://ionicframework.com/docs/troubleshooting/runtime#accessing-this if you need to access `this` from within the callback.
+         */
+        "inputLabelFormatter"?: InputOtpLabelFormatter;
         /**
           * A hint to the browser for which keyboard to display. Possible values: `"none"`, `"text"`, `"tel"`, `"url"`, `"email"`, `"numeric"`, `"decimal"`, and `"search"`.  For numbers (type="number"): "numeric" For text (type="text"): "text"
          */
@@ -7896,14 +7959,14 @@ declare namespace LocalJSX {
          */
         "onIonRouteDataChanged"?: (event: IonRouteCustomEvent<any>) => void;
         /**
-          * Relative path that needs to match in order for this route to apply.  Accepts paths similar to expressjs so that you can define parameters in the url /foo/:bar where bar would be available in incoming props.
+          * Relative path that needs to match in order for this route to apply.  Accepts paths similar to expressjs so that you can define parameters in the url /foo/:bar where bar would be available in incoming props.  A url ending in `*`, such as `*` or `/admin/*`, matches any remaining path, including none, so `/admin/*` also matches `/admin`. It only wins over a route that matches the whole path when it has more fixed segments, so `/admin/*` wins over `/:section/:id` but not over `/admin/:id`. It always wins over a route that matches by ignoring trailing segments, such as `/admin` for `/admin/users`. The matched path is passed in the `pathMatch` prop without a leading `/`. A `*` on a route with child routes is ignored.
           * @default ''
          */
         "url"?: string;
     }
     interface IonRouteRedirect {
         /**
-          * A redirect route, redirects "from" a URL "to" another URL. This property is that "from" URL. It needs to be an exact match of the navigated URL in order to apply.  The path specified in this value is always an absolute path, even if the initial `/` slash is not specified.
+          * A redirect route, redirects "from" a URL "to" another URL. This property is that "from" URL. It needs to be an exact match of the navigated URL in order to apply, unless it contains a `*`. A `*` matches the rest of the path from that segment on, as long as the path has at least as many segments as `from`, so `/admin/*` matches `/admin/posts` but not `/admin`.  The path specified in this value is always an absolute path, even if the initial `/` slash is not specified.
          */
         "from": string;
         /**
@@ -8867,6 +8930,10 @@ declare namespace LocalJSX {
          */
         "checked"?: boolean;
         /**
+          * The built-in named SVG icon name or the exact `src` of an SVG file to use when the toggle is checked. Only shown when `enableOnOffLabels` is `true`. Defaults to `checkmark-outline` in `md` mode and a vertical line in `ios` mode.
+         */
+        "checkedIcon"?: string;
+        /**
           * The color to use from your application's color palette. Default options are: `"primary"`, `"secondary"`, `"tertiary"`, `"success"`, `"warning"`, `"danger"`, `"light"`, `"medium"`, and `"dark"`. For more information on colors, see [theming](/docs/theming/basics).
          */
         "color"?: Color;
@@ -8924,6 +8991,10 @@ declare namespace LocalJSX {
          */
         "required"?: boolean;
         /**
+          * The built-in named SVG icon name or the exact `src` of an SVG file to use when the toggle is unchecked. Only shown when `enableOnOffLabels` is `true`. Defaults to `remove-outline` in `md` mode and `ellipse-outline` in `ios` mode.
+         */
+        "uncheckedIcon"?: string;
+        /**
           * The value of the toggle does not mean if it's checked or not, use the `checked` property for that.  The value of a toggle is analogous to the value of a `<input type="checkbox">`, it's only used when the toggle participates in a native `<form>`.
           * @default 'on'
          */
@@ -8954,6 +9025,7 @@ declare namespace LocalJSX {
         "disabled": boolean;
         "readonly": boolean;
         "expand": 'compact' | 'inset';
+        "headingLevel": 1 | 2 | 3 | 4 | 5 | 6;
     }
     interface IonActionSheetAttributes {
         "overlayIndex": number;
@@ -9156,6 +9228,7 @@ declare namespace LocalJSX {
     interface IonFabButtonAttributes {
         "color": Color;
         "activated": boolean;
+        "animated": boolean;
         "disabled": boolean;
         "download": string | undefined;
         "href": string | undefined;
@@ -9172,6 +9245,7 @@ declare namespace LocalJSX {
     interface IonFabListAttributes {
         "activated": boolean;
         "side": 'start' | 'end' | 'top' | 'bottom';
+        "animated": boolean;
     }
     interface IonFooterAttributes {
         "collapse": 'fade';
@@ -9236,7 +9310,9 @@ declare namespace LocalJSX {
         "autocapitalize": string;
         "color": Color;
         "disabled": boolean;
+        "errorText": string;
         "fill": 'outline' | 'solid';
+        "helperText": string;
         "inputmode": 'none' | 'text' | 'tel' | 'url' | 'email' | 'numeric' | 'decimal' | 'search';
         "length": number;
         "pattern": string;
@@ -9672,6 +9748,8 @@ declare namespace LocalJSX {
         "helperText": string;
         "value": string | null;
         "enableOnOffLabels": boolean | undefined;
+        "checkedIcon": string;
+        "uncheckedIcon": string;
         "labelPlacement": 'start' | 'end' | 'fixed' | 'stacked';
         "justify": 'start' | 'end' | 'space-between';
         "alignment": 'start' | 'center';

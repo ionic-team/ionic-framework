@@ -17,6 +17,7 @@ import MultipleTabs from './pages/muiltiple-tabs/MultipleTabs';
 import NestedOutlet from './pages/nested-outlet/NestedOutlet';
 import NestedOutlet2 from './pages/nested-outlet/NestedOutlet2';
 import NestedParams from './pages/nested-params/NestedParams';
+import RelativeLinksDeep from './pages/relative-links-deep/RelativeLinksDeep';
 import RelativePaths from './pages/relative-paths/RelativePaths';
 import { OutletRef } from './pages/outlet-ref/OutletRef';
 import Params from './pages/params/Params';
@@ -60,11 +61,14 @@ import {
 import { NavigateRootPageA, NavigateRootPageB, NavigateRootPageC } from './pages/navigate-root/NavigateRoot';
 import SuspenseOutlet from './pages/suspense-outlet/SuspenseOutlet';
 import OutletUnmountBeforeReady from './pages/outlet-unmount-before-ready/OutletUnmountBeforeReady';
+import SameViewOutletUnmount from './pages/same-view-outlet-unmount/SameViewOutletUnmount';
 import { PropsUpdateDirect, PropsUpdateRoutesWrapper } from './pages/props-update/PropsUpdate';
 import DisabledButton from './pages/disabled-button/DisabledButton';
 import SplatSibling from './pages/splat-sibling/SplatSibling';
 import StaleRegister from './pages/stale-register/StaleRegister';
 import { EmptyPathSibling, IndexSibling } from './pages/index-sibling/IndexSibling';
+import RedirectStaleCommit from './pages/redirect-stale-commit/RedirectStaleCommit';
+import SwipePreservedPage from './pages/swipe-preserved-page/SwipePreservedPage';
 import {
   ReplaceSiblingDetail,
   ReplaceSiblingGateTarget,
@@ -109,6 +113,7 @@ const App: React.FC = () => {
           <Route path="/overlays/modal-outlet/*" element={<ModalRouterOutlet />} />
           <Route path="/params/:id" element={<Params />} />
           <Route path="/nested-params/*" element={<NestedParams />} />
+          <Route path="/relative-links-deep/*" element={<RelativeLinksDeep />} />
           {/* Test root-level relative path - no leading slash */}
           <Route path="relative-paths/*" element={<RelativePaths />} />
           <Route path="/nested-tabs-relative-links/*" element={<NestedTabsRelativeLinks />} />
@@ -145,6 +150,7 @@ const App: React.FC = () => {
           <Route path="/navigate-root/page-c" element={<NavigateRootPageC />} />
           <Route path="/suspense-outlet/*" element={<SuspenseOutlet />} />
           <Route path="/outlet-unmount-before-ready" element={<OutletUnmountBeforeReady />} />
+          <Route path="/same-view-outlet-unmount/*" element={<SameViewOutletUnmount />} />
           <Route path="/props-update-routes/*" element={<PropsUpdateRoutesWrapper />} />
           <Route path="/props-update-direct/*" element={<PropsUpdateDirect />} />
           <Route path="/splat-sibling/*" element={<SplatSibling />} />
@@ -155,6 +161,8 @@ const App: React.FC = () => {
           />
           <Route path="/index-sibling/*" element={<IndexSibling />} />
           <Route path="/empty-path-sibling/*" element={<EmptyPathSibling />} />
+          <Route path="/redirect-stale-commit/*" element={<RedirectStaleCommit />} />
+          <Route path="/swipe-preserved-page/*" element={<SwipePreservedPage />} />
           <Route path="/replace-sibling/home" element={<ReplaceSiblingHome />} />
           <Route path="/replace-sibling/detail" element={<ReplaceSiblingDetail />} />
           <Route path="/replace-sibling/new" element={<ReplaceSiblingNew />} />
