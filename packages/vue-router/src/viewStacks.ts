@@ -243,6 +243,11 @@ export const createViewStacks = (router: Router) => {
       viewItem.mount = false;
       viewItem.ionPageElement = undefined;
       viewItem.ionRoute = false;
+      /**
+       * A page unmounted before it rendered its <ion-page> must not
+       * run its navigation's transition if it is remounted later.
+       */
+      viewItem.registerCallback = undefined;
     }
   };
 
