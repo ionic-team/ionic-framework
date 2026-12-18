@@ -520,6 +520,45 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
     });
   });
 
+  test.describe(title('sheet modal: dismiss events'), () => {
+    test('should emit ionModalWillDismiss before the swipe animation finishes', async ({ page }) => {
+      test.info().annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/28540',
+      });
+
+      await page.setContent(
+        `
+        <ion-modal initial-breakpoint="1">
+          <ion-content>Modal Content</ion-content>
+        </ion-modal>
+        <script>
+          const modal = document.querySelector('ion-modal');
+          modal.breakpoints = [0, 1];
+
+          modal.addEventListener('ionModalWillDismiss', () => {
+            const wrapper = modal.shadowRoot.querySelector('.modal-wrapper');
+            window.wrapperPlayStates = wrapper.getAnimations().map((animation) => animation.playState);
+          });
+        </script>
+      `,
+        config
+      );
+
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      const ionModalDidDismiss = await page.spyOnEvent('ionModalDidDismiss');
+
+      await page.locator('ion-modal').evaluate((el: HTMLIonModalElement) => el.present());
+      await ionModalDidPresent.next();
+
+      await dragElementBy(page.locator('ion-modal .modal-handle'), page, 0, 600);
+      await ionModalDidDismiss.next();
+
+      const playStates = await page.evaluate(() => (window as any).wrapperPlayStates);
+      expect(playStates).toContain('running');
+    });
+  });
+
   test.describe(title('sheet modal: no intermediate breakpoints'), () => {
     test.beforeEach(async ({ page }) => {
       await page.goto('/src/components/modal/test/sheet', config);

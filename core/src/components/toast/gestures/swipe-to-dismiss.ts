@@ -13,12 +13,12 @@ import type { ToastAnimationPosition } from '../toast-interface';
  * to be swiped to dismiss.
  * @param el - The Toast element
  * @param toastPosition - The last computed position of the Toast. This is computed in the "present" method.
- * @param onDismiss - A callback to fire when the Toast was swiped to dismiss.
+ * @param onDismiss - A callback to fire when the Toast is released past the dismiss threshold. It receives a promise that resolves when the swipe animation finishes.
  */
 export const createSwipeToDismissGesture = (
   el: HTMLIonToastElement,
   toastPosition: ToastAnimationPosition,
-  onDismiss: () => void
+  onDismiss: (leaveAnimation: Promise<void>) => void
 ) => {
   /**
    * Users should swipe on the visible toast wrapper
@@ -242,11 +242,14 @@ export const createSwipeToDismissGesture = (
      */
     const duration = Math.min(Math.abs(remainingDistance) / Math.abs(velocity), 200);
 
+    let finishLeaveAnimation: () => void;
+    const leaveAnimation = new Promise<void>((resolve) => (finishLeaveAnimation = resolve));
+
     swipeAnimation
       .onFinish(
         () => {
           if (shouldDismiss) {
-            onDismiss();
+            finishLeaveAnimation();
             swipeAnimation.destroy();
           } else {
             if (el.position === 'middle') {
@@ -278,6 +281,14 @@ export const createSwipeToDismissGesture = (
         { oneTimeCallback: true }
       )
       .progressEnd(playTo, step, duration);
+
+    /**
+     * Dismiss on release so `ionToastWillDismiss` fires before
+     * the swipe animation ends, as it does for `dismiss()`.
+     */
+    if (shouldDismiss) {
+      onDismiss(leaveAnimation);
+    }
   };
 
   const gesture = createGesture({
