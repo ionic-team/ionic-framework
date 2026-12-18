@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { NgZone, Inject, Injectable } from '@angular/core';
-import { getPlatforms, isPlatform } from '@ionic/core/components';
+import { getPlatforms, isPlatform, isRTL as coreIsRTL } from '@ionic/core/components';
 import type { BackButtonEventDetail, KeyboardEventDetail, Platforms } from '@ionic/core/components';
 import { Subscription, Subject } from 'rxjs';
 
@@ -59,7 +59,7 @@ export class Platform {
    */
   resize = new Subject<void>();
 
-  constructor(@Inject(DOCUMENT) private doc: any, zone: NgZone) {
+  constructor(@Inject(DOCUMENT) doc: any, zone: NgZone) {
     zone.run(() => {
       this.win = doc.defaultView;
       this.backButton.subscribeWithPriority = function (priority, callback) {
@@ -197,13 +197,17 @@ export class Platform {
   }
 
   /**
-   * Returns if this app is using right-to-left language direction or not.
+   * Returns if the given element is using right-to-left language direction or not.
+   * The direction comes from the nearest `dir="ltr"` or `dir="rtl"` on the element
+   * or its ancestors, then the document's `dir`, and is `ltr` when none is set.
    * We recommend the app's `index.html` file already has the correct `dir`
    * attribute value set, such as `<html dir="ltr">` or `<html dir="rtl">`.
    * [W3C: Structural markup and right-to-left text in HTML](http://www.w3.org/International/questions/qa-html-dir)
+   *
+   * @param el The element to resolve the direction for.
    */
-  get isRTL(): boolean {
-    return this.doc.dir === 'rtl';
+  isRTL(el: Element): boolean {
+    return coreIsRTL(el);
   }
 
   /**

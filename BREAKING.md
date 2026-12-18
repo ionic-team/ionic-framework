@@ -449,3 +449,38 @@ error TS2322: Type 'number' is not assignable to type 'string | boolean | null |
 Coerce the expression to a boolean, with an explicit comparison or `!!value`. Bindings that already pass a boolean, a string, `null` or `undefined` are unaffected.
 
 Coercion also moves from Stencil to Angular, which changes the result for numbers. `0` and `NaN` previously became `false` and now become `true`, matching Angular's own `booleanAttribute`. An app without `strictTemplates` gets no compile error for the binding above, so an empty list now renders the item as tappable rather than plain. Coercing the expression fixes both the type error and the runtime change.
+
+**Platform `isRTL` Is a Function**
+
+`Platform.isRTL` is now a function that takes an element, instead of a getter. It resolves the direction from the nearest `dir="ltr"` or `dir="rtl"` on the element or its ancestors, stopping at a shadow root, and falls back to the document's `dir`. Previously it only compared `document.dir` to `'rtl'`, so it ignored `dir` set on other elements.
+
+```diff
+- if (this.platform.isRTL) {
++ if (this.platform.isRTL(el)) {
+```
+
+Pass an element to get the direction that applies to it, such as one inside a `dir="rtl"` container:
+
+```ts
+const rtl = this.platform.isRTL(this.elementRef.nativeElement);
+```
+
+Code without an element of its own, such as a service, can pass the document's root element to keep the previous app-wide result:
+
+```ts
+import { DOCUMENT } from '@angular/common';
+import { inject, Injectable } from '@angular/core';
+import { Platform } from '@ionic/angular';
+
+@Injectable({ providedIn: 'root' })
+export class DirectionService {
+  private document = inject(DOCUMENT);
+  private platform = inject(Platform);
+
+  isRTL(): boolean {
+    return this.platform.isRTL(this.document.documentElement);
+  }
+}
+```
+
+A read that is not updated does not always cause an error. `platform.isRTL` without a call is now a function, which is always truthy. Without `strictNullChecks`, in a negated check such as `!platform.isRTL`, or in an `*ngIf` binding, it compiles and always takes the same branch whatever the direction. Search for every use of `isRTL`, including templates.
