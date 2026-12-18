@@ -116,6 +116,15 @@ export const createKeyboardController = async (
 
     keyboardWillShowHandler = () => {
       /**
+       * Some devices fire keyboardWillShow on rotation with no
+       * keyboard open, so ignore it unless something editable
+       * has focus.
+       */
+      if (!isEditableElementFocused()) {
+        return;
+      }
+
+      /**
        * We need to compute initialResizeContainerHeight right before
        * the keyboard opens to guarantee the resize container is visible.
        * The resize container may not be visible if we compute this
