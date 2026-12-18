@@ -1680,6 +1680,25 @@ export class Datetime implements ComponentInterface {
 
   private toggleMonthAndYearView = () => {
     this.showMonthAndYear = !this.showMonthAndYear;
+
+    /**
+     * An arrow scroll still running when the picker opened leaves the
+     * body off center, so it would snap to the wrong month on close.
+     * Skip while a forced month scrolls in, or its promise never resolves.
+     */
+    const { calendarBodyRef } = this;
+    if (!this.showMonthAndYear && calendarBodyRef) {
+      writeTask(() => {
+        if (this.forceRenderDate !== undefined) {
+          return;
+        }
+
+        const workingMonth = calendarBodyRef.querySelector('.calendar-month:nth-of-type(2)') as HTMLElement | null;
+        if (workingMonth) {
+          calendarBodyRef.scrollLeft = workingMonth.clientWidth * (isRTL(this.el) ? -1 : 1);
+        }
+      });
+    }
   };
 
   /**

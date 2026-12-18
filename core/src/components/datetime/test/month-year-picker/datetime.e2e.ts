@@ -99,5 +99,29 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
 
       await expect(pickerButton).toContainText('July 2026');
     });
+
+    test('should not change the month on close when the picker opens mid-scroll', async ({ page }) => {
+      const pickerButton = page.locator('ion-datetime .calendar-month-year-toggle');
+
+      // Move the calendar body off center, as an arrow scroll still running would.
+      await page.locator('ion-datetime').evaluate((el: HTMLIonDatetimeElement) => {
+        const calendarBody = el.shadowRoot!.querySelector('.calendar-body') as HTMLElement;
+        calendarBody.style.setProperty('scroll-behavior', 'auto');
+        calendarBody.scrollLeft = calendarBody.clientWidth * 1.6;
+        el.shadowRoot!.querySelector('.calendar-month-year-toggle')!.dispatchEvent(new MouseEvent('click'));
+      });
+      await page.waitForChanges();
+
+      await flushCalendarScroll(page);
+
+      await expect(pickerButton).toContainText('April 2026');
+
+      await pickerButton.click();
+      await page.waitForChanges();
+
+      await flushCalendarScroll(page);
+
+      await expect(pickerButton).toContainText('April 2026');
+    });
   });
 });
