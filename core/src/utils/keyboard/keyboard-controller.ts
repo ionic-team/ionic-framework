@@ -75,7 +75,10 @@ const isEditableElement = (el: Element) => {
   }
 };
 
-const isEditableElementFocused = () => {
+/**
+ * @internal
+ */
+export const isEditableElementFocused = () => {
   let activeElement = doc?.activeElement;
 
   /**

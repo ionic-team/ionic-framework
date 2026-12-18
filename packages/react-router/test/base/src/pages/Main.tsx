@@ -100,6 +100,9 @@ const Main: React.FC = () => {
           <IonItem routerLink="/hidden-view-renders">
             <IonLabel>Hidden View Renders</IonLabel>
           </IonItem>
+          <IonItem routerLink="/redirect-stale-commit/apple">
+            <IonLabel>Redirect Stale Commit</IonLabel>
+          </IonItem>
         </IonList>
 
         <IonList>
