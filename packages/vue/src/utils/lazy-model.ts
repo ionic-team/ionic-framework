@@ -5,8 +5,9 @@ import type { Component } from "vue";
  * Wraps a generated proxy so `v-model.lazy` commits on `ionChange` instead
  * of `ionInput`. The generated proxy never reads `modelModifiers`.
  *
- * `modelValue` is only forwarded when the parent passed it, so the inner
- * proxy can still fall back to `:value` when there's no `v-model`.
+ * `modelValue`/`model-value` is only forwarded when the parent passed it,
+ * so the inner proxy can still fall back to `:value` when there's no
+ * `v-model`.
  */
 export function withLazyModel<T extends Component>(
   component: T,
@@ -37,12 +38,18 @@ export function withLazyModel<T extends Component>(
         );
 
       return () => {
-        const instance = getCurrentInstance();
+        const vnodeProps = getCurrentInstance()?.vnode.props;
         const hasModelValue =
-          instance?.vnode.props != null && "modelValue" in instance.vnode.props;
-        const userCommitHandler = (attrs as Record<string, unknown>)[
-          commitHandlerKey
-        ] as ((e: CustomEvent) => void) | undefined;
+          vnodeProps != null &&
+          ("modelValue" in vnodeProps || "model-value" in vnodeProps);
+        /**
+         * Vue passes an array when listeners merge (fallthrough attrs,
+         * `@ionChange` plus `v-on="{ ionChange }"`). Keep every one, and
+         * run the lazy commit first so they see the updated model.
+         */
+        const userCommitHandlers = ([] as unknown[]).concat(
+          (attrs as Record<string, unknown>)[commitHandlerKey] ?? []
+        );
 
         return h(
           component as never,
@@ -54,24 +61,24 @@ export function withLazyModel<T extends Component>(
                 emit("update:modelValue", value);
               }
             },
-            [commitHandlerKey]: (e: CustomEvent) => {
-              if (typeof userCommitHandler === "function") {
-                userCommitHandler(e);
-              }
-              /**
-               * Skip `ionChange` that bubbles up from a slotted
-               * child (e.g. an `ion-select` in the `end` slot).
-               */
-              const fromHost =
-                (e.target as Element | null)?.tagName ===
-                (e.currentTarget as Element | null)?.tagName;
-              if (isLazy() && fromHost) {
-                emit(
-                  "update:modelValue",
-                  (e.target as { value?: unknown } | null)?.value
-                );
-              }
-            },
+            [commitHandlerKey]: [
+              (e: CustomEvent) => {
+                /**
+                 * Skip `ionChange` that bubbles up from a slotted
+                 * child (e.g. an `ion-select` in the `end` slot).
+                 */
+                const fromHost =
+                  (e.target as Element | null)?.tagName ===
+                  (e.currentTarget as Element | null)?.tagName;
+                if (isLazy() && fromHost) {
+                  emit(
+                    "update:modelValue",
+                    (e.target as { value?: unknown } | null)?.value
+                  );
+                }
+              },
+              ...userCommitHandlers,
+            ],
           },
           slots
         );

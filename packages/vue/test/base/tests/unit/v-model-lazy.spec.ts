@@ -106,6 +106,9 @@ describe("v-model.lazy", () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onUpdate).toHaveBeenCalledTimes(1);
     expect(onUpdate).toHaveBeenCalledWith("typed");
+    expect(onUpdate.mock.invocationCallOrder[0]).toBeLessThan(
+      onChange.mock.invocationCallOrder[0]
+    );
   });
 
   it("ion-input: should call the user ionChange listener once without .lazy", async () => {
@@ -143,6 +146,48 @@ describe("v-model.lazy", () => {
     fireValue(child, "EUR", "ionChange");
     await nextTick();
     expect(onUpdate).not.toHaveBeenCalled();
+  });
+
+  it("ion-input: should call both ionChange listeners through a wrapper component", async () => {
+    const onInner = vi.fn();
+    const onOuter = vi.fn();
+    const MyInput = {
+      components: { IonInput },
+      props: {
+        onInner: { type: Function, default: undefined },
+      },
+      template: '<ion-input @ionChange="onInner" />',
+    };
+    const App = {
+      components: { MyInput },
+      setup: () => ({ onInner, onOuter }),
+      template: '<my-input :on-inner="onInner" @ionChange="onOuter" />',
+    };
+    const wrapper = mount(App as never, {
+      global: { plugins: [IonicVue] },
+    });
+    await nextTick();
+    const el = wrapper.find("ion-input").element as HTMLElement;
+
+    fireValue(el, "typed", "ionChange");
+    await nextTick();
+    expect(onInner).toHaveBeenCalledTimes(1);
+    expect(onOuter).toHaveBeenCalledTimes(1);
+  });
+
+  it("ion-input: should render :model-value from a template", async () => {
+    const App = {
+      components: { IonInput },
+      data: () => ({ name: "initial" }),
+      template:
+        '<ion-input :model-value="name" @update:model-value="name = $event" />',
+    };
+    const wrapper = mount(App as never, {
+      global: { plugins: [IonicVue] },
+    });
+    await nextTick();
+    const el = wrapper.find("ion-input").element as HTMLElement;
+    expect((el as unknown as { value: unknown }).value).toBe("initial");
   });
 
   it("ion-input: should render :value without v-model", async () => {
