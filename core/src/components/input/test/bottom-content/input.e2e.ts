@@ -286,3 +286,36 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, screenshot, co
     });
   });
 });
+
+configs({ modes: ['ios', 'md'], directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('input: bottom content layout'), () => {
+    test('should not change height when error text is shown without helper text', async ({ page }) => {
+      await page.setContent(`<ion-input label="Label" error-text="Error text"></ion-input>`, config);
+
+      const input = page.locator('ion-input');
+      const errorText = page.locator('ion-input .error-text');
+      const heightBefore = (await input.boundingBox())!.height;
+
+      await input.evaluate((el: HTMLElement) => el.classList.add('ion-invalid', 'ion-touched'));
+      await expect(errorText).toBeVisible();
+      await expect(errorText).toHaveText('Error text');
+
+      const heightAfter = (await input.boundingBox())!.height;
+      expect(heightAfter).toBe(heightBefore);
+    });
+
+    test('should not change height when helper text is hidden without error text', async ({ page }) => {
+      await page.setContent(`<ion-input label="Label" helper-text="Helper text"></ion-input>`, config);
+
+      const input = page.locator('ion-input');
+      const helperText = page.locator('ion-input .helper-text');
+      const heightBefore = (await input.boundingBox())!.height;
+
+      await input.evaluate((el: HTMLElement) => el.classList.add('ion-invalid', 'ion-touched'));
+      await expect(helperText).toBeHidden();
+
+      const heightAfter = (await input.boundingBox())!.height;
+      expect(heightAfter).toBe(heightBefore);
+    });
+  });
+});
