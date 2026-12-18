@@ -374,10 +374,11 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
   }
 
   private isFocusable(): boolean {
-    const focusableChild = this.el.querySelector('.ion-focusable');
+    const focusableChild = this.el.querySelector('.ion-focusable, ion-select');
     // An item is focusable when it can receive keyboard focus: when it is
     // clickable (has a `button` or `href`), when it has a single input cover
     // (e.g. a radio or checkbox), or when it contains a focusable child.
+    // `ion-select` is matched by tag because it does not carry `ion-focusable`.
     // Focusable items get the `ion-focusable` class so the `ion-focused`
     // class is applied while tabbing through them.
     return this.isClickable() || this.hasCover() || focusableChild !== null;
