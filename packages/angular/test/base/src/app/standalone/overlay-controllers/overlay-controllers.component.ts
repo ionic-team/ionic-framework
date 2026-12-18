@@ -43,9 +43,8 @@ export class OverlayControllersComponent {
   }
 
   /**
-   * Creates the alert outside the Angular zone, where an app without
-   * `__Zone_disable_customElements` renders it, so the test fails
-   * unless the button handler is moved back into the zone.
+   * The test app sets `__Zone_disable_customElements`, so create
+   * the alert outside the zone to render it there, as a real app can.
    */
   openAlertWithHandler() {
     this.ngZone.runOutsideAngular(() => this.presentAlertWithHandler());

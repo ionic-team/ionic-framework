@@ -45,10 +45,9 @@ const initializeIonicAngular = (config: IonicConfig, doc: Document, zone: NgZone
     initialize({
       ...config,
       /**
-       * Run overlay handlers, such as alert button handlers, in the
-       * Angular zone. Otherwise they run in whatever zone the overlay
-       * added its listeners in, which is outside Angular when Zone.js
-       * patches custom element callbacks.
+       * Run overlay handlers, such as alert buttons, in the Angular
+       * zone. Otherwise they run in whichever zone rendered the
+       * overlay, which can be outside Angular.
        */
       _zoneGate: (h: () => any) => zone.run(h),
     });

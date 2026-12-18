@@ -11,8 +11,12 @@ test.describe('Overlay Controllers', () => {
     await expect(page.locator('ion-alert')).toBeVisible();
   });
 
-  // Fixes https://github.com/ionic-team/ionic-framework/issues/29071
-  test('should run alert button handlers in the Angular zone when the app uses Zone.js', async ({ page }) => {
+  test('should run alert button handlers in the Angular zone when the app uses Zone.js', async ({ page }, testInfo) => {
+    testInfo.annotations.push({
+      type: 'issue',
+      description: 'https://github.com/ionic-team/ionic-framework/issues/29071',
+    });
+
     await page.locator('button#open-alert-handler').click();
     await expect(page.locator('ion-alert')).toBeVisible();
 
