@@ -16,6 +16,10 @@
   @include globals.typography(globals.$ion-body-md-regular);
 }
 
+:host(.ion-color) {
+  --highlight-color-focused: #{globals.current-color(base)};
+}
+
 // Keeps the input clear of the label.
 :host(.input-label-placement-stacked) input,
 :host(.input-label-placement-floating) input {
