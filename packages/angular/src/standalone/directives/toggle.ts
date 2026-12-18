@@ -17,6 +17,7 @@ import { defineCustomElement } from '@ionic/core/components/ion-toggle.js';
 import { ProxyCmp, proxyOutputs } from './angular-component-lib/utils';
 
 const TOGGLE_INPUTS = [
+  'alignment',
   'checked',
   'checkedIcon',
   'color',
@@ -28,6 +29,7 @@ const TOGGLE_INPUTS = [
   'labelPlacement',
   'mode',
   'name',
+  'required',
   'uncheckedIcon',
   'value',
 ];
