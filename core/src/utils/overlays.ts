@@ -453,6 +453,22 @@ export const getPresentedOverlay = (
 };
 
 /**
+ * Overlays that are playing their leave animation. They are still visible,
+ * but they no longer lock the app root.
+ */
+const leavingOverlays = new WeakSet<HTMLIonOverlayElement>();
+
+/**
+ * Returns the presented overlays that keep the app root locked.
+ * @param doc The document to find the overlays within.
+ */
+const getOverlaysLockingRoot = (doc: Document): HTMLIonOverlayElement[] => {
+  return getPresentedOverlays(doc).filter(
+    (o) => !leavingOverlays.has(o) && locksAppRoot(o as OverlayWithFocusTrapProps)
+  );
+};
+
+/**
  * The element an app nests its views under. Overlays hide this rather than the
  * whole root, so the overlay itself (a sibling) stays reachable.
  */
@@ -513,8 +529,7 @@ export const cleanupRootFocusTrapAccessibility = () => {
 
   updateCloseWatcher();
 
-  const remainingOverlays = getPresentedOverlays(document);
-  const hasRemainingLocking = remainingOverlays.some((o) => locksAppRoot(o as OverlayWithFocusTrapProps));
+  const hasRemainingLocking = getOverlaysLockingRoot(document).length > 0;
 
   if (!hasRemainingLocking) {
     setRootAriaHidden(false);
@@ -743,8 +758,6 @@ export const dismiss = async <OverlayDismissOptions>(
     return false;
   }
 
-  const presentedOverlays = doc !== undefined ? getPresentedOverlays(doc) : [];
-
   /**
    * For accessibility, toasts lack focus traps and don't receive
    * `aria-hidden` on the root element when presented.
@@ -755,12 +768,12 @@ export const dismiss = async <OverlayDismissOptions>(
    * from the root element when the last focus-trapping overlay
    * is dismissed.
    */
-  const overlaysLockingRoot = presentedOverlays.filter((o) => locksAppRoot(o as OverlayWithFocusTrapProps));
+  const overlaysLockingRoot = doc !== undefined ? getOverlaysLockingRoot(doc) : [];
   const overlayEl = overlay.el as OverlayWithFocusTrapProps;
   const locksRoot = locksAppRoot(overlayEl);
 
   /**
-   * If this is the last visible overlay that is trapping focus
+   * If this is the last overlay that is trapping focus
    * then we want to re-add the root to the accessibility tree.
    */
   const lastOverlayTrappingFocus =
@@ -772,6 +785,7 @@ export const dismiss = async <OverlayDismissOptions>(
   }
 
   overlay.presented = false;
+  leavingOverlays.add(overlay.el);
 
   try {
     // Overlay contents should not be clickable during dismiss
@@ -819,6 +833,7 @@ export const dismiss = async <OverlayDismissOptions>(
     printIonError(`[${overlay.el.tagName.toLowerCase()}] - `, err);
   }
 
+  leavingOverlays.delete(overlay.el);
   overlay.el.remove();
 
   /**
