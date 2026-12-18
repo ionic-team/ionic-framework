@@ -247,3 +247,20 @@ describe('input-otp: filling boxes out of order', () => {
     expect(inputOtp.value).toBe('1234');
   });
 });
+
+describe('input-otp: invalid characters in value', () => {
+  it('should drop invalid characters without leaving gaps', async () => {
+    const page = await newSpecPage({
+      components: [InputOTP],
+      html: `<ion-input-otp type="number" length="4"></ion-input-otp>`,
+    });
+    const inputOtp = page.body.querySelector('ion-input-otp')!;
+    const inputs = Array.from(page.body.querySelectorAll('ion-input-otp input')) as HTMLInputElement[];
+
+    inputOtp.value = '1a34';
+    await page.waitForChanges();
+
+    expect(inputs.map((input) => input.value)).toEqual(['1', '3', '4', '']);
+    expect(inputOtp.value).toBe('134');
+  });
+});
