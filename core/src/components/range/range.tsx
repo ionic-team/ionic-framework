@@ -821,7 +821,18 @@ export class Range implements ComponentInterface {
 
     const ticks = [];
     if (this.snaps && this.ticks) {
-      for (let value = min; value <= max; value += step) {
+      for (let i = 0; ; i++) {
+        /**
+         * Compute each tick from min instead of adding step to the previous
+         * tick, and round it to the decimal places of min, max and step.
+         * Otherwise floating point error can push the last tick past max
+         * (0.1 + 0.1 + 0.1 > 0.3) and it would not be rendered.
+         */
+        const value = roundToMaxDecimalPlaces(min + i * step, min, max, step);
+        if (value > max) {
+          break;
+        }
+
         const ratio = valueToRatio(value, min, max);
 
         const ratioMin = Math.min(ratioLower, ratioUpper);

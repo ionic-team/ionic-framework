@@ -866,3 +866,33 @@ describe('range: shadow parts', () => {
     });
   });
 });
+
+describe('range: ticks', () => {
+  const getTickValues = async (min: number, max: number, step: number) => {
+    const page = await newSpecPage({
+      components: [Range],
+      html: `<ion-range snaps="true" ticks="true" min="${min}" max="${max}" step="${step}" value="${min}" label="Label"></ion-range>`,
+    });
+    const range = page.body.querySelector('ion-range')!;
+    const ticks = Array.from(range.shadowRoot!.querySelectorAll('.range-tick')) as HTMLElement[];
+    return ticks.map((tick) => tick.style.getPropertyValue('left'));
+  };
+
+  it('should render a tick at max when the steps add up to max with floating point error', async () => {
+    for (const [min, max, step, count] of [
+      [0, 0.3, 0.1, 4],
+      [0.1, 0.3, 0.1, 3],
+      [0, 2, 0.1, 21],
+    ]) {
+      const ticks = await getTickValues(min, max, step);
+      expect(ticks.length).toBe(count);
+      expect(ticks[ticks.length - 1]).toBe('100%');
+    }
+  });
+
+  it('should not render a tick past max when max is not a multiple of step', async () => {
+    const ticks = await getTickValues(0, 1, 0.3);
+    expect(ticks.length).toBe(4);
+    expect(ticks[ticks.length - 1]).toBe('90%');
+  });
+});
