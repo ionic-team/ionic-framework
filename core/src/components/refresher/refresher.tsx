@@ -19,6 +19,7 @@ import type { RefresherEventDetail, RefresherPullEndEventDetail } from './refres
 import {
   createPullingAnimation,
   createSnapBackAnimation,
+  getPullingClipPath,
   getRefresherAnimationType,
   handleScrollWhilePulling,
   handleScrollWhileRefreshing,
@@ -196,12 +197,23 @@ export class Refresher implements ComponentInterface {
     this.animations.forEach((ani) => ani.destroy());
     this.animations = [];
     this.progress = 0;
+    this.el.style.removeProperty('clip-path');
 
     this.state = RefresherState.Inactive;
 
     this.ionPullEnd.emit({
       reason: state === RefresherState.Completing ? 'complete' : 'cancel',
     });
+  }
+
+  /**
+   * Returns how far below the top of the refresher the content starts,
+   * including the overscroll from the pull.
+   */
+  private getRevealedHeight() {
+    const scrollEl = this.scrollEl!;
+    const contentTop = scrollEl.getBoundingClientRect().top + parseFloat(getComputedStyle(scrollEl).paddingTop);
+    return contentTop - this.el.getBoundingClientRect().top - scrollEl.scrollTop;
   }
 
   private async setupiOSNativeRefresher(
@@ -254,15 +266,22 @@ export class Refresher implements ComponentInterface {
         }
 
         /**
-         * We want to delay the start of this gesture by ~30px
-         * when initially pulling down so the refresher does not
-         * overlap with the content. But when letting go of the
-         * gesture before the refresher completes, we want the
-         * refresher tick marks to quickly fade out.
+         * Measure the pull from the first pixel of overscroll, like the
+         * native iOS refresh control. The clip path below keeps the ticks
+         * from drawing over the content.
          */
-        const offset = this.didStart ? 30 : 0;
-        const pullAmount = (this.progress = clamp(0, (Math.abs(scrollTop) - offset) / MAX_PULL, 1));
+        const pullAmount = (this.progress = clamp(0, Math.abs(scrollTop) / MAX_PULL, 1));
         const shouldShowRefreshingSpinner = this.state === RefresherState.Refreshing || pullAmount === 1;
+        /**
+         * Keep clipping while the pointer is down, since a short container
+         * can trigger a refresh before the content has moved clear of the
+         * refreshing spinner.
+         */
+        const clipPath =
+          shouldShowRefreshingSpinner && !this.pointerDown
+            ? 'none'
+            : getPullingClipPath(refresherHeight, this.getRevealedHeight());
+        writeTask(() => this.el.style.setProperty('clip-path', clipPath));
 
         if (shouldShowRefreshingSpinner) {
           if (this.pointerDown) {
@@ -349,6 +368,7 @@ export class Refresher implements ComponentInterface {
           this.needsCompletion = false;
         } else if (this.didRefresh) {
           readTask(() => translateElement(this.elementToTransform, `${this.el.clientHeight}px`));
+          writeTask(() => this.el.style.removeProperty('clip-path'));
         } else if (hadStarted) {
           /**
            * User started pulling but released before reaching the refresh threshold.

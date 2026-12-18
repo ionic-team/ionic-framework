@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, NgZone } from '@angular/core';
 import {
   AlertController,
   LoadingController,
@@ -6,17 +6,26 @@ import {
   PopoverController,
 } from '@ionic/angular';
 
+import { isZoneChangeDetection } from '../../zone-assert.util';
+
 @Component({
   selector: 'app-overlay-controllers',
   templateUrl: './overlay-controllers.component.html',
   standalone: true,
 })
 export class OverlayControllersComponent {
+  /**
+   * Read during construction, which runs in the Angular zone
+   * only when the app uses Zone.js.
+   */
+  private readonly zoneChangeDetection = isZoneChangeDetection();
+
   constructor(
     private alertCtrl: AlertController,
     private loadingCtrl: LoadingController,
     private modalCtrl: ModalController,
-    private popoverCtrl: PopoverController
+    private popoverCtrl: PopoverController,
+    private ngZone: NgZone
   ) {}
 
   async openAlert() {
@@ -25,6 +34,33 @@ export class OverlayControllersComponent {
         {
           text: 'Cancel',
           role: 'cancel',
+        },
+      ],
+      header: 'Alert!',
+    });
+
+    await alert.present();
+  }
+
+  /**
+   * The test app sets `__Zone_disable_customElements`, so create
+   * the alert outside the zone to render it there, as a real app can.
+   */
+  openAlertWithHandler() {
+    this.ngZone.runOutsideAngular(() => this.presentAlertWithHandler());
+  }
+
+  private async presentAlertWithHandler() {
+    const alert = await this.alertCtrl.create({
+      buttons: [
+        {
+          text: 'OK',
+          handler: () => {
+            (window as any).alertHandlerZone = {
+              zoneChangeDetection: this.zoneChangeDetection,
+              inAngularZone: NgZone.isInAngularZone(),
+            };
+          },
         },
       ],
       header: 'Alert!',
