@@ -69,6 +69,7 @@ import StaleRegister from './pages/stale-register/StaleRegister';
 import { EmptyPathSibling, IndexSibling } from './pages/index-sibling/IndexSibling';
 import RedirectStaleCommit from './pages/redirect-stale-commit/RedirectStaleCommit';
 import SwipePreservedPage from './pages/swipe-preserved-page/SwipePreservedPage';
+import PreservedPush from './pages/preserved-push/PreservedPush';
 import {
   ReplaceSiblingDetail,
   ReplaceSiblingGateTarget,
@@ -163,6 +164,7 @@ const App: React.FC = () => {
           <Route path="/empty-path-sibling/*" element={<EmptyPathSibling />} />
           <Route path="/redirect-stale-commit/*" element={<RedirectStaleCommit />} />
           <Route path="/swipe-preserved-page/*" element={<SwipePreservedPage />} />
+          <Route path="/preserved-push/*" element={<PreservedPush />} />
           <Route path="/replace-sibling/home" element={<ReplaceSiblingHome />} />
           <Route path="/replace-sibling/detail" element={<ReplaceSiblingDetail />} />
           <Route path="/replace-sibling/new" element={<ReplaceSiblingNew />} />

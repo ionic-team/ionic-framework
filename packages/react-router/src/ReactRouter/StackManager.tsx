@@ -26,7 +26,13 @@ import {
 import { derivePathnameToMatch, matchPath } from './utils/pathMatching';
 import { stripTrailingSlash } from './utils/pathNormalization';
 import { extractRouteChildren, getRoutesChildren, isNavigateElement } from './utils/routeElements';
-import { clearSwipeRevealed, isForwardPush, isOverMatchingRoute, markSwipeRevealed } from './utils/viewItemUtils';
+import {
+  clearSwipeRevealed,
+  isBrowserForward,
+  isForwardPush,
+  isOverMatchingRoute,
+  markSwipeRevealed,
+} from './utils/viewItemUtils';
 
 /**
  * Delay in milliseconds before unmounting a view after a transition completes.
@@ -1278,6 +1284,20 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
     const routeOwnerDisagrees = enteringRoute !== undefined && enteringRoute.props.path !== matchedRouteProps?.path;
 
     if (enteringViewItem && matchedAnOverMatchingRoute && routeOwnerDisagrees) {
+      enteringViewItem = undefined;
+    }
+
+    // A view preserved on pop is kept so the browser's forward button can restore its state.
+    // Any other push opens the route anew, as it did before views were preserved, so drop the
+    // preserved view and let the route mount a fresh one below.
+    if (
+      enteringViewItem &&
+      routeInfo.routeAction === 'push' &&
+      !isBrowserForward(routeInfo) &&
+      this.preservedViewItems.has(enteringViewItem)
+    ) {
+      this.preservedViewItems.delete(enteringViewItem);
+      this.context.unMountViewItem(enteringViewItem);
       enteringViewItem = undefined;
     }
 
