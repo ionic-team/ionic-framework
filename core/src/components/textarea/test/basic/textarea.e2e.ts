@@ -446,3 +446,51 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
     });
   });
 });
+
+/**
+ * This behavior does not vary across directions/modes
+ */
+configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('textarea: focus'), () => {
+    /**
+     * The textarea is placed outside of `ion-content` so scroll assist does not
+     * scroll it into view, leaving only the browser's focus scrolling. The
+     * body does not scroll in Ionic, so the textarea is placed in a scroll
+     * container.
+     */
+    const SCROLL_CONTAINER = `
+      <div id="scroller" style="height: 200px; overflow: auto">
+        <div style="height: 2000px"></div>
+        <ion-textarea label="Notes"></ion-textarea>
+      </div>
+    `;
+
+    test('should not scroll when focus is called on the host with preventScroll', async ({ page }) => {
+      await page.setContent(SCROLL_CONTAINER, config);
+
+      await page.locator('ion-textarea').evaluate((el: HTMLIonTextareaElement) => el.focus({ preventScroll: true }));
+
+      await expect(page.locator('ion-textarea textarea')).toBeFocused();
+
+      // WebKit can scroll a frame after focus, so the check waits for it.
+      await page.waitForChanges();
+
+      const scrollTop = await page.locator('#scroller').evaluate((el) => el.scrollTop);
+      expect(scrollTop).toBe(0);
+    });
+
+    /**
+     * Makes sure the scroll container scrolls on focus, so the test above
+     * fails if `preventScroll` stops reaching the native textarea.
+     */
+    test('should scroll when focus is called on the host without preventScroll', async ({ page }) => {
+      await page.setContent(SCROLL_CONTAINER, config);
+
+      await page.locator('ion-textarea').evaluate((el: HTMLIonTextareaElement) => el.focus());
+
+      await expect(page.locator('ion-textarea textarea')).toBeFocused();
+
+      await expect.poll(() => page.locator('#scroller').evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    });
+  });
+});

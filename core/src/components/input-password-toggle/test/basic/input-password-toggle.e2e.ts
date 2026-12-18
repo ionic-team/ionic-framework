@@ -29,6 +29,21 @@ configs({ modes: ['md', 'ios', 'ionic-md'], directions: ['ltr'] }).forEach(({ ti
       const inputPasswordToggle = page.locator('ion-input-password-toggle');
       await expect(inputPasswordToggle).toBeHidden();
     });
+    test('should be hidden when inside of a disabled fieldset', async ({ page }) => {
+      await page.setContent(
+        `
+          <fieldset disabled>
+            <ion-input label="input" type="password">
+              <ion-input-password-toggle slot="end"></ion-input-password-toggle>
+            </ion-input>
+          </fieldset>
+        `,
+        config
+      );
+
+      const inputPasswordToggle = page.locator('ion-input-password-toggle');
+      await expect(inputPasswordToggle).toBeHidden();
+    });
   });
 
   test.describe(title('input password toggle: rendering'), () => {

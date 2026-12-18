@@ -482,7 +482,7 @@ The controller keeps the copy in sync when the host attribute changes after load
 > Pass `keepOnHost` to `createAttributeController` when the component sometimes renders no element that can carry the copy, like `ion-card` without `href` or `button`, or the generic `div` of a non-clickable `ion-item`, which ARIA doesn't allow a name on. While it returns `true`, a value written after load stays on the host as written. Call the controller's `refresh()` when something it reads changes, so the value moves to match.
 
 > [!NOTE]
-> Attributes that reference an element by ID (`aria-labelledby`, `aria-describedby`, `aria-controls`, `aria-owns`, `aria-activedescendant`) cannot resolve a light DOM ID from inside the shadow root, so only copy those when the target is in the same tree.
+> Attributes that reference an element by ID (`aria-labelledby`, `aria-describedby`, `aria-controls`, `aria-owns`, `aria-activedescendant`) cannot resolve a light DOM ID from inside the shadow root, so only copy those when the target is in the same tree. A form control that renders its native control in the shadow root can use `createAriaReferenceController` from `@utils/forms` for `aria-labelledby` and `aria-describedby`. It renders the referenced text inside the shadow root and points the native control at it, as `ion-input` and `ion-textarea` do.
 
 ```tsx
 import { Prop, forceUpdate } from '@stencil/core';
@@ -614,7 +614,7 @@ The controller keeps the copy in sync when the host attribute changes after load
 > Pass `keepOnHost` to `createAttributeController` when the component sometimes renders no element that can carry the copy, like `ion-card` without `href` or `button`, or the generic `div` of a non-clickable `ion-item`, which ARIA doesn't allow a name on. While it returns `true`, a value written after load stays on the host as written. Call the controller's `refresh()` when something it reads changes, so the value moves to match.
 
 > [!NOTE]
-> Attributes that reference an element by ID (`aria-labelledby`, `aria-describedby`, `aria-controls`, `aria-owns`, `aria-activedescendant`) cannot resolve a light DOM ID from inside the shadow root, so only copy those when the target is in the same tree.
+> Attributes that reference an element by ID (`aria-labelledby`, `aria-describedby`, `aria-controls`, `aria-owns`, `aria-activedescendant`) cannot resolve a light DOM ID from inside the shadow root, so only copy those when the target is in the same tree. A form control that renders its native control in the shadow root can use `createAriaReferenceController` from `@utils/forms` for `aria-labelledby` and `aria-describedby`. It renders the referenced text inside the shadow root and points the native control at it, as `ion-input` and `ion-textarea` do.
 
 ```tsx
 import { Prop, forceUpdate } from '@stencil/core';
@@ -691,15 +691,16 @@ You can either wrap your `ion-accordion-group` in a form, or manually toggle Foc
 
 Overlays (`ion-alert`, `ion-action-sheet`, `ion-loading`, `ion-modal`, `ion-popover`) trap keyboard focus so that `Tab`/`Shift+Tab` cycle only through the controls inside the open overlay. This trap lives in [`core/src/utils/overlays.ts`](../core/src/utils/overlays.ts) and is intentionally generic. It does not reference any component's private class names or tag names.
 
-Instead, components mark their elements with one of three `data-*` attributes that the trap reads. This keeps the contract explicit and decoupled. Restyling or restructuring a component cannot silently break Tab order, and the trap never needs to know which components are inside it.
+Instead, components mark their elements with one of four `data-*` attributes that the trap reads. This keeps the contract explicit and decoupled. Restyling or restructuring a component cannot silently break Tab order, and the trap never needs to know which components are inside it.
 
 | Attribute | Applies to | Example components | Description |
 | --- | --- | --- | --- |
 | `data-roving-focus` | the **group container** | [`ion-radio-group`](https://github.com/ionic-team/ionic-framework/tree/main/core/src/components/radio-group), [`ion-action-sheet`](https://github.com/ionic-team/ionic-framework/tree/main/core/src/components/action-sheet) | Marks a group whose focusable descendants share a single roving `tabindex`. The trap treats the whole group as one tab stop and resolves focus to its active member, so `Tab` moves on to the next control instead of cycling within the group. |
 | `data-focus-order="N"` | an **individual item** whose visual order differs from DOM order | [`ion-modal`](https://github.com/ionic-team/ionic-framework/tree/main/core/src/components/modal) (drag handle), [`ion-select-modal`](https://github.com/ionic-team/ionic-framework/tree/main/core/src/components/select-modal) (Cancel button) | Gives the element an explicit position in the tab sequence. Elements without the attribute keep their visual order and are visited first; elements with it follow, sorted by ascending numeric value. |
 | `data-focus-ignore` | a **focusable wrapper** that is not a real tab stop | [`ion-select-modal`](https://github.com/ionic-team/ionic-framework/tree/main/core/src/components/select-modal) (option wrappers) | Removes the element from the tab sequence. The real control inside it (the radio or checkbox) remains the tab stop. |
+| `data-focus-expand` | the **host** of a form control that renders its native control in a shadow root | [`ion-input`](https://github.com/ionic-team/ionic-framework/tree/main/core/src/components/input), [`ion-textarea`](https://github.com/ionic-team/ionic-framework/tree/main/core/src/components/textarea) | Replaces the host with the tab stops it renders, such as a slotted button, the native control, and the clear button, in the order they are rendered. |
 
-_The `data-roving-focus` and `data-focus-ignore` attributes are booleans that take no value, so the bare attribute is enough. Only `data-focus-order` takes a value, which is its numeric position._
+_The `data-roving-focus`, `data-focus-ignore` and `data-focus-expand` attributes are booleans that take no value, so the bare attribute is enough. Only `data-focus-order` takes a value, which is its numeric position._
 
 ### Guidelines
 

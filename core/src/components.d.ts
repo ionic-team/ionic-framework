@@ -7728,6 +7728,10 @@ declare namespace LocalJSX {
          */
         "fill"?: 'outline' | 'solid';
         /**
+          * The `id` of a `<form>` element to associate this element with.
+         */
+        "form"?: string;
+        /**
           * Text that is placed under the input and displayed when no error is detected.
          */
         "helperText"?: string;

@@ -404,7 +404,33 @@
         <ion-button onclick="updateSlot()">Update Slotted Content</ion-button>
         <ion-button onclick="removeSlot()">Remove Slotted Content</ion-button>
         <ion-button onclick="addValueToAll()">Add Value to All</ion-button>
+
+        <h1>Tab Order in a Modal</h1>
+        <p class="hint">
+          Click Before in the modal and press Tab. Focus moves through the slotted buttons, the native control, and the
+          clear button of each field in the order they are rendered, then stays inside the modal.
+        </p>
+        <ion-button id="open-tab-order-modal">Open Modal</ion-button>
       </ion-content>
+
+      <ion-modal trigger="open-tab-order-modal">
+        <ion-header>
+          <ion-toolbar>
+            <ion-title>Tab Order</ion-title>
+          </ion-toolbar>
+        </ion-header>
+        <ion-content class="ion-padding">
+          <ion-button id="tab-order-before">Before</ion-button>
+          <ion-input label="Email" label-placement="stacked" value="hi@ionic.io" clear-input="true">
+            <ion-button fill="clear" slot="start">Start</ion-button>
+            <ion-button fill="clear" slot="end">End</ion-button>
+          </ion-input>
+          <ion-textarea label="Comments" label-placement="stacked">
+            <ion-button fill="clear" slot="start">Start</ion-button>
+          </ion-textarea>
+          <ion-button id="tab-order-after">After</ion-button>
+        </ion-content>
+      </ion-modal>
     </ion-app>
 
     <script>
