@@ -158,7 +158,7 @@ export const IonRouterOutlet = /*@__PURE__*/ defineComponent({
         id
       );
 
-      return !!enteringViewItem;
+      return !!enteringViewItem?.ionPageElement;
     };
     const onStart = async () => {
       const routeInfo = ionRouter.getLeavingRouteInfo();
@@ -325,6 +325,40 @@ See https://ionicframework.com/docs/vue/navigation#ionpage for more information.
         );
       }
 
+      /**
+       * The route being left may never have rendered its <ion-page>,
+       * so the lookups above can miss the page on screen. Hide that
+       * page instead, and keep it mounted if it comes before the
+       * entering page in the stack, since history didn't leave it.
+       */
+      const lastViewItem = viewStacks.findViewItemByPathname(
+        routeInfo.lastPathname,
+        id
+      );
+      const leavingRouteNeverRendered =
+        lastViewItem?.superseded ||
+        lastViewItem?.registerCallback !== undefined;
+      let leavingOnlyOnScreen = false;
+      if (
+        leavingRouteNeverRendered ||
+        !leavingViewItem?.ionPageElement ||
+        leavingViewItem === enteringViewItem
+      ) {
+        const viewStack = viewStacks.getViewStack(id) ?? [];
+        const visibleViewItem = viewStack.find(
+          (viewItem: any) =>
+            viewItem !== enteringViewItem &&
+            viewItem.ionPageElement &&
+            isViewVisible(viewItem.ionPageElement)
+        );
+        if (visibleViewItem) {
+          leavingViewItem = visibleViewItem;
+          leavingOnlyOnScreen =
+            viewStack.indexOf(visibleViewItem) <
+            viewStack.indexOf(enteringViewItem);
+        }
+      }
+
       const leavingViewAlreadyLeft =
         leavingViewItem !== undefined && leavingViewItem === leftWithParent;
       leftWithParent = undefined;
@@ -409,7 +443,9 @@ See https://ionicframework.com/docs/vue/navigation#ionpage for more information.
 
         const usingLinearNavigation = viewStacks.size() === 1;
 
-        if (routerAction === "replace") {
+        if (leavingOnlyOnScreen) {
+          // Kept mounted, see where leavingOnlyOnScreen is set.
+        } else if (routerAction === "replace") {
           leavingViewItem.mount = false;
           leavingViewItem.ionPageElement = undefined;
           leavingViewItem.ionRoute = false;
@@ -509,26 +545,36 @@ See https://ionicframework.com/docs/vue/navigation#ionpage for more information.
 
       if (!enteringViewItem.mount) {
         enteringViewItem.mount = true;
+        enteringViewItem.superseded = false;
         enteringViewItem.registerCallback = () => {
           enteringViewItem.registerCallback = undefined;
 
           /**
-           * handlePageTransition() transitions to the view of the
-           * current route. If the route has moved on while this page
-           * was still mounting (async components or async setup), the
-           * current view is another one that has not registered its
-           * <ion-page> yet. That view runs its own transition once it
-           * registers, so there is nothing to do for this one.
+           * If the route moved on before this page rendered its
+           * <ion-page>, the current route's view runs the transition.
+           * Unmount this page so it isn't left behind or picked as
+           * that transition's leaving view.
            */
           const currentViewItem = viewStacks.findViewItemByRouteInfo(
             ionRouter.getCurrentRouteInfo(),
             id
           );
-          if (currentViewItem !== enteringViewItem) return;
+          if (currentViewItem !== enteringViewItem) {
+            enteringViewItem.superseded = true;
+            enteringViewItem.mount = false;
+            enteringViewItem.ionPageElement = undefined;
+            enteringViewItem.ionRoute = false;
+            components.value = viewStacks.getChildrenToRender(id);
+            return;
+          }
 
           handlePageTransition();
         };
-      } else {
+      } else if (!enteringViewItem.registerCallback) {
+        /**
+         * A pending registerCallback means this page hasn't rendered
+         * its <ion-page> yet, so it transitions once it does.
+         */
         handlePageTransition();
       }
 

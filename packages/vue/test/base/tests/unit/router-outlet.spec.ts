@@ -1,5 +1,5 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRouter, createWebHistory } from '@ionic/vue-router';
 import {
   IonicVue,
@@ -149,20 +149,10 @@ describe('Routing', () => {
     )
   });
 
-  /**
-   * https://github.com/ionic-team/ionic-framework/issues/31569
-   */
-  it('should not transition to a page without an ion-page when a superseded page mounts late', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const unhandled = vi.fn();
-    process.on('unhandledRejection', unhandled);
-
-    /**
-     * Pages that render their <ion-page> only after
-     * the test says so, like async components do.
-     */
-    const reveal: Record<string, () => void> = {};
-    const createLatePage = (name: string) => ({
+  // Verifies fix for https://github.com/ionic-team/ionic-framework/issues/31569
+  describe('when a superseded page mounts late', () => {
+    // Renders its <ion-page> only once revealed, like an async component.
+    const createLatePage = (reveal: Record<string, () => void>, name: string) => ({
       components: { IonPage },
       data: () => ({ ready: false }),
       created() {
@@ -171,43 +161,238 @@ describe('Routing', () => {
       template: `<ion-page v-if="ready" data-pageid="${name}"></ion-page>`,
     });
 
-    const router = createRouter({
-      history: createWebHistory(process.env.BASE_URL),
-      routes: [
-        { path: '/', component: createLatePage('page1') },
-        { path: '/page2', component: createLatePage('page2') }
-      ]
+    const createEagerPage = (name: string) => ({ ...BasePage, data: () => ({ name }) });
+
+    const mountOutlet = async (routes: any[]) => {
+      const router = createRouter({
+        history: createWebHistory(process.env.BASE_URL),
+        routes
+      });
+
+      router.push('/');
+      await router.isReady();
+      const wrapper = mount(IonRouterOutlet, {
+        global: {
+          plugins: [router, IonicVue]
+        }
+      });
+      await waitForRouter();
+
+      return { router, wrapper };
+    };
+
+    const setup = async () => {
+      const reveal: Record<string, () => void> = {};
+      const { router, wrapper } = await mountOutlet([
+        { path: '/', component: createEagerPage('home') },
+        { path: '/list', component: createLatePage(reveal, 'list') },
+        { path: '/detail', component: createLatePage(reveal, 'detail') }
+      ]);
+
+      // Move on twice before either late page has mounted its <ion-page>.
+      await router.push('/list');
+      await router.push('/detail');
+      await flushPromises();
+
+      return { reveal, router, wrapper };
+    };
+
+    let warn: ReturnType<typeof vi.spyOn>;
+    let unhandled: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+      warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      unhandled = vi.fn();
+      process.on('unhandledRejection', unhandled);
     });
 
-    router.push('/');
-    await router.isReady();
-    const wrapper = mount(IonRouterOutlet, {
-      global: {
-        plugins: [router, IonicVue]
-      }
+    afterEach(() => {
+      process.off('unhandledRejection', unhandled);
+      warn.mockRestore();
     });
-    await flushPromises();
 
-    // Move on before page1 has mounted its <ion-page>.
-    await router.push('/page2');
-    await flushPromises();
+    const expectNoErrors = () => {
+      expect(warn).not.toHaveBeenCalled();
+      expect(unhandled).not.toHaveBeenCalled();
+    };
 
-    // page1 mounts late, while page2 has not mounted its <ion-page> yet.
-    reveal.page1();
-    await waitForRouter();
+    const findPage = (wrapper: any, name: string) => wrapper.find(`[data-pageid="${name}"]`);
 
-    expect(warn).not.toHaveBeenCalled();
-    expect(unhandled).not.toHaveBeenCalled();
+    const expectRemoved = (wrapper: any, name: string) => {
+      expect(findPage(wrapper, name).exists()).toBe(false);
+    };
 
-    // page2 still gets its transition once it mounts.
-    reveal.page2();
-    await waitForRouter();
+    const expectHidden = (wrapper: any, name: string) => {
+      const page = findPage(wrapper, name);
+      expect(page.classes()).toContain('ion-page-hidden');
+      expect(page.attributes('aria-hidden')).toBe('true');
+    };
 
-    const page2 = wrapper.find('[data-pageid="page2"]');
-    expect(page2.exists()).toBe(true);
-    expect(page2.classes()).not.toContain('ion-page-invisible');
+    const expectShown = (wrapper: any, name: string) => {
+      const page = findPage(wrapper, name);
+      expect(page.classes()).not.toContain('ion-page-invisible');
+      expect(page.classes()).not.toContain('ion-page-hidden');
+    };
 
-    process.off('unhandledRejection', unhandled);
-    warn.mockRestore();
+    it('should hide the previous page when the superseded page mounts first', async () => {
+      const { reveal, wrapper } = await setup();
+
+      reveal.list();
+      await waitForRouter();
+      reveal.detail();
+      await waitForRouter();
+
+      expectNoErrors();
+      expectRemoved(wrapper, 'list');
+      expectHidden(wrapper, 'home');
+      expectShown(wrapper, 'detail');
+
+      // The superseded page has no <ion-page> left to swipe back to.
+      const outlet = wrapper.find('ion-router-outlet').element as any;
+      expect(outlet.swipeHandler.canStart()).toBe(false);
+    });
+
+    it('should hide the previous page when the superseded page mounts last', async () => {
+      const { reveal, wrapper } = await setup();
+
+      reveal.detail();
+      await waitForRouter();
+      reveal.list();
+      await waitForRouter();
+
+      expectNoErrors();
+      expectRemoved(wrapper, 'list');
+      expectHidden(wrapper, 'home');
+      expectShown(wrapper, 'detail');
+    });
+
+    it('should hide the previous page when going back to a page before it mounts', async () => {
+      const { reveal, router, wrapper } = await setup();
+
+      router.back();
+      await waitForRouter();
+
+      reveal.detail();
+      await waitForRouter();
+      reveal.list();
+      await waitForRouter();
+
+      expectNoErrors();
+      expectRemoved(wrapper, 'detail');
+      expectHidden(wrapper, 'home');
+      expectShown(wrapper, 'list');
+    });
+
+    it('should hide the eager page on screen when going back to a late page', async () => {
+      const reveal: Record<string, () => void> = {};
+      const { router, wrapper } = await mountOutlet([
+        { path: '/', component: createEagerPage('home') },
+        { path: '/x', component: createEagerPage('x') },
+        { path: '/a', component: createLatePage(reveal, 'a') },
+        { path: '/c', component: createLatePage(reveal, 'c') }
+      ]);
+
+      await router.push('/x');
+      await waitForRouter();
+      await router.push('/a');
+      await router.push('/c');
+      await flushPromises();
+
+      router.back();
+      await waitForRouter();
+      reveal.a();
+      await waitForRouter();
+      reveal.c();
+      await waitForRouter();
+
+      expectNoErrors();
+      expectRemoved(wrapper, 'c');
+      // Still mounted, since history didn't leave them.
+      expectHidden(wrapper, 'home');
+      expectHidden(wrapper, 'x');
+      expectShown(wrapper, 'a');
+    });
+
+    it('should keep the page on screen mounted when replacing a page before it mounts', async () => {
+      const reveal: Record<string, () => void> = {};
+      const { router, wrapper } = await mountOutlet([
+        { path: '/', component: createEagerPage('home') },
+        { path: '/b', component: createEagerPage('b') },
+        { path: '/c', component: createLatePage(reveal, 'c') },
+        { path: '/a', component: createLatePage(reveal, 'a') }
+      ]);
+
+      await router.push('/b');
+      await waitForRouter();
+      await router.push('/c');
+      await router.replace('/a');
+      await flushPromises();
+
+      reveal.c();
+      await waitForRouter();
+      reveal.a();
+      await waitForRouter();
+
+      expectNoErrors();
+      expectRemoved(wrapper, 'c');
+      // Still mounted, since /b is the history entry behind /a.
+      expectHidden(wrapper, 'b');
+      expectShown(wrapper, 'a');
+    });
+
+    it('should unmount the page on screen when router.go() steps back past it', async () => {
+      const reveal: Record<string, () => void> = {};
+      const { router, wrapper } = await mountOutlet([
+        { path: '/', component: createEagerPage('home') },
+        { path: '/a', component: createEagerPage('a') },
+        { path: '/b', component: createLatePage(reveal, 'b') }
+      ]);
+
+      await router.push('/a');
+      await waitForRouter();
+      await router.push('/b');
+
+      // Step back past /a while it is still on screen, before /b renders.
+      router.go(-2);
+      await waitForRouter();
+      reveal.b();
+      await waitForRouter();
+
+      expectNoErrors();
+      expectRemoved(wrapper, 'a');
+      expectRemoved(wrapper, 'b');
+      expectShown(wrapper, 'home');
+    });
+
+    it('should keep a page mounted when router.go() steps back over it and forward again', async () => {
+      const reveal: Record<string, () => void> = {};
+      const { router, wrapper } = await mountOutlet([
+        { path: '/', component: createEagerPage('home') },
+        { path: '/a', component: createEagerPage('a') },
+        { path: '/b', component: createLatePage(reveal, 'b') },
+        { path: '/c', component: createEagerPage('c') }
+      ]);
+
+      await router.push('/a');
+      await waitForRouter();
+      await router.push('/b');
+      await router.push('/c');
+      await waitForRouter();
+
+      // Step back over /b before it has mounted its <ion-page>.
+      router.go(-3);
+      await waitForRouter();
+      router.go(3);
+      await waitForRouter();
+
+      // /b is remounted as an intermediary view so swipe back can reach it.
+      reveal.b();
+      await waitForRouter();
+
+      expectNoErrors();
+      expect(findPage(wrapper, 'b').exists()).toBe(true);
+      const outlet = wrapper.find('ion-router-outlet').element as any;
+      expect(outlet.swipeHandler.canStart()).toBe(true);
+    });
   });
 });
