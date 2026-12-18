@@ -14,20 +14,16 @@ export { MenuController } from './providers/menu-controller';
 export { ModalController } from './providers/modal-controller';
 export { PopoverController } from './providers/popover-controller';
 export { ToastController } from './providers/toast-controller';
-export {
-  DomController,
-  NavController,
-  Config,
-  Platform,
-  NavParams,
-  IonModalToken,
-  IonicRouteStrategy,
+export { IonModalToken } from './providers/modal-token';
+export { DomController, NavController, Config, Platform, NavParams, IonicRouteStrategy } from '@ionic/angular/common';
+export type {
   ViewWillEnter,
   ViewDidEnter,
   ViewWillLeave,
   ViewDidLeave,
+  ModalOptions,
+  PopoverOptions,
 } from '@ionic/angular/common';
-export type { ModalOptions, PopoverOptions } from '@ionic/angular/common';
 export { IonNav } from './navigation/nav';
 export {
   IonCheckbox,
@@ -51,11 +47,15 @@ export {
   createGesture,
   iosTransitionAnimation,
   mdTransitionAnimation,
+  IonicSafeString,
   IonicSlides,
   getPlatforms,
   isPlatform,
   getTimeGivenProgression,
-  // TYPES
+  componentOnReady,
+  setNonce,
+} from '@ionic/core/components';
+export type {
   Animation,
   AnimationBuilder,
   AnimationCallbackOptions,
@@ -82,6 +82,8 @@ export {
   CheckboxChangeEventDetail,
   DatetimeCustomEvent,
   DatetimeChangeEventDetail,
+  HapticEvent,
+  HapticEventDetail,
   InfiniteScrollCustomEvent,
   InputCustomEvent,
   InputChangeEventDetail,
@@ -93,11 +95,11 @@ export {
   ItemReorderEventDetail,
   ItemReorderCustomEvent,
   ItemSlidingCustomEvent,
-  IonicSafeString,
   LoadingOptions,
   MenuCustomEvent,
   ModalDragEventDetail,
   NavCustomEvent,
+  OverlayEventDetail,
   PlatformConfig,
   RadioGroupCustomEvent,
   RadioGroupChangeEventDetail,
@@ -105,6 +107,11 @@ export {
   RangeChangeEventDetail,
   RangeKnobMoveStartEventDetail,
   RangeKnobMoveEndEventDetail,
+  RangeKnobMoveStartCustomEvent,
+  RangeKnobMoveEndCustomEvent,
+  RangeKnobName,
+  RangeKnobPosition,
+  RangeValue,
   RefresherCustomEvent,
   RefresherEventDetail,
   RefresherPullEndCustomEvent,
@@ -127,6 +134,7 @@ export {
   SegmentValue,
   SelectChangeEventDetail,
   SelectCustomEvent,
+  SelectInterface,
   TabsCustomEvent,
   TextareaChangeEventDetail,
   TextareaCustomEvent,

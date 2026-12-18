@@ -520,6 +520,79 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
     });
   });
 
+  test.describe(title('sheet modal: no intermediate breakpoints'), () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto('/src/components/modal/test/sheet', config);
+
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+
+      await page.click('#short-sheet');
+      await ionModalDidPresent.next();
+    });
+
+    test('should not dismiss when dragged upwards', async ({ page }) => {
+      const ionDragEnd = await page.spyOnEvent('ionDragEnd');
+
+      const header = page.locator('.modal-sheet ion-header');
+
+      /**
+       * The sheet is already fully open, so dragging up cannot take it anywhere.
+       * It has to stay open no matter how fast the drag was.
+       */
+      await dragElementBy(header, page, 0, -50);
+
+      const dragEndEvent = await ionDragEnd.next();
+
+      expect(dragEndEvent.detail.isDismissing).toBe(false);
+      await expect(page.locator('ion-modal')).toBeVisible();
+    });
+
+    test('should dismiss when dragged downwards', async ({ page }) => {
+      const ionDragEnd = await page.spyOnEvent('ionDragEnd');
+      const ionModalDidDismiss = await page.spyOnEvent('ionModalDidDismiss');
+
+      const header = page.locator('.modal-sheet ion-header');
+
+      /**
+       * Drag far enough that the velocity projection lands past the
+       * halfway point of the sheet, causing it to snap to breakpoint 0.
+       */
+      await dragElementBy(header, page, 0, 200);
+
+      const dragEndEvent = await ionDragEnd.next();
+
+      expect(dragEndEvent.detail.isDismissing).toBe(true);
+
+      await ionModalDidDismiss.next();
+    });
+  });
+
+  test.describe(title('sheet modal: intermediate breakpoints'), () => {
+    test('should not shrink when dragged upwards', async ({ page }) => {
+      await page.goto('/src/components/modal/test/sheet', config);
+
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      const ionBreakpointDidChange = await page.spyOnEvent('ionBreakpointDidChange');
+      const ionDragEnd = await page.spyOnEvent('ionDragEnd');
+
+      await page.click('#custom-height-modal');
+      await ionModalDidPresent.next();
+
+      const modal = page.locator('ion-modal');
+
+      await modal.evaluate((el: HTMLIonModalElement) => el.setCurrentBreakpoint(1));
+      await ionBreakpointDidChange.next();
+
+      const header = page.locator('.modal-sheet ion-header');
+
+      await dragElementBy(header, page, 0, -50);
+
+      const dragEndEvent = await ionDragEnd.next();
+
+      expect(dragEndEvent.detail.snapBreakpoint).toBe(1);
+    });
+  });
+
   test.describe(title('sheet modal: late breakpoints binding'), () => {
     test('should not crash when swiped after breakpoints are set after the modal loads', async ({ page }) => {
       const pageErrors: string[] = [];
@@ -564,6 +637,91 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       expect(pageErrors).toEqual([]);
 
       await ionModalDidDismiss.next();
+    });
+  });
+});
+
+configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('sheet modal: focus'), () => {
+    test('should not overflow the call stack when two cycle sheets are presented back to back', async ({ page }) => {
+      const pageErrors: string[] = [];
+      page.on('pageerror', (err) => pageErrors.push(err.message));
+
+      await page.setContent(
+        `
+        <ion-modal id="first" initial-breakpoint="0.5">
+          <ion-content>First Sheet</ion-content>
+        </ion-modal>
+        <ion-modal id="second" initial-breakpoint="0.5">
+          <ion-content>Second Sheet</ion-content>
+        </ion-modal>
+      `,
+        config
+      );
+
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+
+      await page.evaluate(() => {
+        const first = document.querySelector('#first') as HTMLIonModalElement;
+        const second = document.querySelector('#second') as HTMLIonModalElement;
+        first.breakpoints = [0, 0.5, 1];
+        first.handleBehavior = 'cycle';
+        second.breakpoints = [0, 0.5, 1];
+        second.handleBehavior = 'cycle';
+
+        // Present both sheets without awaiting the first
+        void first.present();
+        void second.present();
+      });
+
+      await ionModalDidPresent.next();
+      await ionModalDidPresent.next();
+
+      // Flush any pending errors from the focus trap
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      expect(pageErrors).toEqual([]);
+    });
+
+    test('should not overflow the call stack when focusing a sheet covered by a popover', async ({ page }) => {
+      const pageErrors: string[] = [];
+      page.on('pageerror', (err) => pageErrors.push(err.message));
+
+      await page.setContent(
+        `
+        <ion-modal id="sheet" initial-breakpoint="0.5">
+          <ion-content>Sheet</ion-content>
+        </ion-modal>
+        <ion-popover id="popover">
+          <ion-content>Popover</ion-content>
+        </ion-popover>
+      `,
+        config
+      );
+
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      const ionPopoverDidPresent = await page.spyOnEvent('ionPopoverDidPresent');
+
+      await page.evaluate(async () => {
+        const sheet = document.querySelector('#sheet') as HTMLIonModalElement;
+        sheet.breakpoints = [0, 0.5, 1];
+        sheet.handleBehavior = 'cycle';
+        await sheet.present();
+
+        const popover = document.querySelector('#popover') as HTMLIonPopoverElement;
+        await popover.present();
+      });
+
+      await ionModalDidPresent.next();
+      await ionPopoverDidPresent.next();
+
+      await page.evaluate(() => {
+        const sheet = document.querySelector('#sheet') as HTMLIonModalElement;
+        sheet.focus();
+      });
+
+      // Flush any pending errors from the focus trap
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      expect(pageErrors).toEqual([]);
     });
   });
 });

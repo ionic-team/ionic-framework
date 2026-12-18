@@ -16,14 +16,19 @@ set -e
 
 # Vercel places core/ at /vercel/path1 (bind mount). The full repo clone
 # lives at /vercel/path0. We can't rely on `..` to reach it, so we search.
-CORE_DIR=$(pwd)
+#
+# Both paths are resolved with `pwd -P` so they can be compared as strings.
+# The core/ symlink step below relies on this to tell whether REPO_ROOT/core
+# is already CORE_DIR. An unresolved path such as core/../core would not match
+# and the step would delete core/ itself.
+CORE_DIR=$(pwd -P)
 OUTPUT_DIR="${CORE_DIR}/../_vercel_output"
 
 # Find the actual repo root (the directory containing packages/)
 REPO_ROOT=""
 for candidate in /vercel/path0 /vercel/path1 "${CORE_DIR}/.."; do
   if [ -d "${candidate}/packages" ]; then
-    REPO_ROOT="${candidate}"
+    REPO_ROOT=$(cd "${candidate}" && pwd -P)
     break
   fi
 done
@@ -129,6 +134,14 @@ if [ -z "${REPO_ROOT}" ]; then
   echo "WARNING: Could not find repo root (no directory with packages/ found)"
   echo "Only core tests will be deployed (framework test apps require the full repo)."
 
+  # List what Vercel placed around core/ so the build log shows where the
+  # repo clone is, or that it is missing.
+  echo ""
+  echo "Contents of /vercel:"
+  ls -la /vercel 2>/dev/null || echo "(not found)"
+  echo "Contents of ${CORE_DIR}/..:"
+  ls -la "${CORE_DIR}/.." 2>/dev/null || echo "(not found)"
+
   # Generate landing page and exit -- core tests are still useful
   cat > "${OUTPUT_DIR}/index.html" << 'LANDING_EOF'
 <!DOCTYPE html>
@@ -185,18 +198,21 @@ echo "--- Step 3: Building Framework Test Apps ---"
 
 # Find the best available app version for a given package.
 # Scans the apps/ directory and picks the newest version (reverse version sort).
+# An optional ERE in $2 filters the candidates, so variant apps can be excluded.
 pick_app() {
   local apps_dir="$1/apps"
+  local filter="${2:-.}"
   [ -d "${apps_dir}" ] || return 1
   local app
-  app=$(ls -1d "${apps_dir}"/*/ 2>/dev/null | xargs -n1 basename | sort -V -r | head -1)
+  app=$(ls -1d "${apps_dir}"/*/ 2>/dev/null | xargs -n1 basename | grep -E "${filter}" | sort -V -r | head -1)
   [ -n "${app}" ] && echo "${app}" && return 0
   return 1
 }
 
 build_angular_test() {
   local APP
-  APP=$(pick_app "${REPO_ROOT}/packages/angular/test") || {
+  # Plain ngNN only, since ng22-zone sorts above ng22 and isn't a newer Angular.
+  APP=$(pick_app "${REPO_ROOT}/packages/angular/test" '^ng[0-9]+$') || {
     echo "[angular] No test app found, skipping."
     return 0
   }
@@ -265,7 +281,8 @@ build_vue_test() {
 
 build_react_router_test() {
   local APP
-  APP=$(pick_app "${REPO_ROOT}/packages/react-router/test") || {
+  # React Router 6 apps only, since reactrouter7-* sorts above them.
+  APP=$(pick_app "${REPO_ROOT}/packages/react-router/test" '^reactrouter6-') || {
     echo "[react-router] No test app found, skipping."
     return 0
   }

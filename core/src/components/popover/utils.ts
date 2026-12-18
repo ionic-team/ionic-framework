@@ -106,17 +106,73 @@ export const getSafeAreaInsets = (doc: Document): SafeAreaInsets => {
 };
 
 /**
+ * Largest difference from 1 that the `offsetWidth` based zoom detection below
+ * attributes to integer rounding rather than to an actual CSS `zoom`. The
+ * rounding error is at most half a pixel over the width of the popover, which
+ * is well under this threshold for any realistic popover size.
+ */
+const ZOOM_ROUNDING_TOLERANCE = 0.01;
+
+/**
+ * Returns the cumulative CSS `zoom` factor applied to an element.
+ *
+ * When a CSS `zoom` other than 1 is set on an ancestor (e.g. the `html`
+ * element, as recommended by the docs for dynamic font scaling on Chrome for
+ * Android), `getBoundingClientRect()`, `clientX`/`clientY` and other geometry
+ * APIs report values in the *zoomed* (visual) coordinate space, while inline
+ * `top`/`left`/`--width` styles we set are interpreted in the *unzoomed*
+ * (layout) space and re-scaled by the browser. Dividing the rect-derived
+ * values by this factor converts them back to layout space so the popover is
+ * positioned and sized correctly. Returns 1 when no zoom is applied.
+ */
+export const getElementCSSZoom = (el: HTMLElement | null): number => {
+  if (!el) {
+    return 1;
+  }
+
+  /**
+   * `currentCSSZoom` exposes the exact effective zoom of an element
+   * (Chromium 128+). When available we use it directly.
+   */
+  const currentCSSZoom = el.currentCSSZoom;
+  if (typeof currentCSSZoom === 'number' && currentCSSZoom > 0) {
+    return currentCSSZoom;
+  }
+
+  /**
+   * Fallback for browsers without `currentCSSZoom`: compare the rendered
+   * (zoomed) width from `getBoundingClientRect()` against the layout width
+   * from `offsetWidth`, which is not affected by CSS `zoom`.
+   */
+  const { width } = el.getBoundingClientRect();
+  const { offsetWidth } = el;
+  if (offsetWidth > 0 && width > 0) {
+    const ratio = width / offsetWidth;
+    /**
+     * `offsetWidth` is rounded to an integer while the bounding rect is not,
+     * so the ratio is rarely exactly 1 even when no zoom is applied. Treat
+     * sub-pixel differences as "no zoom" so that unzoomed popovers are not
+     * shifted by the rounding error. A real zoom deviates far more, though
+     * the same rounding leaves the detected factor approximate.
+     */
+    return Math.abs(ratio - 1) < ZOOM_ROUNDING_TOLERANCE ? 1 : ratio;
+  }
+
+  return 1;
+};
+
+/**
  * Returns the dimensions of the popover
  * arrow on `ios` mode. If arrow is disabled
  * returns (0, 0).
  */
-export const getArrowDimensions = (arrowEl: HTMLElement | null) => {
+export const getArrowDimensions = (arrowEl: HTMLElement | null, zoom = 1) => {
   if (!arrowEl) {
     return { arrowWidth: 0, arrowHeight: 0 };
   }
   const { width, height } = arrowEl.getBoundingClientRect();
 
-  return { arrowWidth: width, arrowHeight: height };
+  return { arrowWidth: width / zoom, arrowHeight: height / zoom };
 };
 
 /**
@@ -124,14 +180,14 @@ export const getArrowDimensions = (arrowEl: HTMLElement | null) => {
  * that takes into account whether or not the width
  * should match the trigger width.
  */
-export const getPopoverDimensions = (size: PopoverSize, contentEl: HTMLElement, triggerEl?: HTMLElement) => {
+export const getPopoverDimensions = (size: PopoverSize, contentEl: HTMLElement, triggerEl?: HTMLElement, zoom = 1) => {
   const contentDimentions = contentEl.getBoundingClientRect();
-  const contentHeight = contentDimentions.height;
-  let contentWidth = contentDimentions.width;
+  const contentHeight = contentDimentions.height / zoom;
+  let contentWidth = contentDimentions.width / zoom;
 
   if (size === 'cover' && triggerEl) {
     const triggerDimensions = triggerEl.getBoundingClientRect();
-    contentWidth = triggerDimensions.width;
+    contentWidth = triggerDimensions.width / zoom;
   }
 
   return {
@@ -526,7 +582,8 @@ export const getPopoverPosition = (
   align: PositionAlign,
   defaultPosition: PopoverPosition,
   triggerEl?: HTMLElement,
-  event?: MouseEvent | CustomEvent
+  event?: MouseEvent | CustomEvent,
+  zoom = 1
 ): PopoverPosition => {
   let referenceCoordinates = {
     top: 0,
@@ -549,8 +606,8 @@ export const getPopoverPosition = (
       const mouseEv = event as MouseEvent;
 
       referenceCoordinates = {
-        top: mouseEv.clientY,
-        left: mouseEv.clientX,
+        top: mouseEv.clientY / zoom,
+        left: mouseEv.clientX / zoom,
         width: 1,
         height: 1,
       };
@@ -585,10 +642,10 @@ export const getPopoverPosition = (
       }
       const triggerBoundingBox = actualTriggerEl.getBoundingClientRect();
       referenceCoordinates = {
-        top: triggerBoundingBox.top,
-        left: triggerBoundingBox.left,
-        width: triggerBoundingBox.width,
-        height: triggerBoundingBox.height,
+        top: triggerBoundingBox.top / zoom,
+        left: triggerBoundingBox.left / zoom,
+        width: triggerBoundingBox.width / zoom,
+        height: triggerBoundingBox.height / zoom,
       };
 
       break;
@@ -614,7 +671,14 @@ export const getPopoverPosition = (
    * would allow the popover content
    * to have the correct alignment.
    */
-  const alignedCoordinates = calculatePopoverAlign(align, side, referenceCoordinates, contentWidth, contentHeight);
+  const alignedCoordinates = calculatePopoverAlignedCoordinates(
+    align,
+    side,
+    referenceCoordinates,
+    contentWidth,
+    contentHeight,
+    isRTL
+  );
 
   const top = coordinates.top + alignedCoordinates.top;
   const left = coordinates.left + alignedCoordinates.left;
@@ -645,9 +709,9 @@ export const getPopoverPosition = (
 const calculatePopoverOrigin = (side: PositionSide, align: PositionAlign, isRTL: boolean) => {
   switch (side) {
     case 'top':
-      return { originX: getOriginXAlignment(align), originY: 'bottom' };
+      return { originX: getOriginXAlignment(align, isRTL), originY: 'bottom' };
     case 'bottom':
-      return { originX: getOriginXAlignment(align), originY: 'top' };
+      return { originX: getOriginXAlignment(align, isRTL), originY: 'top' };
     case 'left':
       return { originX: 'right', originY: getOriginYAlignment(align) };
     case 'right':
@@ -659,14 +723,14 @@ const calculatePopoverOrigin = (side: PositionSide, align: PositionAlign, isRTL:
   }
 };
 
-const getOriginXAlignment = (align: PositionAlign) => {
+const getOriginXAlignment = (align: PositionAlign, isRTL: boolean) => {
   switch (align) {
     case 'start':
-      return 'left';
+      return isRTL ? 'right' : 'left';
     case 'center':
       return 'center';
     case 'end':
-      return 'right';
+      return isRTL ? 'left' : 'right';
   }
 };
 
@@ -782,89 +846,52 @@ const calculatePopoverSide = (
  * correct alignment regardless while taking
  * into account the side the popover is on.
  */
-const calculatePopoverAlign = (
+const calculatePopoverAlignedCoordinates = (
   align: PositionAlign,
   side: PositionSide,
   triggerBoundingBox: ReferenceCoordinates,
   contentWidth: number,
-  contentHeight: number
-) => {
-  switch (align) {
-    case 'center':
-      return calculatePopoverCenterAlign(side, triggerBoundingBox, contentWidth, contentHeight);
-    case 'end':
-      return calculatePopoverEndAlign(side, triggerBoundingBox, contentWidth, contentHeight);
-    case 'start':
-    default:
-      return { top: 0, left: 0 };
-  }
-};
-
-/**
- * Calculate the end alignment for
- * the popover. If side is on the x-axis
- * then the align values refer to the top
- * and bottom margins of the content.
- * If side is on the y-axis then the
- * align values refer to the left and right
- * margins of the content.
- */
-const calculatePopoverEndAlign = (
-  side: PositionSide,
-  triggerBoundingBox: ReferenceCoordinates,
-  contentWidth: number,
-  contentHeight: number
+  contentHeight: number,
+  isRTL: boolean
 ) => {
   switch (side) {
     case 'start':
     case 'end':
     case 'left':
-    case 'right':
-      return {
-        top: -(contentHeight - triggerBoundingBox.height),
-        left: 0,
-      };
+    case 'right': {
+      /**
+       * If side is on the x-axis
+       * then the align values refer to the top
+       * and bottom margins of the content.
+       */
+      switch (align) {
+        case 'end':
+          return { top: -(contentHeight - triggerBoundingBox.height), left: 0 };
+        case 'center':
+          return { top: -(contentHeight / 2 - triggerBoundingBox.height / 2), left: 0 };
+        case 'start':
+        default:
+          return { top: 0, left: 0 };
+      }
+    }
     case 'top':
     case 'bottom':
-    default:
-      return {
-        top: 0,
-        left: -(contentWidth - triggerBoundingBox.width),
-      };
-  }
-};
-
-/**
- * Calculate the center alignment for
- * the popover. If side is on the x-axis
- * then the align values refer to the top
- * and bottom margins of the content.
- * If side is on the y-axis then the
- * align values refer to the left and right
- * margins of the content.
- */
-const calculatePopoverCenterAlign = (
-  side: PositionSide,
-  triggerBoundingBox: ReferenceCoordinates,
-  contentWidth: number,
-  contentHeight: number
-) => {
-  switch (side) {
-    case 'start':
-    case 'end':
-    case 'left':
-    case 'right':
-      return {
-        top: -(contentHeight / 2 - triggerBoundingBox.height / 2),
-        left: 0,
-      };
-    case 'top':
-    case 'bottom':
-    default:
-      return {
-        top: 0,
-        left: -(contentWidth / 2 - triggerBoundingBox.width / 2),
-      };
+    default: {
+      /**
+       * If side is on the y-axis then the
+       * align values refer to the left and right
+       * margins of the content.
+       */
+      switch (align) {
+        case 'end':
+          return { top: 0, left: isRTL ? 0 : -(contentWidth - triggerBoundingBox.width) };
+        case 'center':
+          return { top: 0, left: -(contentWidth / 2 - triggerBoundingBox.width / 2) };
+        case 'start':
+        default:
+          return { top: 0, left: isRTL ? -(contentWidth - triggerBoundingBox.width) : 0 };
+      }
+    }
   }
 };
 

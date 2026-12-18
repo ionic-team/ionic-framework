@@ -7,6 +7,7 @@ import type { Attributes } from '@utils/helpers';
 import { createLockController } from '@utils/lock-controller';
 import { printIonWarning } from '@utils/logging';
 import { Style as StatusBarStyle, StatusBar } from '@utils/native/status-bar';
+import { OverlayFocusBoundary } from '@utils/overlay-focus-boundary';
 import {
   BACKDROP,
   cleanupRootFocusTrapAccessibility,
@@ -53,10 +54,12 @@ import {
   clearSafeAreaOverrides,
   getRootSafeAreaTop,
   onRootSafeAreaTopChange,
-  hasCustomModalDimensions,
+  getModalCoveredAxes,
+  getSheetOrCardCoveredAxes,
+  updateSideSafeAreaOverrides,
   type ModalSafeAreaContext,
 } from './safe-area-utils';
-import { setCardStatusBarDark, setCardStatusBarDefault } from './utils';
+import { onModalHeightChange, setCardStatusBarDark, setCardStatusBarDefault } from './utils';
 
 // TODO(FW-2832): types
 
@@ -114,6 +117,7 @@ export class Modal implements ComponentInterface, OverlayInterface {
   private viewTransitionAnimation?: Animation;
   private resizeTimeout?: any;
   private unsubscribeRootSafeAreaTop?: () => void;
+  private unsubscribeHeightChange?: () => void;
   // True from the first safe-area write in `present()` until the enter
   // animation settles. A position-based read in that window is not the rest position.
   private isPresenting = false;
@@ -311,15 +315,21 @@ export class Modal implements ComponentInterface, OverlayInterface {
     this.resizeTimeout = setTimeout(() => {
       const context = this.getSafeAreaContext();
 
-      // iOS card modals: handle portrait/landscape view transitions
-      if (context.isCardModal && !this.enterAnimation && !this.leaveAnimation) {
-        this.handleViewTransition();
+      // iOS card modals: handle portrait/landscape view transitions, and
+      // update the sides since the card may now span the viewport width.
+      if (context.isCardModal) {
+        if (!this.enterAnimation && !this.leaveAnimation) {
+          this.handleViewTransition();
+        }
+        this.updateSafeAreaOverrides();
       }
 
       // Sheet modals: re-compute the internal offset property since safe-area
-      // values may change on device rotation (e.g., portrait notch vs landscape).
+      // values may change on device rotation (e.g., portrait notch vs landscape),
+      // and update the sides since the sheet may now span the viewport width.
       if (context.isSheetModal) {
         this.updateSheetOffsetTop();
+        this.updateSafeAreaOverrides();
       }
 
       // Regular (non-sheet, non-card) modals: update safe-area overrides
@@ -1228,8 +1238,20 @@ export class Modal implements ComponentInterface, OverlayInterface {
      * true when a shadow child (the dialog wrapper present() focuses) is focused.
      * shadowRoot's activeElement is null only when the host was focused directly,
      * so redirect to the handle only then and leave present()'s wrapper focus intact.
+     *
+     * Only redirect while the host still holds focus. When another overlay
+     * covers this modal, the focus trap moves focus into it before this
+     * handler runs; redirecting to the handle then would pull focus back
+     * under that overlay, and the trap and this handler would ping-pong
+     * until the call stack overflows.
      */
-    if (ev.target === el && el.shadowRoot?.activeElement == null && dragHandleEl && dragHandleEl.tabIndex !== -1) {
+    if (
+      ev.target === el &&
+      el.shadowRoot?.activeElement == null &&
+      dragHandleEl &&
+      dragHandleEl.tabIndex !== -1 &&
+      document.activeElement === el
+    ) {
       dragHandleEl.focus();
     }
   };
@@ -1294,10 +1316,6 @@ export class Modal implements ComponentInterface, OverlayInterface {
 
     transitionAnimation.play().then(() => {
       this.viewTransitionAnimation = undefined;
-
-      // Wait for a layout pass after the transition so getBoundingClientRect()
-      // in getPositionBasedSafeAreaConfig() reflects the new dimensions.
-      raf(() => this.updateSafeAreaOverrides());
 
       // After orientation transition, recreate the swipe-to-close gesture
       // with updated animation that reflects the new presenting element state
@@ -1487,10 +1505,11 @@ export class Modal implements ComponentInterface, OverlayInterface {
   /**
    * Creates the context object for safe-area utilities.
    *
-   * `hasCustomDimensions` is only set by `setInitialSafeAreaOverrides()`
-   * because it is only read by `getInitialSafeAreaConfig()`. Other callers
-   * (resize handler, post-animation update, fullscreen-padding apply) would
-   * pay a `getComputedStyle()` cost for a value they never consult.
+   * `coveredAxes` is only set by `setInitialSafeAreaOverrides()`
+   * because it is only read by `getInitialSafeAreaConfig()`. Sheet and card
+   * modals measure their sides directly in `updateSafeAreaOverrides()`, and
+   * other callers would pay a `getComputedStyle()` cost for a value they
+   * never consult.
    */
   private getSafeAreaContext(): ModalSafeAreaContext {
     return {
@@ -1500,6 +1519,28 @@ export class Modal implements ComponentInterface, OverlayInterface {
       breakpoints: this.breakpoints,
       currentBreakpoint: this.currentBreakpoint,
     };
+  }
+
+  /**
+   * Keeps the content's sizing in sync with `--height`. The content reads the
+   * property to determine whether it should size itself to its content, and
+   * changes to `--height` on an ancestor or the root can change that behavior
+   * without changing the modal itself.
+   */
+  private watchHeightForContent(): void {
+    /**
+     * A sheet's height comes from its breakpoints, so its content never sizes
+     * itself to `--height`. Watching it would cause the drag to recalculate on
+     * every frame.
+     */
+    if (this.isSheetModal) {
+      return;
+    }
+
+    this.unsubscribeHeightChange?.();
+    this.unsubscribeHeightChange = onModalHeightChange(this.el, () => {
+      this.el.querySelectorAll('ion-content').forEach((contentEl) => contentEl.recalculateDimensions());
+    });
   }
 
   /**
@@ -1513,12 +1554,16 @@ export class Modal implements ComponentInterface, OverlayInterface {
    * sheets to prevent header content from getting double-offset padding).
    */
   private setInitialSafeAreaOverrides(): void {
+    const baseContext = this.getSafeAreaContext();
+    const { isSheetModal, isCardModal } = baseContext;
     const context: ModalSafeAreaContext = {
-      ...this.getSafeAreaContext(),
-      hasCustomDimensions: hasCustomModalDimensions(this.el),
+      ...baseContext,
+      coveredAxes: isSheetModal || isCardModal ? getSheetOrCardCoveredAxes(this.el) : getModalCoveredAxes(this.el),
     };
     const safeAreaConfig = getInitialSafeAreaConfig(context);
     applySafeAreaOverrides(this.el, safeAreaConfig);
+
+    this.watchHeightForContent();
 
     // Set the internal offset property with the resolved root safe-area-top value
     if (context.isSheetModal) {
@@ -1551,12 +1596,11 @@ export class Modal implements ComponentInterface, OverlayInterface {
     const { wrapperEl, el } = this;
     const context = this.getSafeAreaContext();
 
-    // Sheet modals: safe-area is fully determined at presentation time
-    // (top is always 0px, height is frozen). Nothing to update.
-    if (context.isSheetModal) return;
-
-    // Card modals have fixed safe-area requirements set by initial prediction.
-    if (context.isCardModal) return;
+    // Sheet and card modals only update their sides.
+    if (context.isSheetModal || context.isCardModal) {
+      updateSideSafeAreaOverrides(el);
+      return;
+    }
 
     // wrapperEl is required for position-based detection below
     if (!wrapperEl) return;
@@ -1646,6 +1690,9 @@ export class Modal implements ComponentInterface, OverlayInterface {
     this.unsubscribeRootSafeAreaTop?.();
     this.unsubscribeRootSafeAreaTop = undefined;
 
+    this.unsubscribeHeightChange?.();
+    this.unsubscribeHeightChange = undefined;
+
     // Remove internal sheet offset property
     this.el.style.removeProperty('--ion-modal-offset-top');
 
@@ -1732,6 +1779,8 @@ export class Modal implements ComponentInterface, OverlayInterface {
 
         {mode === 'ios' && <div class="modal-shadow"></div>}
 
+        <OverlayFocusBoundary overlay={this.el} edge="start" />
+
         <div
           /*
             role and aria-modal must be used on the
@@ -1766,6 +1815,8 @@ export class Modal implements ComponentInterface, OverlayInterface {
           )}
           <slot onSlotchange={this.onSlotChange}></slot>
         </div>
+
+        <OverlayFocusBoundary overlay={this.el} edge="end" />
       </Host>
     );
   }

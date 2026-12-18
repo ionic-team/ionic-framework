@@ -157,7 +157,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        apps: [ng18, ng19, ng20, ng21, ng22]
+        apps: [ng18, ng19, ng20, ng21, ng22, ng22-zone]
     needs: [build-angular, build-angular-server]
     runs-on: ubuntu-latest
     steps:
@@ -197,7 +197,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        apps: [reactrouter6-react18, reactrouter6-react19]
+        apps: [reactrouter6-react18, reactrouter6-react19, reactrouter7-react19]
     needs: [build-react, build-react-router]
     runs-on: ubuntu-latest
     steps:

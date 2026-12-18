@@ -1,7 +1,7 @@
 import { doc } from '@utils/browser';
 import { focusFirstDescendant, focusLastDescendant, focusableQueryString } from '@utils/focus-trap';
 import type { BackButtonEvent } from '@utils/hardware-back-button';
-import { shouldUseCloseWatcher } from '@utils/hardware-back-button';
+import { addCloseWatcherCondition, shouldUseCloseWatcher, updateCloseWatcher } from '@utils/hardware-back-button';
 import { printIonError, printIonWarning } from '@utils/logging';
 
 import { config } from '../global/config';
@@ -35,10 +35,17 @@ import {
 let lastOverlayIndex = 0;
 let lastId = 0;
 
+/**
+ * Every overlay except toast, which doesn't trap
+ * focus or close on back.
+ */
+const NON_TOAST_OVERLAYS = 'ion-alert,ion-action-sheet,ion-loading,ion-modal,ion-popover';
+
 export const activeAnimations = new WeakMap<OverlayInterface, Animation[]>();
 
 type OverlayWithFocusTrapProps = HTMLIonOverlayElement & {
   focusTrap?: boolean;
+  keyboardClose?: boolean;
   showBackdrop?: boolean;
   backdropBreakpoint?: number;
 };
@@ -186,7 +193,7 @@ const focusElementInOverlay = (hostToFocus: HTMLElement | null | undefined, over
  * Should NOT include: Toast
  */
 const trapKeyboardFocus = (ev: Event, doc: Document) => {
-  const lastOverlay = getPresentedOverlay(doc, 'ion-alert,ion-action-sheet,ion-loading,ion-modal,ion-popover');
+  const lastOverlay = getPresentedOverlay(doc, NON_TOAST_OVERLAYS);
   const target = ev.target as HTMLElement | null;
 
   /**
@@ -242,18 +249,9 @@ const trapKeyboardFocus = (ev: Event, doc: Document) => {
 
       /**
        * Otherwise, we must be focusing an element
-       * inside of the overlay. The two possible options
-       * here are an input/button/etc or the ion-focus-trap
-       * element. The focus trap element is used to prevent
-       * the keyboard focus from leaving the overlay when
-       * using Tab or screen assistants.
+       * inside of the overlay.
        */
     } else {
-      /**
-       * We do not want to focus the traps, so get the overlay
-       * wrapper element as the traps live outside of the wrapper.
-       */
-
       const overlayRoot = getElementRoot(lastOverlay);
       if (!overlayRoot.contains(target)) {
         return;
@@ -270,41 +268,12 @@ const trapKeyboardFocus = (ev: Event, doc: Document) => {
        * Additionally, if the backdrop was tapped we should not
        * move focus back inside the wrapper as that could cause
        * an interactive elements focus state to activate.
+       *
+       * The focus boundaries outside of the wrapper move
+       * focus back inside on their own.
        */
       if (overlayWrapper.contains(target) || target === overlayRoot.querySelector('ion-backdrop')) {
         lastOverlay.lastFocus = target;
-      } else {
-        /**
-         * Otherwise, we must have focused one of the focus traps.
-         * We need to wrap the focus to either the first element
-         * or the last element.
-         */
-
-        /**
-         * Once we call `focusFirstDescendant` and focus the first
-         * descendant, another focus event will fire which will
-         * cause `lastOverlay.lastFocus` to be updated before
-         * we can run the code after that. We will cache the value
-         * here to avoid that.
-         */
-        const lastFocus = lastOverlay.lastFocus;
-
-        // Focus the first element in the overlay wrapper
-        focusFirstDescendant(overlayWrapper, lastOverlay);
-
-        /**
-         * If the cached last focused element is the
-         * same as the active element, then we need
-         * to wrap focus to the last descendant. This happens
-         * when the first descendant is focused, and the user
-         * presses Shift + Tab. The previous line will focus
-         * the same descendant again (the first one), causing
-         * last focus to equal the active element.
-         */
-        if (lastFocus === doc.activeElement) {
-          focusLastDescendant(overlayWrapper, lastOverlay);
-        }
-        lastOverlay.lastFocus = doc.activeElement as HTMLElement;
       }
     }
   };
@@ -382,6 +351,12 @@ const connectListeners = (doc: Document) => {
       },
       true
     );
+
+    /**
+     * Whether the overlay actually dismisses is checked at press time,
+     * since `backdropDismiss` can change while it's open.
+     */
+    addCloseWatcherCondition(() => getPresentedOverlay(doc, NON_TOAST_OVERLAYS) !== undefined);
 
     // handle back-button click
     doc.addEventListener('ionBackButton', (ev) => {
@@ -525,7 +500,8 @@ export const setRootAriaHidden = (hidden = false) => {
  * Cleans up root `aria-hidden` and `backdrop-no-scroll` when
  * an overlay is removed from the DOM without going through
  * the `dismiss()` flow (e.g., when a framework unmounts the
- * overlay during a route change).
+ * overlay during a route change). Also releases the
+ * CloseWatcher if nothing is left to close.
  *
  * Should be called from an overlay's `disconnectedCallback`
  * when the overlay was still presented at the time of removal.
@@ -534,6 +510,8 @@ export const cleanupRootFocusTrapAccessibility = () => {
   if (typeof document === 'undefined') {
     return;
   }
+
+  updateCloseWatcher();
 
   const remainingOverlays = getPresentedOverlays(document);
   const hasRemainingLocking = remainingOverlays.some((o) => locksAppRoot(o as OverlayWithFocusTrapProps));
@@ -550,16 +528,24 @@ export const cleanupRootFocusTrapAccessibility = () => {
  * below, which have to stay in lockstep.
  */
 const applyRootLock = (el: OverlayWithFocusTrapProps) => {
+  const viewContainer = getViewContainer();
   // Hiding the container the overlay now sits in would hide the overlay too.
-  if (!getViewContainer()?.contains(el)) {
+  const containsOverlay = !!viewContainer?.contains(el);
+  // With keyboardClose false, focus stays in the page, so the page stays visible.
+  const keepsPageFocus = el.keyboardClose === false && !!viewContainer?.contains(document.activeElement);
+
+  if (!containsOverlay && !keepsPageFocus) {
     setRootAriaHidden(true);
   }
+
   document.body.classList.add(BACKDROP_NO_SCROLL);
 };
 
 /**
  * Re-applies the root lock that `cleanupRootFocusTrapAccessibility()` released.
- * Call from `connectedCallback` when the overlay is still presented.
+ * Call from `connectedCallback` when the overlay is still presented. Also
+ * re-arms the CloseWatcher, which every overlay needs, so that happens
+ * before the `locksAppRoot` check.
  *
  * A synchronous move keeps the overlay connected, so the lock survives. A
  * detach with a re-insert in a later task releases it, which is the shape a
@@ -569,6 +555,8 @@ export const restoreRootFocusTrapAccessibility = (overlayEl: HTMLIonOverlayEleme
   if (typeof document === 'undefined') {
     return;
   }
+
+  updateCloseWatcher();
 
   const el = overlayEl as OverlayWithFocusTrapProps;
   if (!locksAppRoot(el)) {
@@ -598,7 +586,7 @@ export const present = async <OverlayPresentOptions>(
    * from returning focus as a result.
    */
   if (overlay.el.tagName !== 'ION-TOAST') {
-    restoreElementFocus(overlay.el);
+    restoreElementFocus(overlay.el, overlay.keyboardClose);
   }
 
   /**
@@ -691,14 +679,19 @@ export const present = async <OverlayPresentOptions>(
  * to where they were before they
  * opened the overlay.
  */
-const restoreElementFocus = async (overlayEl: any) => {
+const restoreElementFocus = async (overlayEl: any, keyboardClose?: boolean) => {
   let previousElement = document.activeElement as HTMLElement | null;
   if (!previousElement) {
     return;
   }
 
-  // Ensure active element is blurred to prevent a11y warning issues
-  previousElement.blur();
+  /**
+   * Blur the active element to prevent a11y warnings, unless the overlay
+   * opted out of closing the keyboard, since blurring would close it.
+   */
+  if (keyboardClose !== false) {
+    previousElement.blur();
+  }
 
   const shadowRoot = previousElement?.shadowRoot;
   if (shadowRoot) {
@@ -828,6 +821,12 @@ export const dismiss = async <OverlayDismissOptions>(
 
   overlay.el.remove();
 
+  /**
+   * Release the back button if nothing
+   * else is left to close.
+   */
+  updateCloseWatcher();
+
   return true;
 };
 
@@ -843,6 +842,13 @@ const overlayAnimation = async (
 ): Promise<boolean> => {
   // Make overlay visible in case it's hidden
   baseEl.classList.remove('overlay-hidden');
+
+  /**
+   * Removing `overlay-hidden` makes the overlay count
+   * as presented, so back can dismiss it while it
+   * animates in.
+   */
+  updateCloseWatcher();
 
   const aniRoot = overlay.el;
   const animation = animationBuilder(aniRoot, opts);
@@ -910,6 +916,48 @@ export const safeCall = (handler: any, arg?: any) => {
     });
   }
   return undefined;
+};
+
+/**
+ * `--width` and `--height` values that leave an overlay spanning the viewport
+ * on that axis, so it reaches both edges. An empty value means the property
+ * was never overridden.
+ */
+const FULLSCREEN_SIZES = ['', '100%', '100vw', '100vh', '100dvw', '100dvh', '100svw', '100svh'];
+
+/**
+ * `--width` and `--height` values that size an overlay to its content, leaving
+ * the rendered size dependent on the content and on `--max-width` or
+ * `--max-height`.
+ */
+const CONTENT_SIZES = ['auto', 'fit-content', 'min-content', 'max-content'];
+
+type OverlaySizeType = 'fullscreen' | 'content' | 'definite';
+
+/**
+ * How an overlay's `--width` or `--height` determines its used size:
+ *
+ * `fullscreen` spans the viewport on that axis. `content` depends on the
+ * overlay's content, so its used size is not known until layout. `definite`
+ * resolves independently of the overlay's content size.
+ *
+ * Values are lowercased because CSS keywords are case-insensitive, while a
+ * custom property preserves the case in which it was authored. Content values
+ * are matched as a suffix so vendor-prefixed values such as `-moz-fit-content`
+ * are recognized.
+ */
+export const getOverlaySizeType = (size: string): OverlaySizeType => {
+  const value = size.trim().toLowerCase();
+
+  if (FULLSCREEN_SIZES.includes(value)) {
+    return 'fullscreen';
+  }
+
+  if (CONTENT_SIZES.some((keyword) => value.endsWith(keyword))) {
+    return 'content';
+  }
+
+  return 'definite';
 };
 
 export const BACKDROP = 'backdrop';
@@ -1061,6 +1109,39 @@ export const createTriggerController = () => {
   return {
     addClickListener,
     removeClickListener,
+  };
+};
+
+/**
+ * Tracks which cancel button was pressed. Alert and toast render every
+ * cancel button they are given, and the cancel handler runs after the
+ * dismiss starts, so the pressed button must be stored to run its handler
+ * instead of the first cancel button's.
+ */
+export const createCancelButtonController = <T extends { role?: string }>() => {
+  let pressedButton: T | undefined;
+
+  /**
+   * Stores the pressed cancel button. Call it before dismissing the overlay.
+   */
+  const setPressedButton = (button: T): void => {
+    pressedButton = button;
+  };
+
+  /**
+   * Returns the pressed cancel button and clears it. When no button was
+   * pressed, such as on a backdrop tap or a dismiss() call with the cancel
+   * role, it returns the first cancel button.
+   */
+  const getCancelButton = (buttons: T[]): T | undefined => {
+    const button = pressedButton ?? buttons.find((b) => b.role === 'cancel');
+    pressedButton = undefined;
+    return button;
+  };
+
+  return {
+    setPressedButton,
+    getCancelButton,
   };
 };
 
