@@ -36,6 +36,13 @@ export const createFocusController = (): FocusController => {
      * back to the element that was last focused when the user was on this view.
      */
     if (focusManagerEnabled) {
+      /**
+       * Only the element focused when the view was last left should be restored.
+       * Clear the marks of earlier visits, otherwise `setViewFocus` picks the
+       * first one in DOM order instead of the most recent one.
+       */
+      referenceEl?.querySelectorAll(`[${LAST_FOCUS}]`).forEach((el) => el.removeAttribute(LAST_FOCUS));
+
       const activeEl = document.activeElement;
       if (activeEl !== null && referenceEl?.contains(activeEl)) {
         activeEl.setAttribute(LAST_FOCUS, 'true');
