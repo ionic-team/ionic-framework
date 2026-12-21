@@ -251,6 +251,19 @@ describe("v-model.lazy", () => {
     expect(vm.name).toBe("typed");
   });
 
+  it("ion-input: should clear the input when v-model is set to undefined", async () => {
+    const wrapper = mount(IonInput as never, {
+      props: { modelValue: "initial" },
+      global: { plugins: [IonicVue] },
+    });
+    await nextTick();
+    const el = wrapper.element as unknown as { value: unknown };
+    expect(el.value).toBe("initial");
+
+    await wrapper.setProps({ modelValue: undefined });
+    expect(el.value).toBe("");
+  });
+
   it("ion-input: should render :value without v-model", async () => {
     const wrapper = mount(IonInput as never, {
       props: { value: "initial" },

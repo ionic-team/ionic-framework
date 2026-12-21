@@ -9,13 +9,8 @@ import type { Component } from "vue";
  * so the inner proxy can still fall back to `:value` when there's no
  * `v-model`.
  */
-export function withLazyModel<T extends Component>(
-  component: T,
-  commitEvent = "ionChange"
-) {
-  const commitHandlerKey = `on${commitEvent[0].toUpperCase()}${commitEvent.slice(
-    1
-  )}`;
+export function withLazyModel<T extends Component>(component: T) {
+  const commitHandlerKey = "onIonChange";
 
   return defineComponent({
     name: (component as unknown as { name?: string }).name,
