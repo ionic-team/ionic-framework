@@ -42,6 +42,17 @@ const getResizeContainerHeight = (resizeMode?: KeyboardResize) => {
 };
 
 /**
+ * Get the width of ion-app or body.
+ * The keyboard only changes the height, so a different
+ * width means the device rotated or a foldable opened.
+ */
+const getResizeContainerWidth = (resizeMode?: KeyboardResize) => {
+  const containerElement = getResizeContainer(resizeMode);
+
+  return containerElement === null ? 0 : containerElement.clientWidth;
+};
+
+/**
  * Input types that don't open a keyboard. Date and time inputs
  * aren't listed because their picker opens where the keyboard does.
  */
@@ -109,6 +120,7 @@ export const createKeyboardController = async (
    * has resized as a result of the keyboard.
    */
   let initialResizeContainerHeight: number;
+  let initialResizeContainerWidth: number;
 
   const init = async () => {
     const resizeOptions = await Keyboard.getResizeMode();
@@ -129,11 +141,14 @@ export const createKeyboardController = async (
        * the keyboard opens to guarantee the resize container is visible.
        * The resize container may not be visible if we compute this
        * as soon as the keyboard controller is created.
-       * We should only need to do this once to avoid additional clientHeight
-       * computations.
+       * We compute it each time the keyboard opens because the size
+       * changes when the device rotates or a foldable opens.
+       * We skip it while the keyboard is already open because the
+       * resize container may have already shrunk for the keyboard.
        */
-      if (initialResizeContainerHeight === undefined) {
+      if (!keyboardVisible) {
         initialResizeContainerHeight = getResizeContainerHeight(resizeMode);
+        initialResizeContainerWidth = getResizeContainerWidth(resizeMode);
       }
 
       keyboardVisible = true;
@@ -175,7 +190,12 @@ export const createKeyboardController = async (
        * If the keyboard is closed before the webview resizes initially
        * then the webview will never resize.
        */
-      initialResizeContainerHeight === getResizeContainerHeight(resizeMode)
+      initialResizeContainerHeight === getResizeContainerHeight(resizeMode) ||
+      /**
+       * If the device rotated or a foldable opened while the keyboard
+       * was open, then the webview will not return to its initial height.
+       */
+      initialResizeContainerWidth !== getResizeContainerWidth(resizeMode)
     ) {
       return;
     }
@@ -206,8 +226,11 @@ export const createKeyboardController = async (
          * the dimensions of the element.
          *
          * https://www.w3.org/TR/resize-observer/#intro
+         *
+         * The container can end up taller than initialResizeContainerHeight
+         * if the keyboard reopened before the webview finished growing back.
          */
-        if (containerElement.clientHeight === initialResizeContainerHeight) {
+        if (containerElement.clientHeight >= initialResizeContainerHeight) {
           /**
            * The resize happened, so stop listening
            * for resize on this element.
