@@ -79,7 +79,7 @@
     "@eslint/eslintrc": "^3.3.1",
     "@eslint/js": "^9.0.0",
     "@guidepup/guidepup": "^0.41.0",
-    "@guidepup/playwright": "^0.21.0",
+    "@guidepup/playwright": "^0.22.0",
     "@ionic/eslint-config": "^0.3.0",
     "@ionic/prettier-config": "^2.0.0",
     "@playwright/test": "1.65.2",
