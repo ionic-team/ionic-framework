@@ -36,8 +36,18 @@ export function withLazyModel<T extends Component>(
         Boolean(
           (props.modelModifiers as Record<string, boolean> | undefined)?.lazy
         );
+      /**
+       * Typed since the last lazy commit. Vue sets `value` every render, so
+       * forwarding the stale `modelValue` would wipe what the user typed.
+       */
+      let draft: unknown;
+      let lastModelValue = props.modelValue;
 
       return () => {
+        if (props.modelValue !== lastModelValue) {
+          lastModelValue = props.modelValue;
+          draft = undefined;
+        }
         const vnodeProps = getCurrentInstance()?.vnode.props;
         const hasModelValue =
           vnodeProps != null &&
@@ -55,9 +65,16 @@ export function withLazyModel<T extends Component>(
           component as never,
           {
             ...attrs,
-            ...(hasModelValue ? { modelValue: props.modelValue } : {}),
+            ...(hasModelValue
+              ? {
+                  modelValue:
+                    isLazy() && draft !== undefined ? draft : props.modelValue,
+                }
+              : {}),
             "onUpdate:modelValue": (value: unknown) => {
-              if (!isLazy()) {
+              if (isLazy()) {
+                draft = value;
+              } else {
                 emit("update:modelValue", value);
               }
             },
@@ -71,6 +88,12 @@ export function withLazyModel<T extends Component>(
                   (e.target as Element | null)?.tagName ===
                   (e.currentTarget as Element | null)?.tagName;
                 if (isLazy() && fromHost) {
+                  /**
+                   * Clear the draft even if the parent rejects or
+                   * normalizes the commit, so the next render shows the
+                   * model.
+                   */
+                  draft = undefined;
                   emit(
                     "update:modelValue",
                     (e.target as { value?: unknown } | null)?.value

@@ -10,17 +10,7 @@ import {
   IonTextarea,
 } from "@ionic/vue";
 
-/**
- * Regression tests for ionic-team/ionic-framework#31761:
- * `v-model.lazy` is ignored by ion-input, ion-textarea, ion-searchbar,
- * ion-input-otp and ion-range — the model updates on every `ionInput`
- * instead of committing on `ionChange`.
- *
- * The components are mounted directly (rather than through a parent
- * template) so the `modelModifiers` prop and the emitted
- * `update:modelValue` events are observed without template compilation
- * in the way.
- */
+// Verifies fix for https://github.com/ionic-team/ionic-framework/issues/31761
 
 type Component = Parameters<typeof mount>[0];
 
@@ -67,6 +57,55 @@ describe("v-model.lazy", () => {
       expect(onUpdate).toHaveBeenCalledWith(typedValue);
     }
   );
+
+  it.each(cases)(
+    "$name: should keep the typed value when re-rendered before ionChange",
+    async ({ component, typedValue }) => {
+      const wrapper = mount(component as never, {
+        props: {
+          modelValue: "initial",
+          modelModifiers: { lazy: true },
+        },
+        global: { plugins: [IonicVue] },
+      });
+      await nextTick();
+      const el = wrapper.element as HTMLElement;
+
+      fireValue(el, typedValue, "ionInput");
+      await nextTick();
+      await wrapper.setProps({ class: "touched" });
+      expect((el as unknown as { value: unknown }).value).toBe(typedValue);
+    }
+  );
+
+  it("ion-input: should show a new modelValue set while a lazy draft is pending", async () => {
+    const wrapper = mount(IonInput as never, {
+      props: { modelValue: "initial", modelModifiers: { lazy: true } },
+      global: { plugins: [IonicVue] },
+    });
+    await nextTick();
+    const el = wrapper.element as HTMLElement;
+
+    fireValue(el, "typed", "ionInput");
+    await nextTick();
+    await wrapper.setProps({ modelValue: "reset" });
+    expect((el as unknown as { value: unknown }).value).toBe("reset");
+  });
+
+  it("ion-input: should show the model after a lazy commit the parent ignores", async () => {
+    const wrapper = mount(IonInput as never, {
+      props: { modelValue: "initial", modelModifiers: { lazy: true } },
+      global: { plugins: [IonicVue] },
+    });
+    await nextTick();
+    const el = wrapper.element as HTMLElement;
+
+    fireValue(el, "typed", "ionInput");
+    fireValue(el, "typed", "ionChange");
+    await nextTick();
+    await wrapper.setProps({ class: "touched" });
+    expect((el as unknown as { value: unknown }).value).toBe("initial");
+  });
 
   it("ion-input: should update on ionInput without .lazy", async () => {
     const onUpdate = vi.fn();
@@ -156,7 +195,7 @@ describe("v-model.lazy", () => {
       props: {
         onInner: { type: Function, default: undefined },
       },
-      template: '<ion-input @ionChange="onInner" />',
+      template: '<IonInput @ionChange="onInner" />',
     };
     const App = {
       components: { MyInput },
@@ -180,7 +219,7 @@ describe("v-model.lazy", () => {
       components: { IonInput },
       data: () => ({ name: "initial" }),
       template:
-        '<ion-input :model-value="name" @update:model-value="name = $event" />',
+        '<IonInput :model-value="name" @update:model-value="name = $event" />',
     };
     const wrapper = mount(App as never, {
       global: { plugins: [IonicVue] },
@@ -188,6 +227,28 @@ describe("v-model.lazy", () => {
     await nextTick();
     const el = wrapper.find("ion-input").element as HTMLElement;
     expect((el as unknown as { value: unknown }).value).toBe("initial");
+  });
+
+  it("ion-input: should honor v-model.lazy from a template", async () => {
+    const App = {
+      components: { IonInput },
+      data: () => ({ name: "initial" }),
+      template: '<IonInput v-model.lazy="name" />',
+    };
+    const wrapper = mount(App as never, {
+      global: { plugins: [IonicVue] },
+    });
+    await nextTick();
+    const vm = wrapper.vm as unknown as { name: string };
+    const el = wrapper.find("ion-input").element as HTMLElement;
+
+    fireValue(el, "typed", "ionInput");
+    await nextTick();
+    expect(vm.name).toBe("initial");
+
+    fireValue(el, "typed", "ionChange");
+    await nextTick();
+    expect(vm.name).toBe("typed");
   });
 
   it("ion-input: should render :value without v-model", async () => {
