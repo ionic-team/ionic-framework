@@ -150,7 +150,7 @@ describe('Routing', () => {
   });
 
   // Verifies fix for https://github.com/ionic-team/ionic-framework/issues/31569
-  describe('when a superseded page mounts late', () => {
+  describe('when navigating before a page renders its <ion-page>', () => {
     // Renders its <ion-page> only once revealed, like an async component.
     const createLatePage = (reveal: Record<string, () => void>, name: string) => ({
       components: { IonPage },
@@ -391,8 +391,149 @@ describe('Routing', () => {
 
       expectNoErrors();
       expect(findPage(wrapper, 'b').exists()).toBe(true);
+      expectShown(wrapper, 'c');
       const outlet = wrapper.find('ion-router-outlet').element as any;
       expect(outlet.swipeHandler.canStart()).toBe(true);
+    });
+
+    it('should hide a superseded page that router.go() remounted when leaving it', async () => {
+      const reveal: Record<string, () => void> = {};
+      const { router, wrapper } = await mountOutlet([
+        { path: '/', component: createEagerPage('home') },
+        { path: '/a', component: createEagerPage('a') },
+        { path: '/b', component: createLatePage(reveal, 'b') },
+        { path: '/c', component: createEagerPage('c') },
+        { path: '/d', component: createEagerPage('d') }
+      ]);
+
+      await router.push('/a');
+      await waitForRouter();
+      await router.push('/b');
+      await router.push('/c');
+      await waitForRouter();
+
+      // /b mounts its <ion-page> after /c is active, so it is superseded.
+      reveal.b();
+      await waitForRouter();
+
+      // router.go() remounts /b, which then renders.
+      router.go(-3);
+      await waitForRouter();
+      router.go(3);
+      await waitForRouter();
+      reveal.b();
+      await waitForRouter();
+
+      router.back();
+      await waitForRouter();
+      await router.push('/d');
+      await waitForRouter();
+
+      expectNoErrors();
+      expectHidden(wrapper, 'b');
+      expectShown(wrapper, 'd');
+    });
+
+    it('should transition when going back to a page router.go() remounted before it mounts', async () => {
+      const reveal: Record<string, () => void> = {};
+      const { router, wrapper } = await mountOutlet([
+        { path: '/', component: createEagerPage('home') },
+        { path: '/a', component: createEagerPage('a') },
+        { path: '/b', component: createLatePage(reveal, 'b') },
+        { path: '/c', component: createEagerPage('c') }
+      ]);
+
+      await router.push('/a');
+      await waitForRouter();
+      await router.push('/b');
+      await router.push('/c');
+      await waitForRouter();
+
+      router.go(-3);
+      await waitForRouter();
+      router.go(3);
+      await waitForRouter();
+
+      // Go back to /b before the remounted /b has mounted its <ion-page>.
+      router.back();
+      await waitForRouter();
+      reveal.b();
+      await waitForRouter();
+
+      expectNoErrors();
+      expectRemoved(wrapper, 'c');
+      expectShown(wrapper, 'b');
+    });
+
+    it('should keep the page on screen mounted when going back to a reused page before it mounts', async () => {
+      const reveal: Record<string, () => void> = {};
+      const { router, wrapper } = await mountOutlet([
+        { path: '/', component: createEagerPage('home') },
+        { path: '/a', component: createLatePage(reveal, 'a') },
+        { path: '/x', component: createEagerPage('x') },
+        { path: '/c', component: createLatePage(reveal, 'c') }
+      ]);
+
+      // Visit /a first so its view item comes before /x in the stack.
+      await router.push('/a');
+      reveal.a();
+      await waitForRouter();
+      router.back();
+      await waitForRouter();
+
+      await router.push('/x');
+      await waitForRouter();
+      await router.push('/a');
+      await router.push('/c');
+      await flushPromises();
+
+      router.back();
+      await waitForRouter();
+      reveal.a();
+      await waitForRouter();
+      reveal.c();
+      await waitForRouter();
+
+      expectNoErrors();
+      expectRemoved(wrapper, 'c');
+      // Still mounted, since /x is the history entry behind /a.
+      expectHidden(wrapper, 'x');
+      expectShown(wrapper, 'a');
+      const outlet = wrapper.find('ion-router-outlet').element as any;
+      expect(outlet.swipeHandler.canStart()).toBe(true);
+    });
+
+    it('should hide the page on screen when leaving a late page after router.go() remounted earlier pages', async () => {
+      const reveal: Record<string, () => void> = {};
+      const { router, wrapper } = await mountOutlet([
+        { path: '/', component: createEagerPage('home') },
+        { path: '/a', component: createEagerPage('a') },
+        { path: '/b', component: createEagerPage('b') },
+        { path: '/c', component: createEagerPage('c') },
+        { path: '/l', component: createLatePage(reveal, 'l') },
+        { path: '/m', component: createEagerPage('m') }
+      ]);
+
+      await router.push('/a');
+      await waitForRouter();
+      await router.push('/b');
+      await waitForRouter();
+      await router.push('/c');
+      await waitForRouter();
+
+      // Remounts /a and /b without hiding them.
+      router.go(-3);
+      await waitForRouter();
+      router.go(3);
+      await waitForRouter();
+
+      await router.push('/l');
+      await router.push('/m');
+      await waitForRouter();
+
+      expectNoErrors();
+      expectHidden(wrapper, 'c');
+      expectShown(wrapper, 'm');
     });
   });
 });

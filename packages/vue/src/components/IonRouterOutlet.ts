@@ -326,18 +326,17 @@ See https://ionicframework.com/docs/vue/navigation#ionpage for more information.
       }
 
       /**
-       * The route being left may never have rendered its <ion-page>,
-       * so the lookups above can miss the page on screen. Hide that
-       * page instead, and keep it mounted if it comes before the
-       * entering page in the stack, since history didn't leave it.
+       * The lookups above can miss the page on screen, such as when
+       * the route being left never rendered its <ion-page> or is in
+       * another outlet. Hide that page instead, and keep it mounted
+       * when history didn't leave it.
        */
       const lastViewItem = viewStacks.findViewItemByPathname(
         routeInfo.lastPathname,
         id
       );
       const leavingRouteNeverRendered =
-        lastViewItem?.superseded ||
-        lastViewItem?.registerCallback !== undefined;
+        !!lastViewItem && !lastViewItem.ionPageElement;
       let leavingOnlyOnScreen = false;
       if (
         leavingRouteNeverRendered ||
@@ -345,17 +344,32 @@ See https://ionicframework.com/docs/vue/navigation#ionpage for more information.
         leavingViewItem === enteringViewItem
       ) {
         const viewStack = viewStacks.getViewStack(id) ?? [];
-        const visibleViewItem = viewStack.find(
-          (viewItem: any) =>
-            viewItem !== enteringViewItem &&
-            viewItem.ionPageElement &&
-            isViewVisible(viewItem.ionPageElement)
-        );
+        /**
+         * Search from the top, since pages router.go() remounted
+         * render without being hidden.
+         */
+        const visibleViewItem = [...viewStack]
+          .reverse()
+          .find(
+            (viewItem: any) =>
+              viewItem !== enteringViewItem &&
+              viewItem.ionPageElement &&
+              isViewVisible(viewItem.ionPageElement)
+          );
         if (visibleViewItem) {
           leavingViewItem = visibleViewItem;
+          /**
+           * Check pushedByRoute too, since reused view items keep
+           * their old stack position.
+           */
           leavingOnlyOnScreen =
             viewStack.indexOf(visibleViewItem) <
-            viewStack.indexOf(enteringViewItem);
+              viewStack.indexOf(enteringViewItem) ||
+            visibleViewItem ===
+              viewStacks.findViewItemByPathname(
+                routeInfo.pushedByRoute || "",
+                id
+              );
         }
       }
 
@@ -443,36 +457,36 @@ See https://ionicframework.com/docs/vue/navigation#ionpage for more information.
 
         const usingLinearNavigation = viewStacks.size() === 1;
 
-        if (leavingOnlyOnScreen) {
-          // Kept mounted, see where leavingOnlyOnScreen is set.
-        } else if (routerAction === "replace") {
-          leavingViewItem.mount = false;
-          leavingViewItem.ionPageElement = undefined;
-          leavingViewItem.ionRoute = false;
-        } else if (
-          !(routerAction === "push" && routerDirection === "forward")
-        ) {
-          const shouldLeavingViewBeRemoved =
-            routerDirection !== "none" &&
-            leavingViewItem &&
-            enteringViewItem !== leavingViewItem;
-          if (shouldLeavingViewBeRemoved) {
+        if (!leavingOnlyOnScreen) {
+          if (routerAction === "replace") {
             leavingViewItem.mount = false;
             leavingViewItem.ionPageElement = undefined;
             leavingViewItem.ionRoute = false;
+          } else if (
+            !(routerAction === "push" && routerDirection === "forward")
+          ) {
+            const shouldLeavingViewBeRemoved =
+              routerDirection !== "none" &&
+              leavingViewItem &&
+              enteringViewItem !== leavingViewItem;
+            if (shouldLeavingViewBeRemoved) {
+              leavingViewItem.mount = false;
+              leavingViewItem.ionPageElement = undefined;
+              leavingViewItem.ionRoute = false;
 
-            /**
-             * router.go() expects navigation to be
-             * linear. If an app is using multiple stacks then
-             * it is not using linear navigation. As a result, router.go()
-             * will not give the results that developers are expecting.
-             */
-            if (usingLinearNavigation) {
-              viewStacks.unmountLeavingViews(id, enteringViewItem, delta);
+              /**
+               * router.go() expects navigation to be
+               * linear. If an app is using multiple stacks then
+               * it is not using linear navigation. As a result, router.go()
+               * will not give the results that developers are expecting.
+               */
+              if (usingLinearNavigation) {
+                viewStacks.unmountLeavingViews(id, enteringViewItem, delta);
+              }
             }
+          } else if (usingLinearNavigation) {
+            viewStacks.mountIntermediaryViews(id, leavingViewItem, delta);
           }
-        } else if (usingLinearNavigation) {
-          viewStacks.mountIntermediaryViews(id, leavingViewItem, delta);
         }
 
         if (!leavingViewAlreadyLeft) {
@@ -543,9 +557,12 @@ See https://ionicframework.com/docs/vue/navigation#ionpage for more information.
         viewStacks.add(enteringViewItem);
       }
 
-      if (!enteringViewItem.mount) {
+      /**
+       * A page that hasn't rendered its <ion-page> yet, including one
+       * router.go() remounted, transitions once it does.
+       */
+      if (!enteringViewItem.ionPageElement) {
         enteringViewItem.mount = true;
-        enteringViewItem.superseded = false;
         enteringViewItem.registerCallback = () => {
           enteringViewItem.registerCallback = undefined;
 
@@ -560,7 +577,6 @@ See https://ionicframework.com/docs/vue/navigation#ionpage for more information.
             id
           );
           if (currentViewItem !== enteringViewItem) {
-            enteringViewItem.superseded = true;
             enteringViewItem.mount = false;
             enteringViewItem.ionPageElement = undefined;
             enteringViewItem.ionRoute = false;
@@ -570,11 +586,7 @@ See https://ionicframework.com/docs/vue/navigation#ionpage for more information.
 
           handlePageTransition();
         };
-      } else if (!enteringViewItem.registerCallback) {
-        /**
-         * A pending registerCallback means this page hasn't rendered
-         * its <ion-page> yet, so it transitions once it does.
-         */
+      } else {
         handlePageTransition();
       }
 

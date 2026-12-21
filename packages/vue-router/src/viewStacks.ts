@@ -244,8 +244,9 @@ export const createViewStacks = (router: Router) => {
       viewItem.ionPageElement = undefined;
       viewItem.ionRoute = false;
       /**
-       * A page unmounted before it rendered its <ion-page> must not
-       * run its navigation's transition if it is remounted later.
+       * Drop the callback of a page unmounted before it rendered its
+       * <ion-page>, or it unmounts the page again once
+       * mountIntermediaryViews remounts it and it renders.
        */
       viewItem.registerCallback = undefined;
     }

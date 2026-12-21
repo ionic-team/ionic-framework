@@ -70,11 +70,6 @@ export interface ViewItem {
   mount: boolean;
   exact: boolean;
   registerCallback?: () => void;
-  /**
-   * Set when the route moved on before this view rendered its
-   * <ion-page>, so it was unmounted without ever being shown.
-   */
-  superseded?: boolean;
   vueComponentRef: Ref;
   params?: { [k: string]: any };
   vueComponentData: VueComponentData;
