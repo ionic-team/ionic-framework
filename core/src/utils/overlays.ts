@@ -65,8 +65,10 @@ const OVERLAY_FOCUS_TRAP_SELECTOR = 'ion-alert,ion-action-sheet,ion-loading,ion-
  * inside an overlay. Components mark their elements with these `data-*`
  * attributes, which the trap reads, to control how Tab moves through them.
  * This keeps private component class names (e.g. `.modal-handle`,
- * `.action-sheet-button`) out of the trap, so changing a component does
- *  not silently break Tab order.
+ * `.action-sheet-button`) out of the trap. The one exception is
+ * `canReceiveFocus`, which skips a shadow host with no `tabindex` and
+ * nothing focusable in its shadow root, so changing a component's shadow
+ * DOM can change whether it is a tab stop.
  *
  * - `data-focus-ignore`: skip this element as a tab stop.
  * - `data-focus-order`: explicit numeric placement in the tab sequence.
