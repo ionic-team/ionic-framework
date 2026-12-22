@@ -1,5 +1,10 @@
 import { doc } from '@utils/browser';
-import { focusFirstDescendant, focusLastDescendant, focusableQueryString } from '@utils/focus-trap';
+import {
+  expandShadowFormControls,
+  focusFirstDescendant,
+  focusLastDescendant,
+  focusableQueryString,
+} from '@utils/focus-trap';
 import type { BackButtonEvent } from '@utils/hardware-back-button';
 import { addCloseWatcherCondition, shouldUseCloseWatcher, updateCloseWatcher } from '@utils/hardware-back-button';
 import { printIonError, printIonWarning } from '@utils/logging';
@@ -65,6 +70,8 @@ const OVERLAY_FOCUS_TRAP_SELECTOR = 'ion-alert,ion-action-sheet,ion-loading,ion-
  * - `data-focus-order`: explicit numeric placement in the tab sequence.
  * - `data-roving-focus`: a container whose focusable descendants share a
  *   single tab stop via a roving tabindex.
+ * - `data-focus-expand`: a component whose tab stops are inside its shadow
+ *   root. The trap replaces it with those tab stops in rendered order.
  */
 const FOCUS_IGNORE_SELECTOR = '[data-focus-ignore]';
 const FOCUS_ORDER_SELECTOR = '[data-focus-order]';
@@ -556,6 +563,14 @@ const connectListeners = (doc: Document) => {
          * controls.
          */
         allFocusable = allFocusable.filter((el) => !el.matches(FOCUS_IGNORE_SELECTOR));
+
+        /**
+         * Components marked with `data-focus-expand` match as a single
+         * element but render several tab stops across their shadow root
+         * and slots. They are expanded so Tab reaches each one in rendered
+         * order.
+         */
+        allFocusable = expandShadowFormControls(allFocusable);
 
         /**
          * A roving-focus group is a single tab stop: only its currently

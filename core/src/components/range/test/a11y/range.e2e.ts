@@ -16,6 +16,8 @@ configs({ directions: ['ltr'], palettes: ['light', 'dark'] }).forEach(({ title, 
             <ion-icon name="snow" slot="start" aria-hidden="true"></ion-icon>
             <ion-icon name="flame" slot="end" aria-hidden="true"></ion-icon>
           </ion-range>
+          <ion-range dual-knobs="true" label="Price"></ion-range>
+          <ion-range dual-knobs="true" aria-label="Distance"></ion-range>
         </main>
       `,
         config
@@ -110,6 +112,48 @@ configs({ directions: ['ltr'] }).forEach(({ title, screenshot, config }) => {
       await page.waitForChanges();
 
       await expect(range).toHaveScreenshot(screenshot(`range-scale`));
+    });
+  });
+});
+
+/**
+ * This behavior does not vary across directions.
+ */
+configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('range: accessibility tree'), () => {
+    test('should expose the name and value', async ({ page }) => {
+      await page.setContent(
+        `
+        <main>
+          <ion-range label="Volume" value="40"></ion-range>
+          <ion-range aria-label="Aria label" value="10"></ion-range>
+          <ion-range label="Brightness" pin="true" ticks="true" snaps="true" step="10" value="50"></ion-range>
+          <ion-range label="Price" dual-knobs="true"></ion-range>
+          <ion-range aria-label="Distance" dual-knobs="true"></ion-range>
+          <ion-range label="Disabled" disabled="true" value="20"></ion-range>
+        </main>
+      `,
+        config
+      );
+
+      // TODO(FW-8173): the slider names should not include the value
+      // TODO(FW-7029): the label should not also be exposed as text
+      await expect(page.locator('main')).toMatchAriaSnapshot(`
+        - main:
+          - /children: deep-equal
+          - text: Volume
+          - slider "Volume 40"
+          - slider "Aria label"
+          - text: Brightness
+          - slider "Brightness 50": "50"
+          - text: Price
+          - slider "Price 0 0 minimum"
+          - slider "Price 0 0 maximum"
+          - slider "Distance minimum"
+          - slider "Distance maximum"
+          - text: Disabled
+          - slider "Disabled 20" [disabled]
+      `);
     });
   });
 });

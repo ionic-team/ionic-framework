@@ -646,3 +646,81 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
     });
   });
 });
+
+/**
+ * This behavior does not vary across modes/directions
+ */
+configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('input: focus'), () => {
+    test('should focus the native input when focus is called on the host', async ({ page }) => {
+      await page.setContent(`<ion-input label="Email"></ion-input>`, config);
+
+      await page.locator('ion-input').evaluate((el: HTMLIonInputElement) => el.focus());
+
+      await expect(page.locator('ion-input input')).toBeFocused();
+    });
+
+    /**
+     * The input is placed outside of `ion-content` so scroll assist does not
+     * scroll it into view, leaving only the browser's focus scrolling. The
+     * body does not scroll in Ionic, so the input is placed in a scroll
+     * container.
+     */
+    const SCROLL_CONTAINER = `
+      <div id="scroller" style="height: 200px; overflow: auto">
+        <div style="height: 2000px"></div>
+        <ion-input label="Email"></ion-input>
+      </div>
+    `;
+
+    test('should not scroll when focus is called on the host with preventScroll', async ({ page }) => {
+      await page.setContent(SCROLL_CONTAINER, config);
+
+      await page.locator('ion-input').evaluate((el: HTMLIonInputElement) => el.focus({ preventScroll: true }));
+
+      await expect(page.locator('ion-input input')).toBeFocused();
+
+      // WebKit can scroll a frame after focus, so the check waits for it.
+      await page.waitForChanges();
+
+      const scrollTop = await page.locator('#scroller').evaluate((el) => el.scrollTop);
+      expect(scrollTop).toBe(0);
+    });
+
+    /**
+     * Makes sure the scroll container scrolls on focus, so the test above
+     * fails if `preventScroll` stops reaching the native input.
+     */
+    test('should scroll when focus is called on the host without preventScroll', async ({ page }) => {
+      await page.setContent(SCROLL_CONTAINER, config);
+
+      await page.locator('ion-input').evaluate((el: HTMLIonInputElement) => el.focus());
+
+      await expect(page.locator('ion-input input')).toBeFocused();
+
+      await expect.poll(() => page.locator('#scroller').evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    });
+
+    test('should focus the input without selecting its value when the label is clicked', async ({ page, skip }) => {
+      /**
+       * Firefox selects the value of any input focused through a label
+       * click, so the caret placement only applies to Chromium and WebKit.
+       */
+      skip.browser('firefox', 'Firefox selects the value on label click');
+
+      await page.setContent(`<ion-input label="Email" value="hi@ionic.io"></ion-input>`, config);
+
+      /**
+       * The click lands on the label text area of the wrapper, where a user
+       * would click to focus the input.
+       */
+      await page.locator('ion-input label.input-wrapper').click({ position: { x: 5, y: 5 } });
+
+      const nativeInput = page.locator('ion-input input');
+      await expect(nativeInput).toBeFocused();
+
+      const hasSelection = await nativeInput.evaluate((el: HTMLInputElement) => el.selectionStart !== el.selectionEnd);
+      expect(hasSelection).toBe(false);
+    });
+  });
+});

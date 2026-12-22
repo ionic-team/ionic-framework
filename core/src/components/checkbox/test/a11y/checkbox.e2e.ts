@@ -107,3 +107,61 @@ configs({ directions: ['ltr'], modes: ['md'] }).forEach(({ title, config }) => {
     });
   });
 });
+
+/**
+ * This behavior does not vary across directions.
+ */
+configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('checkbox: accessibility tree'), () => {
+    test('should expose the name and checked state', async ({ page }) => {
+      await page.setContent(
+        `
+        <main>
+          <ion-checkbox>Unchecked</ion-checkbox>
+          <ion-checkbox checked="true">Checked</ion-checkbox>
+          <ion-checkbox indeterminate="true">Indeterminate</ion-checkbox>
+          <ion-checkbox disabled="true">Disabled</ion-checkbox>
+          <ion-checkbox aria-label="Aria label"></ion-checkbox>
+          <ion-checkbox helper-text="Helper text">With helper text</ion-checkbox>
+        </main>
+      `,
+        config
+      );
+
+      // The checkmark icon should not be announced
+      // TODO(FW-8172): the name should not include the helper text
+      await expect(page.locator('main')).toMatchAriaSnapshot(`
+        - main:
+          - /children: deep-equal
+          - checkbox "Unchecked" [checked=false]
+          - checkbox "Checked" [checked]
+          - checkbox "Indeterminate" [checked=mixed]
+          - checkbox "Disabled" [checked=false] [disabled]
+          - checkbox "Aria label" [checked=false]
+          - checkbox "With helper text Helper text" [checked=false]
+      `);
+    });
+  });
+
+  // TODO(FW-8172): switch to test() once the description resolves. The host's
+  // aria-describedby points at the hint text inside the shadow root, so it's empty.
+  test.describe(title('checkbox: accessible description'), () => {
+    test.fail('should describe the checkbox with the helper text', async ({ page }) => {
+      await page.setContent(
+        `<ion-checkbox helper-text="Helper text" error-text="Error text">Agree</ion-checkbox>`,
+        config
+      );
+
+      await expect(page.getByRole('checkbox')).toHaveAccessibleDescription('Helper text');
+    });
+
+    test.fail('should describe the checkbox with the error text when invalid', async ({ page }) => {
+      await page.setContent(
+        `<ion-checkbox class="ion-invalid ion-touched" helper-text="Helper text" error-text="Error text">Agree</ion-checkbox>`,
+        config
+      );
+
+      await expect(page.getByRole('checkbox')).toHaveAccessibleDescription('Error text');
+    });
+  });
+});

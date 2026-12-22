@@ -4,6 +4,17 @@ import { newSpecPage } from '@stencil/core/testing';
 import { Item } from '../item';
 
 describe('item', () => {
+  const newItemPage = async (html: string) => {
+    const page = await newSpecPage({ components: [Item], html });
+
+    // The slot-derived checks run in a raf after load, so let the frame
+    // callback fire before asserting on the rendered classes.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await page.waitForChanges();
+
+    return page.body.querySelector('ion-item')!;
+  };
+
   it('should change focusable option after switching button option status', async () => {
     const page = await newSpecPage({
       components: [Item],
@@ -20,18 +31,15 @@ describe('item', () => {
     expect(item).toHaveClass('ion-focusable');
   });
 
+  it('should be focusable when a select shares the item with another input', async () => {
+    const item = await newItemPage(
+      `<ion-item><ion-select label="Fruit"></ion-select><ion-input label="Name"></ion-input></ion-item>`
+    );
+
+    expect(item).toHaveClass('ion-focusable');
+  });
+
   describe('focus indicator room', () => {
-    const newItemPage = async (html: string) => {
-      const page = await newSpecPage({ components: [Item], html });
-
-      // The slotted-control check runs in a raf after load, so let the frame
-      // callback fire before asserting on the rendered class.
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      await page.waitForChanges();
-
-      return page.body.querySelector('ion-item')!;
-    };
-
     it('should reserve room for a control in the default slot of a multi-input item', async () => {
       const item = await newItemPage(
         `<ion-item><ion-checkbox>One</ion-checkbox><ion-checkbox>Two</ion-checkbox></ion-item>`
@@ -76,7 +84,7 @@ describe('item', () => {
   });
 
   describe('rtl', () => {
-    const newItemPage = async (html: string, documentDir?: 'rtl') => {
+    const newRtlItemPage = async (html: string, documentDir?: 'rtl') => {
       const page = await newSpecPage({ components: [Item], html: `<div></div>` });
       if (documentDir) {
         page.doc.documentElement.setAttribute('dir', documentDir);
@@ -86,17 +94,17 @@ describe('item', () => {
     };
 
     it('should set item-rtl when it declares rtl', async () => {
-      const item = await newItemPage(`<ion-item dir="rtl">Item</ion-item>`);
+      const item = await newRtlItemPage(`<ion-item dir="rtl">Item</ion-item>`);
       expect(item).toHaveClass('item-rtl');
     });
 
     it('should set item-rtl when an ancestor declares rtl', async () => {
-      const item = await newItemPage(`<div dir="rtl"><div><ion-item>Item</ion-item></div></div>`);
+      const item = await newRtlItemPage(`<div dir="rtl"><div><ion-item>Item</ion-item></div></div>`);
       expect(item).toHaveClass('item-rtl');
     });
 
     it('should not set item-rtl when an ancestor declares ltr in an rtl document', async () => {
-      const item = await newItemPage(`<div dir="ltr"><div><ion-item>Item</ion-item></div></div>`, 'rtl');
+      const item = await newRtlItemPage(`<div dir="ltr"><div><ion-item>Item</ion-item></div></div>`, 'rtl');
       expect(item).not.toHaveClass('item-rtl');
     });
   });
