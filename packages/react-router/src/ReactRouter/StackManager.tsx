@@ -529,8 +529,8 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
     const isBareSplatRoute = routePath === '*';
 
     // Handle same-view transitions (parameterized routes like /user/:id, container routes like /tabs/*,
-    // or a bare * catch-all). When entering === leaving, the view is already visible - skip transition
-    // to prevent flash
+    // or a bare * catch-all). When entering === leaving, skip the transition to prevent a flash, and
+    // reveal the page directly in case it was just swapped into the view.
     if (enteringViewItem === leavingViewItem) {
       if (isParameterizedRoute || isWildcardContainerRoute || isBareSplatRoute) {
         const updatedMatch = matchComponent(
@@ -569,8 +569,8 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
             enteringEl.classList.remove('can-go-back');
           }
 
-          // A commit still running for this page was started with older route info, and it
-          // sets the back button when it finishes, so re-apply this one afterwards.
+          // A commit still running for this page was started with older route info, and its
+          // transition may set the back button after this, so re-apply this one once it resolves.
           if (enteringEl === this.committingElement) {
             this.pendingCanGoBack = { element: enteringEl, canGoBack: !!routeInfo.pushedByRoute };
           }
