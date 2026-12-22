@@ -198,6 +198,9 @@ export class Platform {
 
   /**
    * Returns if this app is using right-to-left language direction or not.
+   * This only checks the document's `dir`. To resolve the direction for a
+   * specific element, including a `dir` set on one of its ancestors, use
+   * `isRTL(el)` from `@ionic/angular`.
    * We recommend the app's `index.html` file already has the correct `dir`
    * attribute value set, such as `<html dir="ltr">` or `<html dir="rtl">`.
    * [W3C: Structural markup and right-to-left text in HTML](http://www.w3.org/International/questions/qa-html-dir)
