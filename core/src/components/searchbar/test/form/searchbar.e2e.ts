@@ -166,6 +166,31 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       expect(await getFormData(page)).toEqual({ search: 'Test value' });
     });
 
+    test('should not be reachable with Tab when in a disabled fieldset', async ({ page }) => {
+      await page.setContent(
+        `
+        <button id="before">Before</button>
+        <form>
+          <fieldset disabled>
+            <ion-searchbar name="search" value="Test value" show-cancel-button="always"></ion-searchbar>
+          </fieldset>
+        </form>
+        <button id="after">After</button>
+      `,
+        config
+      );
+
+      const searchbar = page.locator('ion-searchbar');
+
+      await expect(searchbar.locator('.searchbar-clear-button')).toBeDisabled();
+      await expect(searchbar.locator('.searchbar-cancel-button')).toBeDisabled();
+
+      await page.locator('#before').focus();
+      await page.keyboard.press('Tab');
+
+      await expect(page.locator('#after')).toBeFocused();
+    });
+
     test('should report validity from the native input constraints', async ({ page }) => {
       await page.setContent(
         `
@@ -196,9 +221,17 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       await page.locator('ion-searchbar input').fill('Test value');
 
       const result = await page.locator('ion-searchbar').evaluate((el: HTMLIonSearchbarElement) => {
+        /**
+         * The outer form's reset event does not enter the shadow root, so
+         * this only counts the reset of the temporary form.
+         */
+        let nativeResets = 0;
+        el.shadowRoot!.addEventListener('reset', () => nativeResets++, true);
+
         el.closest('form')!.reset();
         const native = el.shadowRoot!.querySelector('input')!;
         return {
+          nativeResets,
           value: native.value,
           formAttribute: native.getAttribute('form'),
           shadowForm: el.shadowRoot!.querySelector('form'),
@@ -206,7 +239,7 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
         };
       });
 
-      expect(result).toEqual({ value: '', formAttribute: null, shadowForm: null, focused: true });
+      expect(result).toEqual({ nativeResets: 1, value: '', formAttribute: null, shadowForm: null, focused: true });
       await expect(page.locator('ion-searchbar')).toHaveJSProperty('value', '');
       expect(await getFormData(page)).toEqual({ search: '' });
     });

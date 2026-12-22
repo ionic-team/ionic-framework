@@ -36,11 +36,11 @@ import type { SearchbarChangeEventDetail, SearchbarInputEventDetail } from './se
  * @virtualProp {"ios" | "md"} mode - The mode determines the platform behaviors of the component.
  * @virtualProp {"ios" | "md" | "ionic"} theme - The theme determines the visual appearance of the component.
  *
- * @part container - The wrapper element that contains the native input, the icons and the buttons inside the searchbar field.
+ * @part container - The wrapper element that contains the native input, the search icon and the clear button. In the `"md"` and `"ionic"` themes it also contains the cancel button.
  * @part native - The native HTML input element.
- * @part search-icon - The search icon displayed at the start of the input.
- * @part clear-button - The button that clears the input.
- * @part cancel-button - The button that cancels the search.
+ * @part search-icon - The search icon. In the `"ios"` theme it is centered with the placeholder until the searchbar is focused or has a value. Only applies when `searchIcon` is not `false`.
+ * @part clear-button - The button that clears the input. Only applies when `showClearButton` is not `"never"`.
+ * @part cancel-button - The button that cancels the search. Only applies when `showCancelButton` is not `"never"`.
  */
 @Component({
   tag: 'ion-searchbar',
@@ -50,8 +50,10 @@ import type { SearchbarChangeEventDetail, SearchbarInputEventDetail } from './se
     ionic: 'searchbar.ionic.scss',
   },
   /**
-   * `delegatesFocus` is not used. Focus on the host is routed to the
-   * native input in `componentDidLoad` instead, matching `ion-input`.
+   * `delegatesFocus` is not used, so a click on the search icon or the
+   * padding around the input does not move focus into the searchbar.
+   * Focus on the host is routed to the native input in `componentDidLoad`
+   * instead.
    */
   shadow: true,
   formAssociated: true,
@@ -935,6 +937,7 @@ export class Searchbar implements ComponentInterface {
         // Screen readers should not announce button if it is not visible on screen
         aria-hidden={shouldShowCancelButton ? undefined : 'true'}
         type="button"
+        disabled={isDisabled}
         tabIndex={theme === 'ios' && !shouldShowCancelButton ? -1 : undefined}
         onMouseDown={this.onCancelSearchbar}
         onTouchStart={this.onCancelSearchbar}
@@ -1017,6 +1020,7 @@ export class Searchbar implements ComponentInterface {
               aria-label="reset"
               type="button"
               no-blur
+              disabled={isDisabled}
               class="searchbar-clear-button"
               part="clear-button"
               onPointerDown={this.clearButtonPressController.onPointerDown}
