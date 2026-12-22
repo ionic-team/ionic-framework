@@ -236,3 +236,84 @@ describe('ion-tabs', () => {
     expect(tabs.emitted().ionTabsDidChange.length).toEqual(1);
   });
 });
+
+describe('ion-tabs with router.go()', () => {
+  const TabsPage = {
+    components: { IonPage, IonTabs, IonRouterOutlet },
+    template: '<ion-page data-pageid="tabs"><ion-tabs><IonRouterOutlet /></ion-tabs></ion-page>',
+  };
+  const createPage = (name: string) => ({
+    components: { IonPage },
+    template: `<ion-page data-pageid="${name}"></ion-page>`,
+  });
+
+  const mountTabs = async () => {
+    const router = createRouter({
+      history: createWebHistory(process.env.BASE_URL),
+      routes: [
+        { path: '/', redirect: '/tabs/tab1' },
+        {
+          path: '/tabs/',
+          component: TabsPage,
+          children: [
+            { path: 'tab1', component: createPage('tab1') },
+            { path: 'tab1/child', component: createPage('tab1-child') },
+            { path: 'tab2', component: createPage('tab2') },
+          ],
+        },
+        { path: '/settings', component: createPage('settings') },
+      ],
+    });
+
+    router.push('/tabs/tab1');
+    await router.isReady();
+    const wrapper = mount(IonRouterOutlet, {
+      global: { plugins: [router, IonicVue] },
+    });
+    await waitForRouter();
+
+    return { router, wrapper };
+  };
+
+  const visiblePages = (wrapper: any) =>
+    wrapper
+      .findAll('[data-pageid]')
+      .filter((page: any) => !page.classes().includes('ion-page-hidden') && !page.classes().includes('ion-page-invisible'))
+      .map((page: any) => page.attributes('data-pageid'));
+
+  it('should show only the entering tab page when router.go() steps back over a page outside the tabs', async () => {
+    const { router, wrapper } = await mountTabs();
+
+    for (const path of ['/tabs/tab2', '/tabs/tab1/child', '/tabs/tab2', '/settings']) {
+      await router.push(path);
+      await waitForRouter();
+    }
+
+    router.go(-2);
+    await waitForRouter();
+
+    expect(visiblePages(wrapper)).toEqual(['tabs', 'tab1-child']);
+    // Still mounted, since going back reaches /tabs/tab2.
+    expect(wrapper.find('[data-pageid="tab2"]').exists()).toBe(true);
+  });
+
+  it('should show only the entering tab page after router.go() moves back and forth through tab history', async () => {
+    const { router, wrapper } = await mountTabs();
+
+    for (const path of ['/tabs/tab2', '/tabs/tab1', '/tabs/tab1/child', '/settings']) {
+      await router.push(path);
+      await waitForRouter();
+    }
+
+    router.back();
+    await waitForRouter();
+    router.go(-3);
+    await waitForRouter();
+    router.go(4);
+    await waitForRouter();
+    router.go(-1);
+    await waitForRouter();
+
+    expect(visiblePages(wrapper)).toEqual(['tabs', 'tab1-child']);
+  });
+});

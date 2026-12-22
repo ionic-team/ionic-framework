@@ -356,23 +356,24 @@ See https://ionicframework.com/docs/vue/navigation#ionpage for more information.
       /**
        * The lookups above can miss the page on screen, such as when
        * the route being left never showed its <ion-page> or is in
-       * another outlet. Hide that page instead, and keep it mounted
-       * when going back reaches it. Check ion-page-hidden rather than
-       * visibility, since a page still transitioning in is the one to leave.
+       * another outlet, or they find a page that's already hidden, as
+       * router.go() into tabs can. Hide the page on screen instead, and
+       * keep it mounted when going back reaches it. Check ion-page-hidden
+       * rather than visibility, since a page still transitioning in is
+       * the one to leave.
        */
+      const isOffScreen = (viewItem: any) =>
+        !viewItem?.ionPageElement ||
+        viewItem.ionPageElement.classList.contains("ion-page-hidden");
       const lastViewItem = viewStacks.findViewItemByPathname(
         routeInfo.lastPathname,
         id
       );
-      const leavingRouteOffScreen =
-        !!lastViewItem &&
-        (!lastViewItem.ionPageElement ||
-          lastViewItem.ionPageElement.classList.contains("ion-page-hidden"));
       let leavingPickedOnScreen = false;
       let leavingOnlyOnScreen = false;
       if (
-        leavingRouteOffScreen ||
-        !leavingViewItem?.ionPageElement ||
+        (lastViewItem && isOffScreen(lastViewItem)) ||
+        isOffScreen(leavingViewItem) ||
         leavingViewItem === enteringViewItem
       ) {
         const viewStack = viewStacks.getViewStack(id) ?? [];
