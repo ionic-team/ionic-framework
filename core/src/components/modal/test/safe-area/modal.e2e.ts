@@ -355,6 +355,74 @@ configs({ modes: ['ios', 'md'], directions: ['ltr'] }).forEach(({ title, config 
       expect(scrollPaddingBottom).toBe(TEST_ION_PADDING + TEST_SAFE_AREA_BOTTOM);
     });
 
+    test.describe('changing the footer after present', () => {
+      const getScrollPaddingBottom = (page: E2EPage) => {
+        return page.locator('ion-modal ion-content .inner-scroll').evaluate((el: Element) => {
+          return parseFloat(getComputedStyle(el).paddingBottom);
+        });
+      };
+
+      test('should add the scroll padding when the footer is removed', async ({ page }, testInfo) => {
+        testInfo.annotations.push({
+          type: 'issue',
+          description: 'https://github.com/ionic-team/ionic-framework/issues/31974',
+        });
+
+        const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+        await page.click('#fullscreen-modal');
+        await ionModalDidPresent.next();
+
+        expect(await getScrollPaddingBottom(page)).toBe(TEST_ION_PADDING);
+
+        await page.locator('ion-modal ion-footer').evaluate((el: HTMLElement) => el.remove());
+
+        await expect.poll(() => getScrollPaddingBottom(page)).toBe(TEST_ION_PADDING + TEST_SAFE_AREA_BOTTOM);
+      });
+
+      test('should remove the scroll padding when a footer is added', async ({ page }, testInfo) => {
+        testInfo.annotations.push({
+          type: 'issue',
+          description: 'https://github.com/ionic-team/ionic-framework/issues/31974',
+        });
+
+        const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+        await page.click('#fullscreen-modal-no-footer');
+        await ionModalDidPresent.next();
+
+        expect(await getScrollPaddingBottom(page)).toBe(TEST_ION_PADDING + TEST_SAFE_AREA_BOTTOM);
+
+        await page.locator('ion-modal ion-content').evaluate((el: HTMLElement) => {
+          el.insertAdjacentHTML('afterend', '<ion-footer><ion-toolbar></ion-toolbar></ion-footer>');
+        });
+
+        await expect.poll(() => getScrollPaddingBottom(page)).toBe(TEST_ION_PADDING);
+      });
+
+      test('should follow the footer when the whole page is replaced', async ({ page }, testInfo) => {
+        testInfo.annotations.push({
+          type: 'issue',
+          description: 'https://github.com/ionic-team/ionic-framework/issues/31974',
+        });
+
+        const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+        await page.click('#fullscreen-modal');
+        await ionModalDidPresent.next();
+
+        await page.locator('ion-modal').evaluate((el: HTMLElement) => {
+          const step = document.createElement('div');
+          step.className = 'ion-page';
+          step.innerHTML = '<ion-content class="ion-padding">Step 2</ion-content>';
+          el.replaceChildren(step);
+        });
+        await expect.poll(() => getScrollPaddingBottom(page)).toBe(TEST_ION_PADDING + TEST_SAFE_AREA_BOTTOM);
+
+        await page.locator('ion-modal ion-content').evaluate((el: HTMLElement) => {
+          el.insertAdjacentHTML('afterend', '<ion-footer><ion-toolbar></ion-toolbar></ion-footer>');
+        });
+        await expect.poll(() => getScrollPaddingBottom(page)).toBe(TEST_ION_PADDING);
+      });
+    });
+
     test('sheet modal at breakpoint 1 should keep top safe-area zeroed', async ({ page }, testInfo) => {
       testInfo.annotations.push({
         type: 'issue',
