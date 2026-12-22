@@ -84,10 +84,39 @@
     opacity: var(--placeholder-opacity);
   }
 
+  // The browser's own search cancel button and decoration are hidden so
+  // they do not take up space next to the clear button. Each pseudo-element
+  // has its own rule because a browser drops the whole rule when it does not
+  // recognize one of the pseudo-elements in a selector list.
   &::-webkit-search-cancel-button,
+  &::-webkit-search-decoration {
+    display: none;
+  }
+
   &::-ms-clear {
     display: none;
   }
+}
+
+// The global button styles do not reach inside the Shadow DOM, so the
+// resets the cancel and clear buttons relied on are repeated here. They
+// come before the button rules below so each theme can still override them.
+.searchbar-cancel-button,
+.searchbar-clear-button {
+  @include padding(0);
+  @include border-radius(0);
+
+  border: 0;
+
+  font-family: inherit;
+  font-style: inherit;
+  font-variant: inherit;
+
+  line-height: 1;
+
+  text-transform: none;
+
+  cursor: pointer;
 }
 
 .searchbar-cancel-button {

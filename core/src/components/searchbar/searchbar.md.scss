@@ -123,6 +123,6 @@
 // Searchbar in Toolbar
 // -----------------------------------------
 
-:host-context(ion-toolbar) {
+:host(.in-toolbar) {
   @include padding(3px, 7px);
 }

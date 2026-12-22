@@ -265,3 +265,18 @@ configs({ modes: ['md', 'ionic-md'], directions: ['ltr'] }).forEach(({ title, sc
     });
   });
 });
+
+/**
+ * This behavior does not vary across modes/directions
+ */
+configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('searchbar: focus'), () => {
+    test('should focus the native input when focus is called on the host', async ({ page }) => {
+      await page.setContent(`<ion-searchbar></ion-searchbar>`, config);
+
+      await page.locator('ion-searchbar').evaluate((el: HTMLIonSearchbarElement) => el.focus());
+
+      await expect(page.locator('ion-searchbar input')).toBeFocused();
+    });
+  });
+});

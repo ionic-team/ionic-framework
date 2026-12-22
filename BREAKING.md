@@ -32,6 +32,7 @@ This is a comprehensive list of the breaking changes introduced in the major ver
   - [Refresher](#version-10x-refresher)
   - [Route](#version-10x-route)
   - [Route Redirect](#version-10x-route-redirect)
+  - [Searchbar](#version-10x-searchbar)
   - [Select](#version-10x-select)
   - [Textarea](#version-10x-textarea)
 - [Framework Specific](#version-10x-framework-specific)
@@ -400,6 +401,45 @@ Converted `ion-route` to use [Shadow DOM](https://developer.mozilla.org/en-US/do
 Converted `ion-route-redirect` to use [Shadow DOM](https://developer.mozilla.org/en-US/docs/Web/Web_Components/Using_shadow_DOM).
 
 `ion-route-redirect` does not render any internal elements, so there are no Shadow Parts to target. Redirect definitions do not need to change. Any content placed inside of `ion-route-redirect` is no longer part of the rendered tree.
+
+<h4 id="version-10x-searchbar">Searchbar</h4>
+
+Converted `ion-searchbar` to use [Shadow DOM](https://developer.mozilla.org/en-US/docs/Web/Web_Components/Using_shadow_DOM).
+
+If you were targeting the internals of `ion-searchbar` in your CSS, you will need to target the `container`, `native`, `search-icon`, `clear-button`, or `cancel-button` [Shadow Parts](https://ionicframework.com/docs/theming/css-shadow-parts) instead, or use the provided CSS Variables.
+
+```diff
+-ion-searchbar .searchbar-input-container { }
++ion-searchbar::part(container) { }
+
+-ion-searchbar input { }
++ion-searchbar::part(native) { }
+
+-ion-searchbar .searchbar-search-icon { }
++ion-searchbar::part(search-icon) { }
+
+-ion-searchbar .searchbar-clear-button { }
++ion-searchbar::part(clear-button) { }
+
+-ion-searchbar .searchbar-cancel-button { }
++ion-searchbar::part(cancel-button) { }
+```
+
+The native `<input>` is no longer reachable with DOM queries such as `querySelector`. Use the `getInputElement()` method to access it instead:
+
+```diff
+- const nativeInput = ionSearchbar.querySelector('input');
++ const nativeInput = await ionSearchbar.getInputElement();
+```
+
+`ion-searchbar` is now the form control instead of its native `<input>`. `form.elements` returns the `ion-searchbar` element under its `name`, and selectors that reached the native input from the form, such as `form input`, no longer match it:
+
+```diff
+- const field = form.querySelector('input[name="search"]');
++ const field = form.elements.namedItem('search');
+```
+
+Calling `focus()` on the `ion-searchbar` element now focuses the native input and passes along focus options such as `preventScroll`.
 
 <h4 id="version-10x-select">Select</h4>
 

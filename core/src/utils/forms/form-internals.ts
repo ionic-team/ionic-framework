@@ -156,7 +156,7 @@ export const submitFormImplicitly = (internals: ElementInternals): void => {
     if (el instanceof HTMLInputElement) {
       return IMPLICIT_SUBMISSION_BLOCKING_TYPES.includes(el.type);
     }
-    return el.tagName === 'ION-INPUT';
+    return el.tagName === 'ION-INPUT' || el.tagName === 'ION-SEARCHBAR';
   });
 
   if (blockingFields.length === 1) {

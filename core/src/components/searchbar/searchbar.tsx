@@ -1,6 +1,25 @@
 import type { ComponentInterface, EventEmitter } from '@stencil/core';
-import { Component, Element, Event, Host, Listen, Method, Prop, State, Watch, forceUpdate, h } from '@stencil/core';
-import { createClearButtonPressController, syncValueOnPageRestore } from '@utils/forms';
+import {
+  AttachInternals,
+  Component,
+  Element,
+  Event,
+  Host,
+  Listen,
+  Method,
+  Prop,
+  State,
+  Watch,
+  forceUpdate,
+  h,
+} from '@stencil/core';
+import {
+  createClearButtonPressController,
+  resetNativeControls,
+  submitFormImplicitly,
+  syncFormInternals,
+  syncValueOnPageRestore,
+} from '@utils/forms';
 import { debounceEvent, raf, componentOnReady, inheritAttributes } from '@utils/helpers';
 import type { Attributes } from '@utils/helpers';
 import { isRTL } from '@utils/rtl';
@@ -16,6 +35,12 @@ import type { SearchbarChangeEventDetail, SearchbarInputEventDetail } from './se
 /**
  * @virtualProp {"ios" | "md"} mode - The mode determines the platform behaviors of the component.
  * @virtualProp {"ios" | "md" | "ionic"} theme - The theme determines the visual appearance of the component.
+ *
+ * @part container - The wrapper element that contains the native input, the icons and the buttons inside the searchbar field.
+ * @part native - The native HTML input element.
+ * @part search-icon - The search icon displayed at the start of the input.
+ * @part clear-button - The button that clears the input.
+ * @part cancel-button - The button that cancels the search.
  */
 @Component({
   tag: 'ion-searchbar',
@@ -24,7 +49,12 @@ import type { SearchbarChangeEventDetail, SearchbarInputEventDetail } from './se
     md: 'searchbar.md.scss',
     ionic: 'searchbar.ionic.scss',
   },
-  scoped: true,
+  /**
+   * `delegatesFocus` is not used. Focus on the host is routed to the
+   * native input in `componentDidLoad` instead, matching `ion-input`.
+   */
+  shadow: true,
+  formAssociated: true,
 })
 export class Searchbar implements ComponentInterface {
   private nativeInput?: HTMLInputElement;
@@ -43,6 +73,8 @@ export class Searchbar implements ComponentInterface {
   private focusedValue?: string | null;
 
   @Element() el!: HTMLIonSearchbarElement;
+
+  @AttachInternals() internals!: ElementInternals;
 
   @State() focused = false;
   @State() noAnimate = true;
@@ -142,7 +174,15 @@ export class Searchbar implements ComponentInterface {
   /**
    * If `true`, the user cannot interact with the input.
    */
-  @Prop() disabled = false;
+  @Prop({ reflect: true }) disabled = false;
+
+  /**
+   * The disabled state the browser reports through `formDisabledCallback`.
+   * This is `true` when the host has the `disabled` attribute or is inside a
+   * `<fieldset disabled>`. The browser does not disable a native input inside
+   * a shadow root along with the fieldset, so the state is tracked here instead.
+   */
+  @State() formDisabled = false;
 
   /**
    * A hint to the browser for which keyboard to display.
@@ -294,6 +334,22 @@ export class Searchbar implements ComponentInterface {
     if (inputEl && inputEl.value !== value) {
       inputEl.value = value;
     }
+
+    /**
+     * The form value is updated right away rather than after the next
+     * render, so a form submitted in the same frame, such as by pressing
+     * Enter, receives the current value.
+     */
+    syncFormInternals(this.internals, value, this.isDisabled, inputEl, this.name);
+  }
+
+  /**
+   * The form state is updated right away rather than after the next render,
+   * so a form submitted in the same frame sees the change.
+   */
+  @Watch('disabled')
+  protected disabledChanged() {
+    syncFormInternals(this.internals, this.getValue(), this.isDisabled, this.nativeInput, this.name);
   }
 
   @Watch('showCancelButton')
@@ -338,6 +394,48 @@ export class Searchbar implements ComponentInterface {
     this.loadTimeout = setTimeout(() => {
       this.noAnimate = false;
     }, 300);
+
+    /**
+     * The host is not focusable, so calling `focus()` on it directly would
+     * do nothing. It is routed to the native input, passing along any focus
+     * options such as `preventScroll`.
+     */
+    this.el.focus = (options?: FocusOptions) => {
+      this.nativeInput?.focus(options);
+    };
+  }
+
+  componentDidRender() {
+    /**
+     * Every constraint attribute on the native input is current after a
+     * render, so its validity reflects all of them.
+     */
+    syncFormInternals(this.internals, this.getValue(), this.isDisabled, this.nativeInput, this.name);
+  }
+
+  /**
+   * Called when the disabled state of the searchbar changes, including when
+   * an ancestor fieldset is disabled or enabled.
+   */
+  formDisabledCallback(disabled: boolean) {
+    this.formDisabled = disabled;
+  }
+
+  /**
+   * Called when the form state is restored.
+   * Restores the component's value.
+   */
+  formStateRestoreCallback(value: string) {
+    this.value = value;
+  }
+
+  /**
+   * Called when the form is reset.
+   * Resets the component's value.
+   */
+  formResetCallback() {
+    resetNativeControls([this.nativeInput]);
+    this.value = '';
   }
 
   disconnectedCallback() {
@@ -370,9 +468,7 @@ export class Searchbar implements ComponentInterface {
    */
   @Method()
   async setFocus() {
-    if (this.nativeInput) {
-      this.nativeInput.focus();
-    }
+    this.nativeInput?.focus();
   }
 
   /**
@@ -502,6 +598,23 @@ export class Searchbar implements ComponentInterface {
 
   private onChange = (ev: Event) => {
     this.emitValueChange(ev);
+  };
+
+  private onKeyDown = (ev: KeyboardEvent) => {
+    /**
+     * The native input has no form owner in the shadow root, so Enter
+     * submits the form here. The submission waits until the keydown finishes
+     * dispatching so any listener can cancel it with `preventDefault()`. An
+     * Enter that confirms an IME candidate is skipped. Safari reports it with
+     * `isComposing` false but `keyCode` 229.
+     */
+    if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229) {
+      setTimeout(() => {
+        if (!ev.defaultPrevented) {
+          submitFormImplicitly(this.internals);
+        }
+      });
+    }
   };
 
   /**
@@ -656,6 +769,14 @@ export class Searchbar implements ComponentInterface {
     return this.value || '';
   }
 
+  /**
+   * `true` when the searchbar is disabled directly or through an ancestor
+   * fieldset.
+   */
+  private get isDisabled() {
+    return this.disabled || this.formDisabled;
+  }
+
   private hasValue(): boolean {
     return this.getValue() !== '';
   }
@@ -700,7 +821,7 @@ export class Searchbar implements ComponentInterface {
       return false;
     }
 
-    if (theme === 'ionic' && this.disabled) {
+    if (theme === 'ionic' && this.isDisabled) {
       return false;
     }
 
@@ -794,7 +915,14 @@ export class Searchbar implements ComponentInterface {
   }
 
   render() {
-    const { cancelButtonText, autocapitalize, searchbarCancelIcon, searchbarClearIcon, searchbarSearchIcon } = this;
+    const {
+      cancelButtonText,
+      autocapitalize,
+      isDisabled,
+      searchbarCancelIcon,
+      searchbarClearIcon,
+      searchbarSearchIcon,
+    } = this;
     const animated = this.animated && config.getBoolean('animated', true);
     const theme = getIonTheme(this);
     const shouldShowCancelButton = this.shouldShowCancelButton();
@@ -811,6 +939,7 @@ export class Searchbar implements ComponentInterface {
         onMouseDown={this.onCancelSearchbar}
         onTouchStart={this.onCancelSearchbar}
         class="searchbar-cancel-button"
+        part="cancel-button"
       >
         <div aria-hidden="true">
           {theme === 'md' || theme === 'ionic' ? (
@@ -825,11 +954,12 @@ export class Searchbar implements ComponentInterface {
     return (
       <Host
         role="search"
-        aria-disabled={this.disabled ? 'true' : null}
+        data-focus-expand
+        aria-disabled={isDisabled ? 'true' : null}
         class={createColorClasses(this.color, {
           [theme]: true,
           'searchbar-animated': animated,
-          'searchbar-disabled': this.disabled,
+          'searchbar-disabled': isDisabled,
           'searchbar-no-animate': animated && this.noAnimate,
           'searchbar-has-value': this.hasValue(),
           'searchbar-left-aligned': this.shouldAlignLeft,
@@ -840,14 +970,16 @@ export class Searchbar implements ComponentInterface {
           [`searchbar-shape-${shape}`]: shape !== undefined,
           [`searchbar-size-${size}`]: size !== undefined,
           'in-toolbar': hostContext('ion-toolbar', this.el),
+          'in-toolbar-color': hostContext('ion-toolbar[color]', this.el),
         })}
       >
-        <div class="searchbar-input-container">
+        <div class="searchbar-input-container" part="container">
           <input
             aria-label="search text"
-            disabled={this.disabled}
+            disabled={isDisabled}
             ref={(el) => (this.nativeInput = el)}
             class="searchbar-input"
+            part="native"
             inputMode={this.inputmode}
             enterKeyHint={this.enterkeyhint}
             name={this.name}
@@ -855,6 +987,7 @@ export class Searchbar implements ComponentInterface {
             onChange={this.onChange}
             onBlur={this.onBlur}
             onFocus={this.onFocus}
+            onKeyDown={this.onKeyDown}
             minLength={this.minlength}
             maxLength={this.maxlength}
             placeholder={this.placeholder}
@@ -875,6 +1008,7 @@ export class Searchbar implements ComponentInterface {
               icon={searchbarSearchIcon}
               lazy={false}
               class="searchbar-search-icon"
+              part="search-icon"
             ></ion-icon>
           )}
 
@@ -884,6 +1018,7 @@ export class Searchbar implements ComponentInterface {
               type="button"
               no-blur
               class="searchbar-clear-button"
+              part="clear-button"
               onPointerDown={this.clearButtonPressController.onPointerDown}
               onPointerCancel={this.clearButtonPressController.release}
               onClick={() => this.onClearInput(true)}
