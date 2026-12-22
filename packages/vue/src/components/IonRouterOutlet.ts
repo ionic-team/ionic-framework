@@ -1,6 +1,5 @@
 import type { AnimationBuilder } from "@ionic/core/components";
 import {
-  printIonWarning,
   LIFECYCLE_DID_ENTER,
   LIFECYCLE_DID_LEAVE,
   LIFECYCLE_WILL_ENTER,
@@ -31,6 +30,20 @@ const isViewVisible = (enteringEl: HTMLElement) => {
     !enteringEl.classList.contains("ion-page-hidden") &&
     !enteringEl.classList.contains("ion-page-invisible")
   );
+};
+
+/**
+ * Set the class and aria-hidden together so screen readers skip
+ * hidden pages too.
+ */
+const hidePage = (ionPageEl: HTMLElement) => {
+  ionPageEl.classList.add("ion-page-hidden");
+  ionPageEl.setAttribute("aria-hidden", "true");
+};
+
+const showPage = (ionPageEl: HTMLElement) => {
+  ionPageEl.classList.remove("ion-page-invisible", "ion-page-hidden");
+  ionPageEl.removeAttribute("aria-hidden");
 };
 
 const viewDepthKey: InjectionKey<0> = Symbol(0);
@@ -73,6 +86,12 @@ export const IonRouterOutlet = /*@__PURE__*/ defineComponent({
      * leave hooks a second time.
      */
     let leftWithParent: any;
+
+    /**
+     * The view this outlet last transitioned in. It's the page to leave
+     * even while its own transition hasn't started and it's invisible.
+     */
+    let lastEnteredViewItem: any;
 
     // The base url for this router outlet
     let parentOutletPath: string;
@@ -158,7 +177,7 @@ export const IonRouterOutlet = /*@__PURE__*/ defineComponent({
         id
       );
 
-      return !!enteringViewItem;
+      return !!enteringViewItem?.ionPageElement;
     };
     const onStart = async () => {
       const routeInfo = ionRouter.getLeavingRouteInfo();
@@ -284,6 +303,28 @@ export const IonRouterOutlet = /*@__PURE__*/ defineComponent({
       return result;
     };
 
+    const canGoBackTo = (viewItem: any) => {
+      const routeInfos = [
+        ...ionRouter.getPreviousRouteInfos(),
+        ionRouter.getCurrentRouteInfo(),
+      ];
+      return routeInfos.some((routeInfo: any, i: number) => {
+        const nextRouteInfo = routeInfos[i + 1];
+        /**
+         * A push with a back direction unmounts the page it left,
+         * so that history entry doesn't keep its page around.
+         */
+        const leftByBackPush =
+          nextRouteInfo?.routerAction === "push" &&
+          nextRouteInfo.routerDirection === "back";
+        return (
+          nextRouteInfo !== undefined &&
+          !leftByBackPush &&
+          viewStacks.findViewItemByPathname(routeInfo.pathname, id) === viewItem
+        );
+      });
+    };
+
     const handlePageTransition = async () => {
       const routeInfo = ionRouter.getCurrentRouteInfo();
       const {
@@ -314,16 +355,6 @@ export const IonRouterOutlet = /*@__PURE__*/ defineComponent({
         enteringViewItem.matchedRoute.instances.default = enteringInstance;
       }
 
-      /**
-       * All views that can be transitioned to must have
-       * an `<ion-page>` element for transitions and lifecycle
-       * methods to work properly.
-       */
-      if (enteringEl === undefined) {
-        printIonWarning(`The view you are trying to render for path ${routeInfo.pathname} does not have the required <ion-page> component. Transitions and lifecycle methods may not work as expected.
-
-See https://ionicframework.com/docs/vue/navigation#ionpage for more information.`);
-      }
       if (enteringViewItem === leavingViewItem) return;
 
       if (!leavingViewItem && prevRouteLastPathname) {
@@ -332,6 +363,51 @@ See https://ionicframework.com/docs/vue/navigation#ionpage for more information.
           id
         );
       }
+
+      /**
+       * The lookups above can miss the page on screen, such as when
+       * the route being left never showed its <ion-page> or is in
+       * another outlet, or they find a page that's already hidden, as
+       * router.go() into tabs can. Hide the page on screen instead, and
+       * keep it mounted when going back reaches it. Check ion-page-hidden
+       * rather than visibility, since a page still transitioning in is
+       * the one to leave.
+       */
+      const isOffScreen = (viewItem: any) =>
+        !viewItem?.ionPageElement ||
+        viewItem.ionPageElement.classList.contains("ion-page-hidden");
+      const lastViewItem = viewStacks.findViewItemByPathname(
+        routeInfo.lastPathname,
+        id
+      );
+      let leavingPickedOnScreen = false;
+      let leavingOnlyOnScreen = false;
+      if (
+        (lastViewItem && isOffScreen(lastViewItem)) ||
+        isOffScreen(leavingViewItem) ||
+        leavingViewItem === enteringViewItem
+      ) {
+        const viewStack = viewStacks.getViewStack(id) ?? [];
+        const lastEnteredEl = lastEnteredViewItem?.ionPageElement;
+        const visibleViewItem =
+          lastEnteredViewItem !== enteringViewItem &&
+          lastEnteredEl &&
+          !lastEnteredEl.classList.contains("ion-page-hidden")
+            ? lastEnteredViewItem
+            : viewStack.find(
+                (viewItem: any) =>
+                  viewItem !== enteringViewItem &&
+                  viewItem.ionPageElement &&
+                  isViewVisible(viewItem.ionPageElement)
+              );
+        if (visibleViewItem) {
+          leavingViewItem = visibleViewItem;
+          leavingPickedOnScreen = true;
+          leavingOnlyOnScreen = canGoBackTo(visibleViewItem);
+        }
+      }
+
+      lastEnteredViewItem = enteringViewItem;
 
       const leavingViewAlreadyLeft =
         leavingViewItem !== undefined && leavingViewItem === leftWithParent;
@@ -412,39 +488,45 @@ See https://ionicframework.com/docs/vue/navigation#ionpage for more information.
           animationBuilder
         );
 
-        leavingEl.classList.add("ion-page-hidden");
-        leavingEl.setAttribute("aria-hidden", "true");
+        hidePage(leavingEl);
 
         const usingLinearNavigation = viewStacks.size() === 1;
 
-        if (routerAction === "replace") {
-          leavingViewItem.mount = false;
-          leavingViewItem.ionPageElement = undefined;
-          leavingViewItem.ionRoute = false;
-        } else if (
-          !(routerAction === "push" && routerDirection === "forward")
-        ) {
-          const shouldLeavingViewBeRemoved =
-            routerDirection !== "none" &&
-            leavingViewItem &&
-            enteringViewItem !== leavingViewItem;
-          if (shouldLeavingViewBeRemoved) {
+        if (!leavingOnlyOnScreen) {
+          if (routerAction === "replace") {
             leavingViewItem.mount = false;
             leavingViewItem.ionPageElement = undefined;
             leavingViewItem.ionRoute = false;
-
+          } else if (
+            !(routerAction === "push" && routerDirection === "forward") ||
             /**
-             * router.go() expects navigation to be
-             * linear. If an app is using multiple stacks then
-             * it is not using linear navigation. As a result, router.go()
-             * will not give the results that developers are expecting.
+             * Remove a page picked from the screen that going back
+             * can't reach, even on a forward push.
              */
-            if (usingLinearNavigation) {
-              viewStacks.unmountLeavingViews(id, enteringViewItem, delta);
+            leavingPickedOnScreen
+          ) {
+            const shouldLeavingViewBeRemoved =
+              routerDirection !== "none" &&
+              leavingViewItem &&
+              enteringViewItem !== leavingViewItem;
+            if (shouldLeavingViewBeRemoved) {
+              leavingViewItem.mount = false;
+              leavingViewItem.ionPageElement = undefined;
+              leavingViewItem.ionRoute = false;
+
+              /**
+               * router.go() expects navigation to be
+               * linear. If an app is using multiple stacks then
+               * it is not using linear navigation. As a result, router.go()
+               * will not give the results that developers are expecting.
+               */
+              if (usingLinearNavigation) {
+                viewStacks.unmountLeavingViews(id, enteringViewItem, delta);
+              }
             }
+          } else if (usingLinearNavigation) {
+            viewStacks.mountIntermediaryViews(id, leavingViewItem, delta);
           }
-        } else if (usingLinearNavigation) {
-          viewStacks.mountIntermediaryViews(id, leavingViewItem, delta);
         }
 
         if (!leavingViewAlreadyLeft) {
@@ -460,10 +542,10 @@ See https://ionicframework.com/docs/vue/navigation#ionpage for more information.
          * the entering element. Wrap it in an raf
          * in case ion-content's fullscreen callback
          * is running. Otherwise we'd have a flicker.
+         * Unhide it too, since a page that rendered late
+         * can be hidden while it waits in history.
          */
-        requestAnimationFrame(() =>
-          enteringEl.classList.remove("ion-page-invisible")
-        );
+        requestAnimationFrame(() => showPage(enteringEl));
       }
 
       fireLifecycle(
@@ -515,11 +597,38 @@ See https://ionicframework.com/docs/vue/navigation#ionpage for more information.
         viewStacks.add(enteringViewItem);
       }
 
-      if (!enteringViewItem.mount) {
+      /**
+       * A page that hasn't rendered its <ion-page> yet, including one
+       * router.go() remounted, transitions once it does.
+       */
+      if (!enteringViewItem.ionPageElement) {
         enteringViewItem.mount = true;
         enteringViewItem.registerCallback = () => {
-          handlePageTransition();
           enteringViewItem.registerCallback = undefined;
+
+          /**
+           * If the route moved on before this page rendered its
+           * <ion-page>, the current route's view runs the transition.
+           * Hide this page so it isn't picked as that transition's
+           * leaving view, and unmount it unless going back reaches it.
+           */
+          const currentViewItem = viewStacks.findViewItemByRouteInfo(
+            ionRouter.getCurrentRouteInfo(),
+            id
+          );
+          if (currentViewItem !== enteringViewItem) {
+            if (canGoBackTo(enteringViewItem)) {
+              hidePage(enteringViewItem.ionPageElement);
+            } else {
+              enteringViewItem.mount = false;
+              enteringViewItem.ionPageElement = undefined;
+              enteringViewItem.ionRoute = false;
+              components.value = viewStacks.getChildrenToRender(id);
+            }
+            return;
+          }
+
+          handlePageTransition();
         };
       } else {
         handlePageTransition();
@@ -650,6 +759,18 @@ See https://ionicframework.com/docs/vue/navigation#ionpage for more information.
         !oldIonPageEl.classList.contains("ion-page-invisible")
       ) {
         ionPageEl.classList.remove("ion-page-invisible");
+      } else if (
+        !oldIonPageEl &&
+        viewStacks.findViewItemByRouteInfo(
+          ionRouter.getCurrentRouteInfo(),
+          id
+        ) !== viewItem
+      ) {
+        /**
+         * A page router.go() remounted behind the current one
+         * renders without a transition, so hide it.
+         */
+        hidePage(ionPageEl);
       }
     };
     return {
