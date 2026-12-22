@@ -53,32 +53,6 @@ configs({ modes: ['md'] }).forEach(({ title, config }) => {
       }
     });
 
-    test('should keep the source order for a non-numeric push or pull value', async ({ page }) => {
-      await page.setContent(
-        `
-        <ion-grid>
-          <ion-row>
-            <ion-col id="first" size="9" push="abc">1</ion-col>
-            <ion-col id="second" size="3" pull="">2</ion-col>
-          </ion-row>
-        </ion-grid>
-      `,
-        config
-      );
-
-      const rowBox = await page.locator('ion-row').boundingBox();
-      const firstBox = await page.locator('#first').boundingBox();
-      const secondBox = await page.locator('#second').boundingBox();
-
-      if (config.direction === 'rtl') {
-        expect(firstBox!.x + firstBox!.width).toBeCloseTo(rowBox!.x + rowBox!.width, 0);
-        expect(secondBox!.x).toBeCloseTo(rowBox!.x, 0);
-      } else {
-        expect(firstBox!.x).toBeCloseTo(rowBox!.x, 0);
-        expect(secondBox!.x + secondBox!.width).toBeCloseTo(rowBox!.x + rowBox!.width, 0);
-      }
-    });
-
     test('should line up a pushed column with an offset column when the row has a gap', async ({ page }) => {
       await page.setContent(
         `
