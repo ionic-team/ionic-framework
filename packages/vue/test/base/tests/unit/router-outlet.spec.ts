@@ -515,6 +515,38 @@ describe('Routing', () => {
       expect(findPage(wrapper, 'tab1').attributes('aria-hidden')).toBeUndefined();
     });
 
+    it('should unmount a late page left by a back direction push', async () => {
+      const reveal: Record<string, () => void> = {};
+      const List = {
+        ...createEagerPage('list'),
+        setup() {
+          const ionRouter = useIonRouter();
+          return { goHome: () => ionRouter.navigate('/', 'back', 'push') };
+        }
+      };
+      const { router, wrapper } = await mountOutlet([
+        { path: '/', component: createEagerPage('home') },
+        { path: '/list', component: List },
+        { path: '/detail', component: createLatePage(reveal, 'detail') }
+      ]);
+
+      await router.push('/list');
+      await waitForRouter();
+      await router.push('/detail');
+      await flushPromises();
+      wrapper.findComponent(List).vm.goHome();
+      await waitForRouter();
+
+      reveal.detail();
+      await waitForRouter();
+
+      expectNoErrors();
+      expectRemoved(wrapper, 'detail');
+      // Still mounted, as it would be without the late page.
+      expectHidden(wrapper, 'list');
+      expectShown(wrapper, 'home');
+    });
+
     it('should unmount the page on screen when router.go() steps back past it', async () => {
       const reveal: Record<string, () => void> = {};
       const { router, wrapper } = await mountOutlet([
@@ -569,6 +601,39 @@ describe('Routing', () => {
       expectShown(wrapper, 'c');
       const outlet = wrapper.find('ion-router-outlet').element as any;
       expect(outlet.swipeHandler.canStart()).toBe(true);
+    });
+
+    it('should hide the pages router.go() remounts behind the current page', async () => {
+      const { router, wrapper } = await mountOutlet([
+        { path: '/', component: createEagerPage('home') },
+        { path: '/a', component: createEagerPage('a') },
+        { path: '/b', component: createEagerPage('b') },
+        { path: '/c', component: createEagerPage('c') }
+      ]);
+
+      await router.push('/a');
+      await waitForRouter();
+      await router.push('/b');
+      await waitForRouter();
+      await router.push('/c');
+      await waitForRouter();
+
+      router.go(-3);
+      await waitForRouter();
+      router.go(3);
+      await waitForRouter();
+
+      expectNoErrors();
+      expectHidden(wrapper, 'a');
+      expectHidden(wrapper, 'b');
+      expectShown(wrapper, 'c');
+
+      router.back();
+      await waitForRouter();
+
+      expectRemoved(wrapper, 'c');
+      expectShown(wrapper, 'b');
+      expect(findPage(wrapper, 'b').attributes('aria-hidden')).toBeUndefined();
     });
 
     it('should hide a superseded page that router.go() remounted when leaving it', async () => {
@@ -696,7 +761,7 @@ describe('Routing', () => {
       await router.push('/c');
       await waitForRouter();
 
-      // Remounts /a and /b without hiding them.
+      // Remounts /a and /b behind /c.
       router.go(-3);
       await waitForRouter();
       router.go(3);
