@@ -348,6 +348,19 @@ export class Menu implements ComponentInterface, MenuI {
   }
 
   /**
+   * Shift + Tab from the menu itself wraps to its last element. The focus
+   * trap cannot do this: it only sees focus land outside the menu, not the
+   * direction, and when nothing comes before the menu no focus event fires.
+   */
+  @Listen('keydown')
+  onShiftTabFromMenu(ev: KeyboardEvent) {
+    if (this._isOpen && ev.key === 'Tab' && ev.shiftKey && ev.target === this.el) {
+      ev.preventDefault();
+      focusLastDescendant(this.el);
+    }
+  }
+
+  /**
    * Returns `true` is the menu is open.
    */
   @Method()
@@ -454,6 +467,8 @@ export class Menu implements ComponentInterface, MenuI {
        * before we can run the code after that. We cache the value
        * here to avoid that.
        */
+      const lastFocus = this.lastFocus;
+
       focusFirstDescendant(el);
 
       /**
@@ -462,7 +477,7 @@ export class Menu implements ComponentInterface, MenuI {
        * already and pressed Shift + Tab, so we need to wrap to the
        * last descendant.
        */
-      if (this.lastFocus === doc.activeElement) {
+      if (lastFocus === doc.activeElement) {
         focusLastDescendant(el);
       }
     }
