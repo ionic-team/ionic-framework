@@ -278,5 +278,44 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
 
       await expect(page.locator('ion-searchbar input')).toBeFocused();
     });
+
+    /**
+     * The body does not scroll in Ionic, so the searchbar is placed in a
+     * scroll container below enough content to push it out of view.
+     */
+    const SCROLL_CONTAINER = `
+      <div id="scroller" style="height: 200px; overflow: auto">
+        <div style="height: 2000px"></div>
+        <ion-searchbar></ion-searchbar>
+      </div>
+    `;
+
+    test('should not scroll when focus is called on the host with preventScroll', async ({ page }) => {
+      await page.setContent(SCROLL_CONTAINER, config);
+
+      await page.locator('ion-searchbar').evaluate((el: HTMLIonSearchbarElement) => el.focus({ preventScroll: true }));
+
+      await expect(page.locator('ion-searchbar input')).toBeFocused();
+
+      // WebKit can scroll a frame after focus, so the check waits for it.
+      await page.waitForChanges();
+
+      const scrollTop = await page.locator('#scroller').evaluate((el) => el.scrollTop);
+      expect(scrollTop).toBe(0);
+    });
+
+    /**
+     * Makes sure the scroll container scrolls on focus, so the test above
+     * fails if `preventScroll` stops reaching the native input.
+     */
+    test('should scroll when focus is called on the host without preventScroll', async ({ page }) => {
+      await page.setContent(SCROLL_CONTAINER, config);
+
+      await page.locator('ion-searchbar').evaluate((el: HTMLIonSearchbarElement) => el.focus());
+
+      await expect(page.locator('ion-searchbar input')).toBeFocused();
+
+      await expect.poll(() => page.locator('#scroller').evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    });
   });
 });

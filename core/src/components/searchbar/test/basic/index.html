@@ -167,9 +167,10 @@
           function toggleDisabled() {
             var dynamicAttr = document.getElementById('dynamicAttr');
 
-            // Toggle animated attribute
-            const attrIsAnimated = dynamicAttr.getAttribute('disabled') === 'true' ? false : true;
-            dynamicAttr.setAttribute('disabled', attrIsAnimated);
+            // The searchbar is disabled whenever the attribute is present,
+            // whatever its value, so it is added or removed rather than set
+            // to "true" or "false".
+            dynamicAttr.toggleAttribute('disabled');
           }
 
           function toggleProp() {
