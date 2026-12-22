@@ -16,18 +16,28 @@ export const focusableQueryString =
   '[tabindex]:not([tabindex^="-"]):not([hidden]):not([disabled]), input:not([type=hidden]):not([tabindex^="-"]):not([hidden]):not([disabled]), textarea:not([tabindex^="-"]):not([hidden]):not([disabled]), button:not([tabindex^="-"]):not([hidden]):not([disabled]), select:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-checkbox:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-radio:not([tabindex^="-"]):not([hidden]):not([disabled]), .ion-focusable:not([tabindex^="-"]):not([hidden]):not([disabled]), .ion-focusable[disabled="false"]:not([tabindex^="-"]):not([hidden])';
 
 /**
- * Selects the element inside a shadow root that takes focus for its host.
- * It adds links to `focusableQueryString`, since a host that renders only
- * a link (e.g. `ion-button` or `ion-item` with `href`) is focused through it.
+ * Selects a link inside a shadow root. A host that renders only a link
+ * (e.g. `ion-button` or `ion-item` with `href`) is focused through it.
  */
-const innerFocusableQueryString = `${focusableQueryString}, a[href]:not([tabindex^="-"]):not([hidden])`;
+const innerLinkQueryString = 'a[href]:not([tabindex^="-"]):not([hidden])';
 
 /**
  * Returns the element in a host's shadow root that takes focus for the
  * host, or `null` if the host has no shadow root or nothing focusable in it.
+ * A link is only used when nothing matches `focusableQueryString`, since a
+ * host can render a hidden link before its real focus target (e.g. a
+ * collapsed `ion-breadcrumb` with `href` and its collapsed indicator).
  */
 export const getInnerFocusable = (host: HTMLElement): HTMLElement | null => {
-  return host.shadowRoot?.querySelector<HTMLElement>(innerFocusableQueryString) ?? null;
+  const shadowRoot = host.shadowRoot;
+  if (!shadowRoot) {
+    return null;
+  }
+
+  return (
+    shadowRoot.querySelector<HTMLElement>(focusableQueryString) ??
+    shadowRoot.querySelector<HTMLElement>(innerLinkQueryString)
+  );
 };
 
 /**
