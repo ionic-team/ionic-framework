@@ -1,5 +1,5 @@
 import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, ViewChild } from '@angular/core';
-import { IonContent, IonLabel, Platform } from '@ionic/angular';
+import { IonContent, IonLabel, isRTL } from '@ionic/angular';
 
 @Component({
   selector: 'app-rtl',
