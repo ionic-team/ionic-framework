@@ -1,4 +1,4 @@
-import { componentOnReady, getMode, menuController, setNonce } from '@ionic/react';
+import { componentOnReady, getMode, isRTL, menuController, setNonce } from '@ionic/react';
 import type { OverlayEventDetail, RangeValue, SelectInterface } from '@ionic/react';
 import { describe, expect, it } from 'vitest';
 
@@ -8,6 +8,7 @@ describe('core exports', () => {
     expect(componentOnReady).toEqual(expect.any(Function));
     expect(menuController.open).toEqual(expect.any(Function));
     expect(setNonce).toEqual(expect.any(Function));
+    expect(isRTL).toEqual(expect.any(Function));
   });
 
   it('should export the core types', () => {

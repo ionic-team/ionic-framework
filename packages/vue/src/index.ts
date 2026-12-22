@@ -44,6 +44,7 @@ export {
   IonicSlides,
   getPlatforms,
   isPlatform,
+  isRTL,
   menuController,
   getTimeGivenProgression,
   getIonPageElement,
