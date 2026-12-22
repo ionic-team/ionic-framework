@@ -44,6 +44,22 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       expect(await getFormData(page)).toEqual({ [name]: 'Test value' });
     });
 
+    test('should submit the value under a name set as a property', async ({ page }) => {
+      await page.setContent(
+        `
+        <form>
+          <ion-searchbar value="Test value"></ion-searchbar>
+        </form>
+      `,
+        config
+      );
+
+      await page.locator('ion-searchbar').evaluate((el: HTMLIonSearchbarElement) => (el.name = 'q'));
+      await page.waitForChanges();
+
+      expect(await getFormData(page)).toEqual({ q: 'Test value' });
+    });
+
     test('should be the form control returned by form.elements', async ({ page }) => {
       await page.setContent(
         `
@@ -208,6 +224,33 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       expect(isValid).toBe(false);
     });
 
+    test('should update validity when a constraint changes after load', async ({ page }) => {
+      await page.setContent(
+        `
+        <form>
+          <ion-searchbar name="search" type="text" value="not-an-email"></ion-searchbar>
+        </form>
+      `,
+        config
+      );
+
+      const searchbar = page.locator('ion-searchbar');
+
+      const getValidity = () => page.evaluate(() => document.querySelector('form')!.checkValidity());
+
+      expect(await getValidity()).toBe(true);
+
+      await searchbar.evaluate((el: HTMLIonSearchbarElement) => (el.type = 'email'));
+      await page.waitForChanges();
+
+      expect(await getValidity()).toBe(false);
+
+      await searchbar.evaluate((el: HTMLIonSearchbarElement) => (el.type = 'text'));
+      await page.waitForChanges();
+
+      expect(await getValidity()).toBe(true);
+    });
+
     test('should reset the value and the native input in place when the form is reset', async ({ page }) => {
       await page.setContent(
         `
@@ -309,6 +352,23 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       expect(await page.evaluate(() => (window as any).buttonClicked)).toBe(true);
     });
 
+    test('should not submit the form when the submit button is disabled', async ({ page }) => {
+      await page.setContent(
+        `
+        ${COUNT_SUBMISSIONS}
+        <form>
+          <ion-searchbar name="search"></ion-searchbar>
+          <button type="submit" disabled>Submit</button>
+        </form>
+      `,
+        config
+      );
+
+      await page.locator('ion-searchbar input').press('Enter');
+
+      expect(await getSubmitCount(page)).toBe(0);
+    });
+
     /**
      * A searchbar blocks implicit submission the same way a text field does,
      * so pressing Enter in either field of a form that also holds the other
@@ -332,7 +392,7 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       expect(await getSubmitCount(page)).toBe(0);
     });
 
-    test('should not submit the form when a keydown listener cancels Enter', async ({ page }) => {
+    test('should not submit the form when a keydown listener on the form cancels Enter', async ({ page }) => {
       await page.setContent(
         `
         ${COUNT_SUBMISSIONS}
@@ -345,6 +405,30 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
 
       await page.evaluate(() => {
         document.querySelector('form')!.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+          }
+        });
+      });
+
+      await page.locator('ion-searchbar input').press('Enter');
+
+      expect(await getSubmitCount(page)).toBe(0);
+    });
+
+    test('should not submit the form when a keydown listener on the searchbar cancels Enter', async ({ page }) => {
+      await page.setContent(
+        `
+        ${COUNT_SUBMISSIONS}
+        <form>
+          <ion-searchbar name="search"></ion-searchbar>
+        </form>
+      `,
+        config
+      );
+
+      await page.locator('ion-searchbar').evaluate((el: HTMLIonSearchbarElement) => {
+        el.addEventListener('keydown', (ev) => {
           if (ev.key === 'Enter') {
             ev.preventDefault();
           }
