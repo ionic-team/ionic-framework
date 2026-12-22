@@ -5,7 +5,7 @@ test.describe('RTL', () => {
     await page.goto('/standalone/rtl');
   });
 
-  test.describe('platform isRTL method', () => {
+  test.describe('isRTL function', () => {
     test('should use dir of nearest parent of given element', async ({ page }) => {
       await expect(page.locator('#right-label-result')).toHaveText('true');
       await expect(page.locator('#left-label-result')).toHaveText('false');

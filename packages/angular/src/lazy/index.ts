@@ -58,6 +58,7 @@ export {
   IonicSlides,
   getPlatforms,
   isPlatform,
+  isRTL,
   getTimeGivenProgression,
   getIonPageElement,
   componentOnReady,

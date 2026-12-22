@@ -14,11 +14,11 @@ export class RtlComponent implements AfterViewInit {
   rightLabelIsRTL?: boolean;
   leftLabelIsRTL?: boolean;
 
-  constructor(private platform: Platform, private cdr: ChangeDetectorRef) {}
+  constructor(private cdr: ChangeDetectorRef) {}
 
   ngAfterViewInit() {
-    this.rightLabelIsRTL = this.platform.isRTL(this.rightLabel.nativeElement);
-    this.leftLabelIsRTL = this.platform.isRTL(this.leftLabel.nativeElement);
+    this.rightLabelIsRTL = isRTL(this.rightLabel.nativeElement);
+    this.leftLabelIsRTL = isRTL(this.leftLabel.nativeElement);
     this.cdr.detectChanges();
   }
 }
