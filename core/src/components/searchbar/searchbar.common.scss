@@ -86,7 +86,9 @@
 
   // The global normalize styles do not reach inside the Shadow DOM, so
   // their spin button rule is repeated here. Without an auto height,
-  // Safari stretches the number input's spin buttons to fill the input.
+  // Safari stretches the number input's spin buttons to fill the input,
+  // and in Chrome the cursor over the decrement button changes from
+  // `default` to `text` at certain font sizes.
   &[type="number"]::-webkit-inner-spin-button,
   &[type="number"]::-webkit-outer-spin-button {
     height: auto;

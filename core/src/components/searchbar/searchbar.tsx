@@ -50,10 +50,9 @@ import type { SearchbarChangeEventDetail, SearchbarInputEventDetail } from './se
     ionic: 'searchbar.ionic.scss',
   },
   /**
-   * `delegatesFocus` is not used, so a click on the search icon or the
-   * padding around the input does not move focus into the searchbar.
-   * Focus on the host is routed to the native input in `componentDidLoad`
-   * instead.
+   * `delegatesFocus` is not used, so a click on the padding around the
+   * input does not move focus into the searchbar. Focus on the host is
+   * routed to the native input in `componentDidLoad` instead.
    */
   shadow: true,
   formAssociated: true,
@@ -920,18 +919,36 @@ export class Searchbar implements ComponentInterface {
     const {
       cancelButtonText,
       autocapitalize,
+      autocomplete,
+      autocorrect,
+      color,
+      enterkeyhint,
+      focused,
+      inheritedAttributes,
+      inputmode,
       isDisabled,
+      maxlength,
+      minlength,
+      name,
+      noAnimate,
+      placeholder,
       searchbarCancelIcon,
       searchbarClearIcon,
       searchbarSearchIcon,
+      shouldAlignLeft,
+      showCancelButton,
+      spellcheck,
+      type,
     } = this;
     const animated = this.animated && config.getBoolean('animated', true);
     const theme = getIonTheme(this);
     const shouldShowCancelButton = this.shouldShowCancelButton();
+    const shouldShowSearchIcon = this.shouldShowSearchIcon();
+    const shouldShowClearButton = this.shouldShowClearButton();
     const shape = this.getShape();
     const size = this.getSize();
 
-    const cancelButton = this.showCancelButton !== 'never' && (
+    const cancelButton = showCancelButton !== 'never' && (
       <button
         aria-label={cancelButtonText}
         // Screen readers should not announce button if it is not visible on screen
@@ -959,17 +976,17 @@ export class Searchbar implements ComponentInterface {
         role="search"
         data-focus-expand
         aria-disabled={isDisabled ? 'true' : null}
-        class={createColorClasses(this.color, {
+        class={createColorClasses(color, {
           [theme]: true,
           'searchbar-animated': animated,
           'searchbar-disabled': isDisabled,
-          'searchbar-no-animate': animated && this.noAnimate,
+          'searchbar-no-animate': animated && noAnimate,
           'searchbar-has-value': this.hasValue(),
-          'searchbar-left-aligned': this.shouldAlignLeft,
-          'searchbar-has-focus': this.focused,
-          'searchbar-should-show-search-icon': this.shouldShowSearchIcon(),
-          'searchbar-should-show-clear': this.shouldShowClearButton(),
-          'searchbar-should-show-cancel': this.shouldShowCancelButton(),
+          'searchbar-left-aligned': shouldAlignLeft,
+          'searchbar-has-focus': focused,
+          'searchbar-should-show-search-icon': shouldShowSearchIcon,
+          'searchbar-should-show-clear': shouldShowClearButton,
+          'searchbar-should-show-cancel': shouldShowCancelButton,
           [`searchbar-shape-${shape}`]: shape !== undefined,
           [`searchbar-size-${size}`]: size !== undefined,
           'in-toolbar': hostContext('ion-toolbar', this.el),
@@ -983,29 +1000,29 @@ export class Searchbar implements ComponentInterface {
             ref={(el) => (this.nativeInput = el)}
             class="searchbar-input"
             part="native"
-            inputMode={this.inputmode}
-            enterKeyHint={this.enterkeyhint}
-            name={this.name}
+            inputMode={inputmode}
+            enterKeyHint={enterkeyhint}
+            name={name}
             onInput={this.onInput}
             onChange={this.onChange}
             onBlur={this.onBlur}
             onFocus={this.onFocus}
             onKeyDown={this.onKeyDown}
-            minLength={this.minlength}
-            maxLength={this.maxlength}
-            placeholder={this.placeholder}
-            type={this.type}
+            minLength={minlength}
+            maxLength={maxlength}
+            placeholder={placeholder}
+            type={type}
             value={this.getValue()}
             autoCapitalize={autocapitalize === 'default' ? undefined : autocapitalize}
-            autoComplete={this.autocomplete}
-            autoCorrect={this.autocorrect ? 'on' : 'off'}
-            spellcheck={this.spellcheck}
-            {...this.inheritedAttributes}
+            autoComplete={autocomplete}
+            autoCorrect={autocorrect ? 'on' : 'off'}
+            spellcheck={spellcheck}
+            {...inheritedAttributes}
           />
 
           {(theme === 'md' || theme === 'ionic') && cancelButton}
 
-          {this.shouldShowSearchIcon() && (
+          {shouldShowSearchIcon && (
             <ion-icon
               aria-hidden="true"
               icon={searchbarSearchIcon}
@@ -1015,7 +1032,7 @@ export class Searchbar implements ComponentInterface {
             ></ion-icon>
           )}
 
-          {this.shouldShowClearButton() && (
+          {shouldShowClearButton && (
             <button
               aria-label="reset"
               type="button"

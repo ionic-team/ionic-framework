@@ -77,7 +77,7 @@ const focusElementInContext = <T extends HTMLElement>(
     const innerFocusable = shadowRoot.querySelector<HTMLElement>(focusableQueryString);
 
     // If the host has a setFocus() method, use it to delegate focus properly.
-    // This is needed for shadow DOM components like ion-input and ion-textarea that override
+    // This is needed for shadow DOM components like ion-input, ion-searchbar and ion-textarea that override
     // focus() to delegate to their inner native elements.
     const hasSetFocus = typeof (hostToFocus as any).setFocus === 'function';
     if (innerFocusable && hasSetFocus) {
