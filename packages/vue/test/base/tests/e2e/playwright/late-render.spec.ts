@@ -20,6 +20,9 @@ test.describe('Navigating while a page transitions in and the next page renders 
     await ionPageVisible(page, 'late-render-c');
     await ionPageHidden(page, 'late-render-a');
     await ionPageHidden(page, 'late-render-b');
+    // /delayed renders about 1.5s later, so check it renders hidden and /c stays shown.
+    await ionPageHidden(page, 'late-render-delayed');
+    await ionPageVisible(page, 'late-render-c');
   });
 
   test('should hide the page that was transitioning in when going back', async ({ page }) => {
@@ -41,5 +44,8 @@ test.describe('Navigating while a page transitions in and the next page renders 
 
     await ionPageVisible(page, 'late-render-c');
     await ionPageHidden(page, 'late-render-a');
+    // /delayed renders about 1.5s later, so check it renders hidden and /c stays shown.
+    await ionPageHidden(page, 'late-render-delayed');
+    await ionPageVisible(page, 'late-render-c');
   });
 });

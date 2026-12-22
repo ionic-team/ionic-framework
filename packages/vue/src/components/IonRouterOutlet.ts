@@ -1,6 +1,5 @@
 import type { AnimationBuilder } from "@ionic/core/components";
 import {
-  printIonWarning,
   LIFECYCLE_DID_ENTER,
   LIFECYCLE_DID_LEAVE,
   LIFECYCLE_WILL_ENTER,
@@ -31,6 +30,20 @@ const isViewVisible = (enteringEl: HTMLElement) => {
     !enteringEl.classList.contains("ion-page-hidden") &&
     !enteringEl.classList.contains("ion-page-invisible")
   );
+};
+
+/**
+ * Set the class and aria-hidden together so screen readers skip
+ * hidden pages too.
+ */
+const hidePage = (ionPageEl: HTMLElement) => {
+  ionPageEl.classList.add("ion-page-hidden");
+  ionPageEl.setAttribute("aria-hidden", "true");
+};
+
+const showPage = (ionPageEl: HTMLElement) => {
+  ionPageEl.classList.remove("ion-page-invisible", "ion-page-hidden");
+  ionPageEl.removeAttribute("aria-hidden");
 };
 
 const viewDepthKey: InjectionKey<0> = Symbol(0);
@@ -334,16 +347,6 @@ export const IonRouterOutlet = /*@__PURE__*/ defineComponent({
         enteringViewItem.matchedRoute.instances.default = enteringInstance;
       }
 
-      /**
-       * All views that can be transitioned to must have
-       * an `<ion-page>` element for transitions and lifecycle
-       * methods to work properly.
-       */
-      if (enteringEl === undefined) {
-        printIonWarning(`The view you are trying to render for path ${routeInfo.pathname} does not have the required <ion-page> component. Transitions and lifecycle methods may not work as expected.
-
-See https://ionicframework.com/docs/vue/navigation#ionpage for more information.`);
-      }
       if (enteringViewItem === leavingViewItem) return;
 
       if (!leavingViewItem && prevRouteLastPathname) {
@@ -477,8 +480,7 @@ See https://ionicframework.com/docs/vue/navigation#ionpage for more information.
           animationBuilder
         );
 
-        leavingEl.classList.add("ion-page-hidden");
-        leavingEl.setAttribute("aria-hidden", "true");
+        hidePage(leavingEl);
 
         const usingLinearNavigation = viewStacks.size() === 1;
 
@@ -535,10 +537,7 @@ See https://ionicframework.com/docs/vue/navigation#ionpage for more information.
          * Unhide it too, since a page that rendered late
          * can be hidden while it waits in history.
          */
-        requestAnimationFrame(() => {
-          enteringEl.classList.remove("ion-page-invisible", "ion-page-hidden");
-          enteringEl.removeAttribute("aria-hidden");
-        });
+        requestAnimationFrame(() => showPage(enteringEl));
       }
 
       fireLifecycle(
@@ -611,9 +610,7 @@ See https://ionicframework.com/docs/vue/navigation#ionpage for more information.
           );
           if (currentViewItem !== enteringViewItem) {
             if (canGoBackTo(enteringViewItem)) {
-              const ionPage = enteringViewItem.ionPageElement;
-              ionPage.classList.add("ion-page-hidden");
-              ionPage.setAttribute("aria-hidden", "true");
+              hidePage(enteringViewItem.ionPageElement);
             } else {
               enteringViewItem.mount = false;
               enteringViewItem.ionPageElement = undefined;
@@ -765,8 +762,7 @@ See https://ionicframework.com/docs/vue/navigation#ionpage for more information.
          * A page router.go() remounted behind the current one
          * renders without a transition, so hide it.
          */
-        ionPageEl.classList.add("ion-page-hidden");
-        ionPageEl.setAttribute("aria-hidden", "true");
+        hidePage(ionPageEl);
       }
     };
     return {

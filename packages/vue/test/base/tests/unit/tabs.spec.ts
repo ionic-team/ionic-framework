@@ -237,50 +237,52 @@ describe('ion-tabs', () => {
   });
 });
 
-describe('ion-tabs with router.go()', () => {
-  const TabsPage = {
-    components: { IonPage, IonTabs, IonRouterOutlet },
-    template: '<ion-page data-pageid="tabs"><ion-tabs><IonRouterOutlet /></ion-tabs></ion-page>',
-  };
-  const createPage = (name: string) => ({
-    components: { IonPage },
-    template: `<ion-page data-pageid="${name}"></ion-page>`,
+const TabsPage = {
+  components: { IonPage, IonTabs, IonRouterOutlet },
+  template: '<ion-page data-pageid="tabs"><ion-tabs><IonRouterOutlet /></ion-tabs></ion-page>',
+};
+const createPage = (name: string) => ({
+  components: { IonPage },
+  template: `<ion-page data-pageid="${name}"></ion-page>`,
+});
+
+const visiblePages = (wrapper: any) =>
+  wrapper
+    .findAll('[data-pageid]')
+    .filter((page: any) => !page.classes().includes('ion-page-hidden') && !page.classes().includes('ion-page-invisible'))
+    .map((page: any) => page.attributes('data-pageid'));
+
+const mountTabs = async () => {
+  const router = createRouter({
+    history: createWebHistory(process.env.BASE_URL),
+    routes: [
+      { path: '/', redirect: '/tabs/tab1' },
+      {
+        path: '/tabs/',
+        component: TabsPage,
+        children: [
+          { path: 'tab1', component: createPage('tab1') },
+          { path: 'tab1/child', component: createPage('tab1-child') },
+          { path: 'tab2', component: createPage('tab2') },
+        ],
+      },
+      { path: '/settings', component: createPage('settings') },
+      { path: '/page1', component: createPage('page1') },
+      { path: '/page2', component: createPage('page2') },
+    ],
   });
 
-  const mountTabs = async () => {
-    const router = createRouter({
-      history: createWebHistory(process.env.BASE_URL),
-      routes: [
-        { path: '/', redirect: '/tabs/tab1' },
-        {
-          path: '/tabs/',
-          component: TabsPage,
-          children: [
-            { path: 'tab1', component: createPage('tab1') },
-            { path: 'tab1/child', component: createPage('tab1-child') },
-            { path: 'tab2', component: createPage('tab2') },
-          ],
-        },
-        { path: '/settings', component: createPage('settings') },
-      ],
-    });
+  router.push('/tabs/tab1');
+  await router.isReady();
+  const wrapper = mount(IonRouterOutlet, {
+    global: { plugins: [router, IonicVue] },
+  });
+  await waitForRouter();
 
-    router.push('/tabs/tab1');
-    await router.isReady();
-    const wrapper = mount(IonRouterOutlet, {
-      global: { plugins: [router, IonicVue] },
-    });
-    await waitForRouter();
+  return { router, wrapper };
+};
 
-    return { router, wrapper };
-  };
-
-  const visiblePages = (wrapper: any) =>
-    wrapper
-      .findAll('[data-pageid]')
-      .filter((page: any) => !page.classes().includes('ion-page-hidden') && !page.classes().includes('ion-page-invisible'))
-      .map((page: any) => page.attributes('data-pageid'));
-
+describe('ion-tabs with router.go()', () => {
   it('should show only the entering tab page when router.go() steps back over a page outside the tabs', async () => {
     const { router, wrapper } = await mountTabs();
 
@@ -315,5 +317,72 @@ describe('ion-tabs with router.go()', () => {
     await waitForRouter();
 
     expect(visiblePages(wrapper)).toEqual(['tabs', 'tab1-child']);
+  });
+});
+
+describe('ion-tabs with pages outside the tabs', () => {
+  // Verifies fix for https://github.com/ionic-team/ionic-framework/issues/30164
+  it('should show only the entering tab when going to another tab from pages outside the tabs', async () => {
+    const { router, wrapper } = await mountTabs();
+
+    for (const path of ['/page1', '/page2', '/tabs/tab2']) {
+      await router.push(path);
+      await waitForRouter();
+    }
+
+    expect(visiblePages(wrapper)).toEqual(['tabs', 'tab2']);
+  });
+
+  // Verifies fix for https://github.com/ionic-team/ionic-framework/issues/30164
+  it('should show only the entering tab when returning to a visited tab from pages outside the tabs', async () => {
+    const { router, wrapper } = await mountTabs();
+
+    for (const path of ['/tabs/tab2', '/tabs/tab1', '/page1', '/page2', '/tabs/tab2']) {
+      await router.push(path);
+      await waitForRouter();
+    }
+
+    expect(visiblePages(wrapper)).toEqual(['tabs', 'tab2']);
+  });
+});
+
+// Verifies fix for https://github.com/ionic-team/ionic-framework/issues/30435
+describe('ion-tabs in a parameterized route', () => {
+  it('should hide the tabs page after visiting three tabs and leaving', async () => {
+    const router = createRouter({
+      history: createWebHistory(process.env.BASE_URL),
+      routes: [
+        { path: '/', component: createPage('home') },
+        {
+          path: '/dynamic/:id/',
+          component: TabsPage,
+          children: [
+            { path: 'a', component: createPage('a') },
+            { path: 'b', component: createPage('b') },
+            { path: 'c', component: createPage('c') },
+          ],
+        },
+      ],
+    });
+
+    router.push('/');
+    await router.isReady();
+    const wrapper = mount(IonRouterOutlet, {
+      global: { plugins: [router, IonicVue] },
+    });
+    await waitForRouter();
+
+    for (const path of ['/dynamic/123/a', '/dynamic/123/b', '/dynamic/123/c', '/']) {
+      await router.push(path);
+      await waitForRouter();
+    }
+
+    // The active tab stays shown inside the tabs page, so check the top-level pages.
+    const tabsPage = wrapper.find('[data-pageid="tabs"]');
+    expect(tabsPage.classes()).toContain('ion-page-hidden');
+    expect(tabsPage.attributes('aria-hidden')).toBe('true');
+    const homePage = wrapper.find('[data-pageid="home"]');
+    expect(homePage.classes()).not.toContain('ion-page-hidden');
+    expect(homePage.classes()).not.toContain('ion-page-invisible');
   });
 });

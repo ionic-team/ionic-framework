@@ -597,7 +597,7 @@ describe('Routing', () => {
       await waitForRouter();
 
       expectNoErrors();
-      expect(findPage(wrapper, 'b').exists()).toBe(true);
+      expectHidden(wrapper, 'b');
       expectShown(wrapper, 'c');
       const outlet = wrapper.find('ion-router-outlet').element as any;
       expect(outlet.swipeHandler.canStart()).toBe(true);
@@ -671,6 +671,7 @@ describe('Routing', () => {
 
       expectNoErrors();
       expectHidden(wrapper, 'b');
+      expectHidden(wrapper, 'a');
       expectShown(wrapper, 'd');
     });
 
@@ -773,6 +774,8 @@ describe('Routing', () => {
 
       expectNoErrors();
       expectHidden(wrapper, 'c');
+      expectHidden(wrapper, 'a');
+      expectHidden(wrapper, 'b');
       expectShown(wrapper, 'm');
     });
   });
