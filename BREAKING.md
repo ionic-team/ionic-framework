@@ -403,7 +403,7 @@ Converted `ion-route-redirect` to use [Shadow DOM](https://developer.mozilla.org
 
 <h4 id="version-10x-select">Select</h4>
 
-- The `ion-focusable` class is no longer added to `ion-select`. As a result, the `ion-focused` class is no longer applied to the host when the select receives keyboard focus. Use the `has-focus` class instead, which is applied whenever the select is focused, whether via keyboard or pointer, in line with `ion-input` and `ion-textarea`:
+- `ion-select` no longer receives the `ion-focused` class when it is focused with the keyboard. Use the `has-focus` class instead, which is added whenever the select is focused, by keyboard or pointer, matching `ion-input` and `ion-textarea`:
 
   ```diff
   - ion-select.ion-focused {
