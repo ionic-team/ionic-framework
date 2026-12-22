@@ -221,7 +221,8 @@ export class Col implements ComponentInterface {
    * to the end of the total available.
    *
    * @deprecated Use the combination of `size` and `order` properties to achieve
-   * the same effect.
+   * the same effect, or `offset` when the column only needs to move toward the
+   * end of the row.
    */
   @Prop() push?: string;
 
@@ -231,7 +232,8 @@ export class Col implements ComponentInterface {
    * it should shift to the end of the total available.
    *
    * @deprecated Use the combination of `size` and `order` properties to achieve
-   * the same effect.
+   * the same effect, or `offset` when the column only needs to move toward the
+   * end of the row.
    */
   @Prop() pushXs?: string;
 
@@ -241,7 +243,8 @@ export class Col implements ComponentInterface {
    * it should shift to the end of the total available.
    *
    * @deprecated Use the combination of `size` and `order` properties to achieve
-   * the same effect.
+   * the same effect, or `offset` when the column only needs to move toward the
+   * end of the row.
    */
   @Prop() pushSm?: string;
 
@@ -251,7 +254,8 @@ export class Col implements ComponentInterface {
    * it should shift to the end of the total available.
    *
    * @deprecated Use the combination of `size` and `order` properties to achieve
-   * the same effect.
+   * the same effect, or `offset` when the column only needs to move toward the
+   * end of the row.
    */
   @Prop() pushMd?: string;
 
@@ -261,7 +265,8 @@ export class Col implements ComponentInterface {
    * it should shift to the end of the total available.
    *
    * @deprecated Use the combination of `size` and `order` properties to achieve
-   * the same effect.
+   * the same effect, or `offset` when the column only needs to move toward the
+   * end of the row.
    */
   @Prop() pushLg?: string;
 
@@ -271,7 +276,8 @@ export class Col implements ComponentInterface {
    * it should shift to the end of the total available.
    *
    * @deprecated Use the combination of `size` and `order` properties to achieve
-   * the same effect.
+   * the same effect, or `offset` when the column only needs to move toward the
+   * end of the row.
    */
   @Prop() pushXl?: string;
 
