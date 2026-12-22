@@ -214,7 +214,12 @@ export class Breadcrumb implements ComponentInterface {
       target,
     } = this;
     const clickable = this.isClickable();
-    const tabindexAttributes = this.tabindexController?.attributes ?? {};
+    /**
+     * A collapsed breadcrumb hides its native element, so it is also taken
+     * out of the tab order. Otherwise code that looks for a focusable element
+     * in the shadow root, such as the overlay focus trap, picks the hidden link.
+     */
+    const tabindexAttributes = collapsed ? { tabindex: '-1' } : this.tabindexController?.attributes ?? {};
     const TagType = this.href === undefined ? 'span' : ('a' as any);
 
     // Links can still be tabbed to when set to disabled if they have an href
