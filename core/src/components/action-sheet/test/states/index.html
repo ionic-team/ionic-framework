@@ -28,14 +28,10 @@
 
       <ion-content class="ion-padding">
         <button class="expand" id="basic" onclick="presentBasic()">Basic</button>
+        <button class="expand" id="destructive" onclick="presentDestructive()">Destructive</button>
       </ion-content>
     </ion-app>
 
-    <style>
-      #delete-button {
-        color: #eb445a;
-      }
-    </style>
     <script>
       window.addEventListener('ionActionSheetDidDismiss', function (e) {
         console.log('didDismiss', e);
@@ -75,8 +71,48 @@
 
         await actionSheet.present();
 
-        // Swap the first button's label to "Hovered" while it's hovered so
-        // the state is obvious.
+        showHoverLabel(actionSheet);
+      }
+
+      async function presentDestructive() {
+        const actionSheet = await actionSheetController.create({
+          header: 'Albums',
+          subHeader: 'This is a sub header inside of an action sheet',
+          buttons: [
+            {
+              text: 'Destructive',
+              icon: 'trash',
+              role: 'destructive',
+            },
+            {
+              text: 'Activated',
+              icon: 'trash',
+              role: 'destructive',
+              cssClass: 'ion-activated',
+            },
+            {
+              text: 'Focused',
+              icon: 'trash',
+              role: 'destructive',
+              cssClass: 'ion-focused',
+            },
+            {
+              text: 'Disabled',
+              icon: 'trash',
+              role: 'destructive',
+              disabled: true,
+            },
+          ],
+        });
+
+        await actionSheet.present();
+
+        showHoverLabel(actionSheet);
+      }
+
+      // Swap the first button's label to "Hovered" while it's hovered so
+      // the state is obvious.
+      function showHoverLabel(actionSheet) {
         const defaultButton = actionSheet.querySelector('button.action-sheet-button');
         const label = defaultButton?.querySelector('.action-sheet-button-label');
 

@@ -3,6 +3,98 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [9.1.1](https://github.com/ionic-team/ionic-framework/compare/v9.1.0...v9.1.1) (2026-12-16)
+
+**Note:** Version bump only for package @ionic/react
+
+
+
+
+
+# [9.1.0](https://github.com/ionic-team/ionic-framework/compare/v9.0.16...v9.1.0) (2026-12-09)
+
+### Features
+
+* **angular, react, vue:** export additional core APIs ([#31864](https://github.com/ionic-team/ionic-framework/issues/31864)) ([022d036](https://github.com/ionic-team/ionic-framework/commit/022d0365357b746d188e9e88f740bec2de9b973a))
+* **haptics:** add a cancelable ionHaptic event ([#31812](https://github.com/ionic-team/ionic-framework/issues/31812)) ([bd0ba66](https://github.com/ionic-team/ionic-framework/commit/bd0ba66af79792483e67d29feb426412d690b0ff)), closes [#28719](https://github.com/ionic-team/ionic-framework/issues/28719) [#31724](https://github.com/ionic-team/ionic-framework/issues/31724)
+* **range:** report which knob moved in knob move events ([#31754](https://github.com/ionic-team/ionic-framework/issues/31754)) ([79f9891](https://github.com/ionic-team/ionic-framework/commit/79f98911160541892b92d96c367b4bded0e1b117)), closes [#25216](https://github.com/ionic-team/ionic-framework/issues/25216) [#30952](https://github.com/ionic-team/ionic-framework/issues/30952)
+
+
+## [9.0.16](https://github.com/ionic-team/ionic-framework/compare/v9.0.15...v9.0.16) (2026-12-09)
+
+### Bug Fixes
+
+* **react:** keep an IonPage in a modal from taking over the route ([#31865](https://github.com/ionic-team/ionic-framework/issues/31865)) ([e4078c2](https://github.com/ionic-team/ionic-framework/commit/e4078c2a51eb39007da8f6bb95ebb5f5ff3a911b))
+
+
+## [9.0.15](https://github.com/ionic-team/ionic-framework/compare/v9.0.14...v9.0.15) (2026-12-02)
+
+### Bug Fixes
+
+* **react-router:** keep pages in back history mounted after a replace ([#31827](https://github.com/ionic-team/ionic-framework/issues/31827)) ([35281e5](https://github.com/ionic-team/ionic-framework/commit/35281e5720eb2ec6850bd50a97ecf78e7eeee79c)), closes [#31815](https://github.com/ionic-team/ionic-framework/issues/31815)
+* **react:** select tabs from IonTabsContext without a router outlet ([#31830](https://github.com/ionic-team/ionic-framework/issues/31830)) ([33b8c7e](https://github.com/ionic-team/ionic-framework/commit/33b8c7e42087c4def7808466ec64f6bd439441eb)), closes [#30037](https://github.com/ionic-team/ionic-framework/issues/30037)
+
+
+## [9.0.14](https://github.com/ionic-team/ionic-framework/compare/v9.0.13...v9.0.14) (2026-11-25)
+
+**Note:** Version bump only for package @ionic/react
+
+
+
+
+
+## [9.0.13](https://github.com/ionic-team/ionic-framework/compare/v9.0.12...v9.0.13) (2026-11-20)
+
+### Bug Fixes
+
+* **deps:** update ionicons to v8.1.1 for svg sanitization fix ([#31790](https://github.com/ionic-team/ionic-framework/issues/31790)) ([2040b22](https://github.com/ionic-team/ionic-framework/commit/2040b22afd8a8236ebe6444ef52db88ffcff2118)), closes [#31789](https://github.com/ionic-team/ionic-framework/issues/31789)
+
+
+## [9.0.12](https://github.com/ionic-team/ionic-framework/compare/v9.0.11...v9.0.12) (2026-11-17)
+
+**Note:** Version bump only for package @ionic/react
+
+
+
+
+
+## [9.0.11](https://github.com/ionic-team/ionic-framework/compare/v9.0.10...v9.0.11) (2026-11-11)
+
+### Bug Fixes
+
+* **react-router:** show page that mounts during a navigation ([#31718](https://github.com/ionic-team/ionic-framework/issues/31718)) ([c6680bb](https://github.com/ionic-team/ionic-framework/commit/c6680bb8d22faae7a27c93ba0b73f6a44096ca4e)), closes [#31696](https://github.com/ionic-team/ionic-framework/issues/31696) [#28878](https://github.com/ionic-team/ionic-framework/issues/28878)
+
+
+## [9.0.10](https://github.com/ionic-team/ionic-framework/compare/v9.0.9...v9.0.10) (2026-10-28)
+
+**Note:** Version bump only for package @ionic/react
+
+
+
+
+
+## [9.0.9](https://github.com/ionic-team/ionic-framework/compare/v9.0.8...v9.0.9) (2026-10-21)
+
+**Note:** Version bump only for package @ionic/react
+
+
+
+
+
+## [9.0.8](https://github.com/ionic-team/ionic-framework/compare/v9.0.7...v9.0.8) (2026-10-14)
+
+### Bug Fixes
+
+* **react-router:** stop hidden views from re-rendering on every navigation ([#31541](https://github.com/ionic-team/ionic-framework/issues/31541)) ([4ae0196](https://github.com/ionic-team/ionic-framework/commit/4ae01961e8ed65e26369e09d478fabeffba5ed6d)), closes [#31528](https://github.com/ionic-team/ionic-framework/issues/31528)
+
+
+## [9.0.7](https://github.com/ionic-team/ionic-framework/compare/v9.0.6...v9.0.7) (2026-10-07)
+
+### Bug Fixes
+
+* **react:** prevent error when an outlet unmounts before it's ready ([#31517](https://github.com/ionic-team/ionic-framework/issues/31517)) ([d5bab2e](https://github.com/ionic-team/ionic-framework/commit/d5bab2e89548311b2e3f62b5fe2be477685cb06d)), closes [#31513](https://github.com/ionic-team/ionic-framework/issues/31513)
+
+
 ## [9.0.6](https://github.com/ionic-team/ionic-framework/compare/v9.0.5...v9.0.6) (2026-09-30)
 
 **Note:** Version bump only for package @ionic/react

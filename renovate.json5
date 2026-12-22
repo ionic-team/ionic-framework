@@ -62,6 +62,25 @@
     },
     {
       /**
+       * Automerge minor and patch updates once CI passes. Majors still need
+       * a review. With platformAutomerge off, Renovate merges the PR itself
+       * and waits for every check, including ones that aren't required.
+       */
+      matchPackageNames: [
+        "vitest",
+        "@playwright/test",
+        "@axe-core/playwright",
+        "playwright-core",
+        "@types/node",
+        "github/codeql-action",
+        "actions/*"
+      ],
+      matchUpdateTypes: ["minor", "patch"],
+      automerge: true,
+      platformAutomerge: false
+    },
+    {
+      /**
        * The built-in Docker manager tracks the mcr.microsoft.com/playwright tag
        * against the container registry, which lags the npm release by about a day.
        * That lag decouples the Dockerfile from the npm bump: the update either
@@ -121,6 +140,19 @@
       enabled: false
     },
     {
+      matchFileNames: [
+        "packages/angular/**",
+        "packages/angular-server/**",
+        "packages/react/**",
+        "packages/react-router/**",
+        "packages/vue/**",
+        "packages/vue-router/**"
+      ],
+      // Only lock file maintenance runs for the Ionic packages and their test apps.
+      matchUpdateTypes: ["!lockFileMaintenance"],
+      enabled: false
+    },
+    {
       /**
        * Group Node version updates into a single PR to update 
        * the workflows and core package.json simultaneously.
@@ -147,17 +179,19 @@
     }
   ],
   dependencyDashboard: false,
+  /**
+   * Refresh every lock file within its existing ranges once a month,
+   * in a single PR.
+   */
+  lockFileMaintenance: {
+    enabled: true,
+    rebaseWhen: "behind-base-branch",
+    schedule: ["before 11am on the first day of the month"]
+  },
   rebaseWhen: "never",
   schedule: ["every weekday before 11am"],
   semanticCommits: "enabled",
   ignorePaths: [
-    // Ionic Packages
-    "packages/angular",
-    "packages/angular-server",
-    "packages/react",
-    "packages/react-router",
-    "packages/vue",
-    "packages/vue-router",
     "docs",
     // Local Development Scripts
     "core/custom-rules",
