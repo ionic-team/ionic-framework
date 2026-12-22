@@ -291,6 +291,16 @@ The native `<input>` is no longer reachable with DOM queries such as `querySelec
 +form ion-input:invalid { }
 ```
 
+Any `disabled` attribute on `ion-input` now disables it, whatever its value. `disabled="false"` disables the input and leaves its value out of the form data. To keep it enabled, remove the attribute or set the `disabled` property instead:
+
+```diff
+- <ion-input disabled="false"></ion-input>
++ <ion-input></ion-input>
+
+- <ion-input [attr.disabled]="isDisabled"></ion-input>
++ <ion-input [disabled]="isDisabled"></ion-input>
+```
+
 Calling `focus()` on the `ion-input` element now focuses the native input and passes along focus options such as `preventScroll`.
 
 When a label is passed to the `label` slot, `ion-input` no longer assigns an `id` to the slotted element or references it with `aria-labelledby`. The text of the slotted label is set as the `aria-label` of the native input instead. Hidden content is left out, and an `aria-label` on the slotted label or an element inside it is used in place of that element's text.
@@ -439,6 +449,30 @@ The native `<input>` is no longer reachable with DOM queries such as `querySelec
 + const field = form.elements.namedItem('search');
 ```
 
+Any `disabled` attribute on `ion-searchbar` now disables it, whatever its value. `disabled="false"` disables the searchbar and leaves its value out of the form data. To keep it enabled, remove the attribute or set the `disabled` property instead:
+
+```diff
+- <ion-searchbar disabled="false"></ion-searchbar>
++ <ion-searchbar></ion-searchbar>
+
+- <ion-searchbar [attr.disabled]="isDisabled"></ion-searchbar>
++ <ion-searchbar [disabled]="isDisabled"></ion-searchbar>
+```
+
+The native `search` and `change` events of the `<input>` no longer reach `ion-searchbar` or its ancestors. Listen for `ionChange` instead, or for a `keydown` of Enter to respond to the keyboard's search key:
+
+```diff
+- ionSearchbar.addEventListener('change', onChange);
++ ionSearchbar.addEventListener('ionChange', onChange);
+
+- ionSearchbar.addEventListener('search', onSearch);
++ ionSearchbar.addEventListener('keydown', (ev) => {
++   if (ev.key === 'Enter') {
++     onSearch();
++   }
++ });
+```
+
 Calling `focus()` on the `ion-searchbar` element now focuses the native input and passes along focus options such as `preventScroll`.
 
 <h4 id="version-10x-select">Select</h4>
@@ -474,6 +508,16 @@ The internal wrappers that Ionic 9 introduced are no longer reachable as descend
 ```
 
 To style the wrappers themselves rather than the slotted content, use `ion-textarea::part(start)` and `ion-textarea::part(end)`.
+
+Any `disabled` attribute on `ion-textarea` now disables it, whatever its value. `disabled="false"` disables the textarea and leaves its value out of the form data. To keep it enabled, remove the attribute or set the `disabled` property instead:
+
+```diff
+- <ion-textarea disabled="false"></ion-textarea>
++ <ion-textarea></ion-textarea>
+
+- <ion-textarea [attr.disabled]="isDisabled"></ion-textarea>
++ <ion-textarea [disabled]="isDisabled"></ion-textarea>
+```
 
 <h2 id="version-10x-framework-specific">Framework Specific</h2>
 
