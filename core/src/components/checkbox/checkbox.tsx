@@ -1,6 +1,7 @@
 import type { ComponentInterface, EventEmitter } from '@stencil/core';
-import { Build, Component, Element, Event, Host, Method, Prop, State, forceUpdate, h } from '@stencil/core';
-import { checkInvalidState, createItemMultipleInputsObserver } from '@utils/forms';
+import { Build, Component, Element, Event, Host, Listen, Method, Prop, State, forceUpdate, h } from '@stencil/core';
+import type { ClickController } from '@utils/forms';
+import { checkInvalidState, createClickController, createItemMultipleInputsObserver } from '@utils/forms';
 import type { Attributes } from '@utils/helpers';
 import { inheritAriaAttributes, renderHiddenInput } from '@utils/helpers';
 import { createColorClasses, hostContext } from '@utils/theme';
@@ -42,6 +43,8 @@ export class Checkbox implements ComponentInterface {
   private inheritedAttributes: Attributes = {};
   private validationObserver?: MutationObserver;
   private itemFocusObserver?: MutationObserver;
+  private clickController?: ClickController;
+  private nativeInput?: HTMLInputElement;
 
   @Element() el!: HTMLIonCheckboxElement;
 
@@ -217,6 +220,8 @@ export class Checkbox implements ComponentInterface {
     this.hasLabelContent = this.el.textContent !== '';
 
     this.itemFocusObserver = createItemMultipleInputsObserver(el, () => forceUpdate(this));
+
+    this.clickController = createClickController(el, () => this.nativeInput, { defaultSlot: true });
   }
 
   componentWillLoad() {
@@ -228,6 +233,10 @@ export class Checkbox implements ComponentInterface {
   }
 
   disconnectedCallback() {
+    if (this.clickController) {
+      this.clickController.destroy();
+      this.clickController = undefined;
+    }
     if (this.validationObserver) {
       this.validationObserver.disconnect();
       this.validationObserver = undefined;
@@ -282,6 +291,16 @@ export class Checkbox implements ComponentInterface {
     }
   };
 
+  /**
+   * Prevents the label from toggling the checkbox when slotted content
+   * stops click propagation, or when it handles its own click, such as a
+   * button, which WebKit still forwards to the input.
+   */
+  @Listen('click', { capture: true })
+  onClickCapture(ev: Event) {
+    this.clickController?.handleClickCapture(ev);
+  }
+
   private onClick = (ev: MouseEvent) => {
     if (this.disabled) {
       return;
@@ -295,6 +314,7 @@ export class Checkbox implements ComponentInterface {
    * otherwise, two clicks will be triggered.
    */
   private onDivLabelClick = (ev: MouseEvent) => {
+    this.clickController?.handleLabelClick(ev);
     ev.stopPropagation();
   };
 
@@ -430,6 +450,7 @@ export class Checkbox implements ComponentInterface {
             disabled={disabled}
             id={inputId}
             onChange={this.toggleChecked}
+            ref={(nativeEl) => (this.nativeInput = nativeEl)}
             required={required}
             {...inheritedAttributes}
           />

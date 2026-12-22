@@ -1110,6 +1110,37 @@ const renderKnob = (
   // The aria label should be preferred over visible text if both are specified
   const ariaLabel = inheritedAttributes['aria-label'];
 
+  /**
+   * Both knobs share the range's label, so each also names the end it sets.
+   * Based on position, not knob, since the knobs can cross.
+   */
+  const knobPositionText = position === 'lower' ? 'minimum' : 'maximum';
+  const knobPositionId = `range-knob-position-${knob.toLowerCase()}`;
+
+  const getAriaLabel = () => {
+    if (ariaLabel === undefined) {
+      return null;
+    }
+
+    if (dualKnobs) {
+      return `${ariaLabel} ${knobPositionText}`;
+    }
+
+    return ariaLabel;
+  };
+
+  const getAriaLabelledBy = () => {
+    if (ariaLabel !== undefined) {
+      return null;
+    }
+
+    if (dualKnobs) {
+      return `range-label ${knobPositionId}`;
+    }
+
+    return 'range-label';
+  };
+
   return (
     <div
       onKeyDown={(ev: KeyboardEvent) => {
@@ -1155,13 +1186,19 @@ const renderKnob = (
       style={knobStyle()}
       role="slider"
       tabindex={disabled ? -1 : 0}
-      aria-label={ariaLabel !== undefined ? ariaLabel : null}
-      aria-labelledby={ariaLabel === undefined ? 'range-label' : null}
+      aria-label={getAriaLabel()}
+      aria-labelledby={getAriaLabelledBy()}
       aria-valuemin={min}
       aria-valuemax={max}
       aria-disabled={disabled ? 'true' : null}
       aria-valuenow={value}
     >
+      {/* Not shown: it only gives `aria-labelledby` the text that tells the two knobs apart. */}
+      {dualKnobs && (
+        <span id={knobPositionId} hidden>
+          {knobPositionText}
+        </span>
+      )}
       {pin && (
         <div
           class="range-pin"

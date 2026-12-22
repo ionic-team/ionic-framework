@@ -23,6 +23,7 @@ This is a comprehensive list of the breaking changes introduced in the major ver
   - [Chip](#version-10x-chip)
   - [Datetime](#version-10x-datetime)
   - [Grid](#version-10x-grid)
+  - [Input](#version-10x-input)
   - [Input Otp](#version-10x-input-otp)
   - [Item Sliding](#version-10x-item-sliding)
   - [Label](#version-10x-label)
@@ -31,6 +32,7 @@ This is a comprehensive list of the breaking changes introduced in the major ver
   - [Refresher](#version-10x-refresher)
   - [Route](#version-10x-route)
   - [Route Redirect](#version-10x-route-redirect)
+  - [Select](#version-10x-select)
   - [Textarea](#version-10x-textarea)
 - [Framework Specific](#version-10x-framework-specific)
   - [Angular](#version-10x-angular)
@@ -242,6 +244,58 @@ To reorder two columns where column 1 has `size="9" push="3"` and column 2 has `
 </ion-grid>
 ```
 
+<h4 id="version-10x-input">Input</h4>
+
+Converted `ion-input` to use [Shadow DOM](https://developer.mozilla.org/en-US/docs/Web/Web_Components/Using_shadow_DOM).
+
+If you were targeting the internals of `ion-input` in your CSS, you will need to target the `wrapper`, `container`, `label`, `native`, `supporting-text`, `helper-text`, `error-text`, `counter`, `bottom`, `start`, `control`, `end`, or `clear-button` [Shadow Parts](https://ionicframework.com/docs/theming/css-shadow-parts) instead, or use the provided CSS Variables.
+
+The internal wrappers are no longer reachable as descendants. Slotted content stays in the light DOM, so it is still reachable directly:
+
+```diff
+-ion-input .input-control .native-wrapper { }
++ion-input::part(container) { }
+
+-ion-input input { }
++ion-input::part(native) { }
+
+-ion-input .input-start [slot="start"] { }
++ion-input [slot="start"] { }
+
+-ion-input .input-end [slot="end"] { }
++ion-input [slot="end"] { }
+
+-ion-input .input-clear-icon { }
++ion-input::part(clear-button) { }
+```
+
+To style the wrappers themselves rather than the slotted content, use `ion-input::part(start)` and `ion-input::part(end)`.
+
+The native `<input>` is no longer reachable with DOM queries such as `querySelector`. Use the `getInputElement()` method to access it instead:
+
+```diff
+- const nativeInput = ionInput.querySelector('input');
++ const nativeInput = await ionInput.getInputElement();
+```
+
+`ion-input` is now the form control instead of its native `<input>`. `form.elements` returns the `ion-input` element under its `name`, and selectors that reached the native input from the form, such as `form input` or `form input:invalid`, no longer match it. Use `ion-input` and its `:invalid` state instead:
+
+```diff
+- const field = form.querySelector('input[name="email"]');
++ const field = form.elements.namedItem('email');
+```
+
+```diff
+-form input:invalid { }
++form ion-input:invalid { }
+```
+
+Calling `focus()` on the `ion-input` element now focuses the native input and passes along focus options such as `preventScroll`.
+
+When a label is passed to the `label` slot, `ion-input` no longer assigns an `id` to the slotted element or references it with `aria-labelledby`. The text of the slotted label is set as the `aria-label` of the native input instead. Hidden content is left out, and an `aria-label` on the slotted label or an element inside it is used in place of that element's text.
+
+Firefox's password manager does not fully support inputs inside a shadow root (see [Firefox bug 1629226](https://bugzilla.mozilla.org/show_bug.cgi?id=1629226)). A saved login is only offered in an `ion-input` with `type="password"`, not in the username field, and only the password is filled. Credentials entered in `ion-input` are not offered to be saved. Chrome and Safari are not affected.
+
 <h4 id="version-10x-input-otp">Input Otp</h4>
 
 Converted `ion-input-otp` to use [Shadow DOM](https://developer.mozilla.org/en-US/docs/Web/Web_Components/Using_shadow_DOM).
@@ -347,6 +401,19 @@ Converted `ion-route-redirect` to use [Shadow DOM](https://developer.mozilla.org
 
 `ion-route-redirect` does not render any internal elements, so there are no Shadow Parts to target. Redirect definitions do not need to change. Any content placed inside of `ion-route-redirect` is no longer part of the rendered tree.
 
+<h4 id="version-10x-select">Select</h4>
+
+- `ion-select` no longer receives the `ion-focused` class when it is focused with the keyboard. Use the `has-focus` class instead, which is added whenever the select is focused, by keyboard or pointer, matching `ion-input` and `ion-textarea`:
+
+  ```diff
+  - ion-select.ion-focused {
+  -   --border-color: red;
+  - }
+  + ion-select.has-focus {
+  +   --border-color: red;
+  + }
+  ```
+
 <h4 id="version-10x-textarea">Textarea</h4>
 
 Converted `ion-textarea` to use [Shadow DOM](https://developer.mozilla.org/en-US/docs/Web/Web_Components/Using_shadow_DOM).
@@ -366,7 +433,7 @@ The internal wrappers that Ionic 9 introduced are no longer reachable as descend
 +ion-textarea [slot="end"] { }
 ```
 
-To style the wrappers themselves rather than the slotted content, use `part="start"` and `part="end"`.
+To style the wrappers themselves rather than the slotted content, use `ion-textarea::part(start)` and `ion-textarea::part(end)`.
 
 <h2 id="version-10x-framework-specific">Framework Specific</h2>
 
