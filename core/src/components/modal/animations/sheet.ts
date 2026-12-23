@@ -43,7 +43,7 @@ export const createSheetEnterAnimation = (opts: ModalAnimationOptions) => {
 };
 
 export const createSheetLeaveAnimation = (opts: ModalAnimationOptions) => {
-  const { currentBreakpoint, backdropBreakpoint } = opts;
+  const { currentBreakpoint, backdropBreakpoint, expandToScroll } = opts;
 
   /**
    * Backdrop does not always fade in from 0 to 1 if backdropBreakpoint
@@ -74,5 +74,17 @@ export const createSheetLeaveAnimation = (opts: ModalAnimationOptions) => {
     { offset: 1, opacity: 1, transform: `translateY(100%)` },
   ]);
 
-  return { wrapperAnimation, backdropAnimation };
+  /**
+   * Keeps the content at the current breakpoint's height while the sheet
+   * slides out. Without it, the content falls back to the height the enter
+   * animation left behind.
+   */
+  const contentAnimation = !expandToScroll
+    ? createAnimation('contentAnimation').keyframes([
+        { offset: 0, maxHeight: `${currentBreakpoint! * 100}%` },
+        { offset: 1, maxHeight: `${currentBreakpoint! * 100}%` },
+      ])
+    : undefined;
+
+  return { wrapperAnimation, backdropAnimation, contentAnimation };
 };
