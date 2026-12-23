@@ -291,6 +291,8 @@ The native `<input>` is no longer reachable with DOM queries such as `querySelec
 +form ion-input:invalid { }
 ```
 
+`form.elements` finds `ion-input` only through its `name` attribute. A `name` set as a property, such as Angular's `[name]` or Vue's `:name` binding, is still used for the form data, but `form.elements.namedItem()` does not return the element.
+
 Any `disabled` attribute on `ion-input` now disables it, whatever its value. `disabled="false"` disables the input and leaves its value out of the form data. To keep it enabled, remove the attribute or set the `disabled` property instead:
 
 ```diff
@@ -435,6 +437,8 @@ If you were targeting the internals of `ion-searchbar` in your CSS, you will nee
 +ion-searchbar::part(cancel-button) { }
 ```
 
+The clear icon does not have a Shadow Part of its own. Its color can be changed through the `clear-button` part or the `--clear-button-color` CSS variable, but its size can no longer be changed in the `ios` and `md` themes.
+
 The native `<input>` is no longer reachable with DOM queries such as `querySelector`. Use the `getInputElement()` method to access it instead:
 
 ```diff
@@ -449,6 +453,8 @@ The native `<input>` is no longer reachable with DOM queries such as `querySelec
 + const field = form.elements.namedItem('search');
 ```
 
+`form.elements` finds `ion-searchbar` only through its `name` attribute. A `name` set as a property, such as Angular's `[name]` or Vue's `:name` binding, is still used for the form data, but `form.elements.namedItem()` does not return the element.
+
 Any `disabled` attribute on `ion-searchbar` now disables it, whatever its value. `disabled="false"` disables the searchbar and leaves its value out of the form data. To keep it enabled, remove the attribute or set the `disabled` property instead:
 
 ```diff
@@ -459,18 +465,26 @@ Any `disabled` attribute on `ion-searchbar` now disables it, whatever its value.
 + <ion-searchbar [disabled]="isDisabled"></ion-searchbar>
 ```
 
-The native `search` and `change` events of the `<input>` no longer reach `ion-searchbar` or its ancestors. Listen for `ionChange` instead, or for a `keydown` of Enter to respond to the keyboard's search key:
+The native `search` and `change` events of the `<input>` no longer reach `ion-searchbar` or its ancestors. Listen for `ionChange` instead of `change`. To respond to the keyboard's search key, place the searchbar in a `<form>` and listen for its `submit` event, which fires each time Enter is pressed:
 
 ```diff
 - ionSearchbar.addEventListener('change', onChange);
 + ionSearchbar.addEventListener('ionChange', onChange);
 
 - ionSearchbar.addEventListener('search', onSearch);
-+ ionSearchbar.addEventListener('keydown', (ev) => {
-+   if (ev.key === 'Enter') {
-+     onSearch();
-+   }
++ form.addEventListener('submit', (ev) => {
++   ev.preventDefault();
++   onSearch();
 + });
+```
+
+Placing `ion-searchbar` in a `<form>` with an `action` no longer shows the search key on the iOS keyboard, because the native input inside the shadow root has no form of its own. Set `enterkeyhint="search"` on the searchbar instead:
+
+```diff
+  <form action=".">
+-   <ion-searchbar></ion-searchbar>
++   <ion-searchbar enterkeyhint="search"></ion-searchbar>
+  </form>
 ```
 
 Calling `focus()` on the `ion-searchbar` element now focuses the native input and passes along focus options such as `preventScroll`.
