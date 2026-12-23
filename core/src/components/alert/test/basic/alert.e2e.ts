@@ -361,6 +361,56 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ config, title }) => 
  * This behavior does not vary across modes/directions.
  */
 configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ config, title }) => {
+  test.describe(title('alert: focus on present'), () => {
+    const presentAlert = async (page: E2EPage, inputs: unknown[]) => {
+      await page.setContent(
+        `
+          <ion-alert header="Alert"></ion-alert>
+
+          <script>
+            const alert = document.querySelector('ion-alert');
+            alert.inputs = ${JSON.stringify(inputs)};
+            alert.buttons = ['Cancel', 'OK'];
+          </script>
+        `,
+        config
+      );
+
+      const ionAlertDidPresent = await page.spyOnEvent('ionAlertDidPresent');
+      await page.locator('ion-alert').evaluate((el: HTMLIonAlertElement) => el.present());
+      await ionAlertDidPresent.next();
+    };
+
+    test('should focus the first enabled text input', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/16941',
+      });
+
+      await presentAlert(page, [
+        { placeholder: 'Disabled', disabled: true },
+        { placeholder: 'Name' },
+        { placeholder: 'Password', type: 'password' },
+      ]);
+
+      await expect(page.locator('ion-alert .alert-input').nth(1)).toBeFocused();
+    });
+
+    test('should focus the wrapper when the inputs are radios', async ({ page }) => {
+      await presentAlert(page, [
+        { type: 'radio', label: 'Red', value: 'red' },
+        { type: 'radio', label: 'Blue', value: 'blue' },
+      ]);
+
+      await expect(page.locator('ion-alert .alert-wrapper')).toBeFocused();
+    });
+  });
+});
+
+/**
+ * This behavior does not vary across modes/directions.
+ */
+configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ config, title }) => {
   test.describe(title('alert: cancel buttons'), () => {
     test.beforeEach(async ({ page }, testInfo) => {
       testInfo.annotations.push({
