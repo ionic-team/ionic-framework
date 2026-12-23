@@ -1,4 +1,4 @@
-import { canReceiveFocus, getInnerFocusable } from '../focus-trap';
+import { canReceiveFocus, getElementToFocus, getInnerFocusable } from '../focus-trap';
 
 const createHost = (shadowHtml?: string) => {
   const host = document.createElement('div');
@@ -30,6 +30,34 @@ describe('getInnerFocusable', () => {
     const host = createHost('<a href="#" tabindex="-1">Link</a>');
 
     expect(getInnerFocusable(host)).toBeNull();
+  });
+});
+
+describe('getElementToFocus', () => {
+  it('should return a host with a tabindex instead of its hidden input', () => {
+    const host = createHost('<input type="checkbox" />');
+    host.setAttribute('tabindex', '0');
+
+    expect(getElementToFocus(host)).toBe(host);
+  });
+
+  it('should return the focusable element in the shadow root of a host with a negative tabindex', () => {
+    const host = createHost('<div tabindex="0"></div>');
+    host.setAttribute('tabindex', '-1');
+
+    expect(getElementToFocus(host)).toBe(host.shadowRoot!.querySelector('div'));
+  });
+
+  it('should return the focusable element in the shadow root of a host without a tabindex', () => {
+    const host = createHost('<a href="#">Link</a>');
+
+    expect(getElementToFocus(host)).toBe(host.shadowRoot!.querySelector('a'));
+  });
+
+  it('should return the host when nothing in its shadow root can take focus', () => {
+    const host = createHost('<span>Label</span>');
+
+    expect(getElementToFocus(host)).toBe(host);
   });
 });
 

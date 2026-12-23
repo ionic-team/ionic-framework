@@ -943,6 +943,69 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await expect(page.locator('#open a')).toBeFocused();
     });
 
+    test('should restore focus to a checkbox that opened the modal', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8187',
+      });
+
+      await page.setContent(
+        `
+        <ion-checkbox id="open">Open</ion-checkbox>
+        <ion-modal>
+          <button id="inside">Inside</button>
+        </ion-modal>
+      `,
+        config
+      );
+
+      const ionModalDidDismiss = await page.spyOnEvent('ionModalDidDismiss');
+      const checkbox = page.locator('#open');
+
+      await checkbox.focus();
+      await presentModal(page);
+
+      await page.locator('ion-modal').evaluate((el: HTMLIonModalElement) => el.dismiss());
+      await ionModalDidDismiss.next();
+
+      await expect(checkbox).toBeFocused();
+    });
+
+    test('should return focus to a checkbox in the modal when a toast is focused', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8187',
+      });
+
+      await page.setContent(
+        `
+        <ion-modal>
+          <ion-checkbox id="show-toast">Show toast</ion-checkbox>
+          <ion-toast trigger="show-toast"></ion-toast>
+        </ion-modal>
+
+        <script>
+          document.querySelector('ion-toast').buttons = ['Ok'];
+        </script>
+      `,
+        config
+      );
+
+      const checkbox = page.locator('#show-toast');
+      const toastButton = page.locator('ion-toast button');
+      const ionToastDidPresent = await page.spyOnEvent('ionToastDidPresent');
+
+      await presentModal(page);
+
+      await checkbox.click();
+      await ionToastDidPresent.next();
+      await expect(checkbox).toBeFocused();
+
+      // Focusing the toast returns focus to the last focused element in the modal
+      await toastButton.click();
+      await expect(checkbox).toBeFocused();
+    });
+
     test('should skip collapsed breadcrumbs and stop on the collapsed indicator', async ({
       page,
       pageUtils,

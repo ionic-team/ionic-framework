@@ -40,6 +40,20 @@ export const getInnerFocusable = (host: HTMLElement): HTMLElement | null => {
 };
 
 /**
+ * Returns the element to focus for `host`. A host in the tab order is the
+ * tab stop itself, e.g. `ion-checkbox`, whose native input is hidden. Any
+ * other shadow host is focused through the element in its shadow root, or
+ * itself when nothing in it can take focus.
+ */
+export const getElementToFocus = (host: HTMLElement): HTMLElement => {
+  if (!host.shadowRoot || host.matches('[tabindex]:not([tabindex^="-"])')) {
+    return host;
+  }
+
+  return getInnerFocusable(host) ?? host;
+};
+
+/**
  * Whether an element matched by `focusableQueryString` can take focus.
  * `.ion-focusable` only marks where the focus indicator is drawn: an
  * `ion-item` wrapping a single control carries it on the control's behalf,
