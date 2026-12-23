@@ -112,7 +112,9 @@ export class Tabs implements NavOutlet {
    * that is already showing.
    * Selecting the same tab again while its navigation is pending resolves to `false`.
    * Selecting the tab that is already selected while another tab's navigation is still waiting on its
-   * guards cancels that navigation, and both calls resolve to `false`.
+   * guards cancels that navigation, and both calls resolve to `false`. When that navigation is already
+   * past its guards, it finishes, the tab that was already selected is selected again, and both calls
+   * resolve to `true`, unless a newer navigation starts first.
    * A newer navigation that starts before the guards of this one finish, such as selecting another tab,
    * `push()` or going back in the browser history, supersedes it, and this one then resolves to `false`.
    *
@@ -125,10 +127,13 @@ export class Tabs implements NavOutlet {
   async select(tab: string | HTMLIonTabElement): Promise<boolean> {
     const selectedTab = getTab(this.tabs, tab);
     const router = this.useRouter ? document.querySelector('ion-router') : null;
-    // Selecting the current tab while another tab waits on a guard cancels that navigation.
+    // Reselecting the current tab cancels another tab's pending navigation. Once that one is past its guards,
+    // the router waits for it and this tab is selected again.
     if (router && selectedTab !== undefined && selectedTab === this.selectedTab && this.navigatingTo !== undefined) {
       this.navigatingTo = undefined;
-      await router.cancelNavigation();
+      if (await router.cancelNavigation(this.el)) {
+        return this.select(selectedTab);
+      }
       return false;
     }
     if (!this.shouldSwitch(selectedTab)) {

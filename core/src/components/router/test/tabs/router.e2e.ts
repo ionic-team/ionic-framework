@@ -82,6 +82,44 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       expect(page.url()).toContain('#/three');
     });
 
+    test('should cancel a selection that reads its route when the selected tab is selected again', async ({ page }) => {
+      await page.goto('/src/components/router/test/tabs#/two', config);
+      await expect(page.locator('page-one')).toBeVisible();
+      // Show tab one through push() so the reselect can only cancel the selection that is reading its route.
+      await page.evaluate(() => document.querySelector('ion-router')!.push('/'));
+      await expect(page.locator('ion-tab[tab="tab-one"]')).toBeVisible();
+
+      const results = await page.evaluate(async () => {
+        // Hold tab two's nested outlet so the selection is still reading its route when tab one is selected again.
+        const outlet = document.querySelector<HTMLIonRouterOutletElement>('ion-tab[tab="tab-two"] ion-router-outlet')!;
+        const getRouteId = outlet.getRouteId.bind(outlet);
+        let release!: () => void;
+        const released = new Promise<void>((resolve) => (release = resolve));
+        let reading!: () => void;
+        const read = new Promise<void>((resolve) => (reading = resolve));
+        Object.defineProperty(outlet, 'getRouteId', {
+          configurable: true,
+          value: async () => {
+            reading();
+            await released;
+            return getRouteId();
+          },
+        });
+
+        const tabs = document.querySelector('ion-tabs')!;
+        const selection = tabs.select('tab-two');
+        await read;
+        const reselected = await tabs.select('tab-one');
+        release();
+        return [await selection, reselected];
+      });
+
+      expect(results).toEqual([false, false]);
+      await expect(page.locator('ion-tab[tab="tab-one"]')).toBeVisible();
+      await expect(page.locator('ion-tab[tab="tab-two"]')).toBeHidden();
+      expect(page.url()).not.toContain('#/two');
+    });
+
     test('should activate the redirect target when an ion-route-redirect matches a tab selection', async ({ page }) => {
       await page.goto('/src/components/router/test/tabs', config);
       // Browsers start a new page with a different history length, so compare against the length before selecting.
