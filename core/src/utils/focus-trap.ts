@@ -24,9 +24,8 @@ const innerLinkQueryString = 'a[href]:not([tabindex^="-"]):not([hidden])';
 /**
  * Returns the element in a host's shadow root that takes focus for the
  * host, or `null` if the host has no shadow root or nothing focusable in it.
- * A link is only used when nothing matches `focusableQueryString`, since a
- * host can render a hidden link before its real focus target (e.g. a
- * collapsed `ion-breadcrumb` with `href` and its collapsed indicator).
+ * Controls matched by `focusableQueryString` are preferred; a link is
+ * only the fallback.
  */
 export const getInnerFocusable = (host: HTMLElement): HTMLElement | null => {
   const shadowRoot = host.shadowRoot;
@@ -41,26 +40,37 @@ export const getInnerFocusable = (host: HTMLElement): HTMLElement | null => {
 };
 
 /**
+ * Returns the element that takes focus for `el`, or `null` if it has none.
+ * A host in the tab order is the tab stop itself, e.g. `ion-checkbox`,
+ * whose native input is hidden. Any other shadow host, including an
+ * overlay host with `tabindex="-1"`, is focused through the element in
+ * its shadow root.
+ */
+const getFocusTarget = (el: HTMLElement): HTMLElement | null => {
+  if (!el.shadowRoot || el.matches('[tabindex]:not([tabindex^="-"])')) {
+    return el;
+  }
+
+  return getInnerFocusable(el);
+};
+
+/**
+ * Returns the element to focus for `host`, or `host` itself when
+ * nothing in its shadow root can take focus.
+ */
+export const getElementToFocus = (host: HTMLElement): HTMLElement => {
+  return getFocusTarget(host) ?? host;
+};
+
+/**
  * Whether an element matched by `focusableQueryString` can take focus.
  * `.ion-focusable` only marks where the focus indicator is drawn: an
  * `ion-item` wrapping a single control carries it on the control's behalf,
  * but has no `tabindex` and nothing focusable in its shadow root, so it
- * must not become a tab stop. Only shadow hosts without a `tabindex` are
- * checked; every other match is kept.
+ * must not become a tab stop.
  */
 export const canReceiveFocus = (el: HTMLElement): boolean => {
-  if (!el.shadowRoot || el.hasAttribute('tabindex')) {
-    return true;
-  }
-
-  return getInnerFocusable(el) !== null;
-};
-
-/**
- * Returns the descendants of `ref` that can receive focus, in document order.
- */
-const getFocusableDescendants = (ref: Element): HTMLElement[] => {
-  return Array.from(ref.querySelectorAll<HTMLElement>(focusableQueryString)).filter(canReceiveFocus);
+  return getFocusTarget(el) !== null;
 };
 
 /**
@@ -74,7 +84,8 @@ const getFocusableDescendants = (ref: Element): HTMLElement[] => {
  * If no fallback is specified then we focus the container itself.
  */
 export const focusFirstDescendant = <R extends HTMLElement, T extends HTMLElement>(ref: R, fallbackElement?: T) => {
-  const firstInput = getFocusableDescendants(ref)[0] ?? null;
+  const inputs = Array.from(ref.querySelectorAll<HTMLElement>(focusableQueryString));
+  const firstInput = inputs.find(canReceiveFocus) ?? null;
 
   focusElementInContext(firstInput, fallbackElement ?? ref);
 };
@@ -90,8 +101,8 @@ export const focusFirstDescendant = <R extends HTMLElement, T extends HTMLElemen
  * If no fallback is specified then we focus the container itself.
  */
 export const focusLastDescendant = <R extends HTMLElement, T extends HTMLElement>(ref: R, fallbackElement?: T) => {
-  const inputs = getFocusableDescendants(ref);
-  const lastInput = inputs.length > 0 ? inputs[inputs.length - 1] : null;
+  const inputs = Array.from(ref.querySelectorAll<HTMLElement>(focusableQueryString));
+  const lastInput = inputs.reverse().find(canReceiveFocus) ?? null;
 
   focusElementInContext(lastInput, fallbackElement ?? ref);
 };
@@ -117,16 +128,7 @@ const focusElementInContext = <T extends HTMLElement>(
   hostToFocus: HTMLElement | null | undefined,
   fallbackElement: T
 ) => {
-  let elementToFocus = hostToFocus;
-
-  /**
-   * A host with its own `tabindex` is the tab stop itself, e.g. `ion-checkbox`,
-   * whose native input is hidden. Otherwise focus the element in its shadow
-   * root, or the host if it has none.
-   */
-  if (hostToFocus?.shadowRoot && !hostToFocus.hasAttribute('tabindex')) {
-    elementToFocus = getInnerFocusable(hostToFocus) || hostToFocus;
-  }
+  const elementToFocus = hostToFocus ? getElementToFocus(hostToFocus) : null;
 
   if (elementToFocus) {
     const radioGroup = elementToFocus.closest('ion-radio-group');
