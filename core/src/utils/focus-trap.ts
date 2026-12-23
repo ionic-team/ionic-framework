@@ -71,9 +71,13 @@ export const canReceiveFocus = (el: HTMLElement): boolean => {
 
 /**
  * Returns the descendants of `ref` that can receive focus, in document order.
+ * Elements that are not rendered, such as the contents of a closed inline
+ * modal or a collapsed accordion, are skipped because they cannot take focus.
  */
 const getFocusableDescendants = (ref: Element): HTMLElement[] => {
-  return Array.from(ref.querySelectorAll<HTMLElement>(focusableQueryString)).filter(canReceiveFocus);
+  return Array.from(ref.querySelectorAll<HTMLElement>(focusableQueryString)).filter(
+    (el) => canReceiveFocus(el) && (el.checkVisibility?.() ?? true)
+  );
 };
 
 /**
