@@ -95,5 +95,13 @@
     <ion-app>
       <ion-nav root="page-root"></ion-nav>
     </ion-app>
+    <!-- Navigates from outside of the nav, like a persistent toolbar -->
+    <button
+      class="outside-nav"
+      style="position: fixed; bottom: 8px; right: 8px; z-index: 1000"
+      onclick="document.querySelector('ion-nav').push('page-one')"
+    >
+      Go to Page One from outside the nav
+    </button>
   </body>
 </html>
