@@ -934,19 +934,104 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       const toggle = page.locator('ion-toggle');
       const lastButton = page.locator('#last');
 
+      // The toggle host takes focus, not the hidden input in its shadow root
+      const toggleHostFocused = () =>
+        toggle.evaluate(
+          (el: HTMLIonToggleElement) => document.activeElement === el && el.shadowRoot!.activeElement === null
+        );
+
       await firstButton.focus();
 
       await pageUtils.pressKeys('Tab');
       await expect(toggle).toBeFocused();
+      expect(await toggleHostFocused()).toBe(true);
 
       await pageUtils.pressKeys('Tab');
       await expect(lastButton).toBeFocused();
 
       await pageUtils.pressKeys('Shift+Tab');
       await expect(toggle).toBeFocused();
+      expect(await toggleHostFocused()).toBe(true);
 
       await pageUtils.pressKeys('Shift+Tab');
       await expect(firstButton).toBeFocused();
+    });
+
+    test('should return focus to a toggle host when a toast takes focus', async ({ page, pageUtils }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8186',
+      });
+
+      await page.setContent(
+        `
+        <ion-modal>
+          <button id="first">First</button>
+          <ion-toggle>Notifications</ion-toggle>
+        </ion-modal>
+        <ion-toast message="Saved"></ion-toast>
+        <script>
+          document.querySelector('ion-toast').buttons = [{ text: 'Undo' }];
+        </script>
+      `,
+        config
+      );
+
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      const ionToastDidPresent = await page.spyOnEvent('ionToastDidPresent');
+      await page.locator('ion-modal').evaluate((el: HTMLIonModalElement) => el.present());
+      await ionModalDidPresent.next();
+
+      const toggle = page.locator('ion-toggle');
+
+      await page.locator('#first').focus();
+      await pageUtils.pressKeys('Tab');
+      await expect(toggle).toBeFocused();
+
+      await page.locator('ion-toast').evaluate((el: HTMLIonToastElement) => el.present());
+      await ionToastDidPresent.next();
+
+      // The modal returns focus to the last element focused inside it
+      await page.locator('ion-toast button').first().focus();
+
+      await expect(toggle).toBeFocused();
+      const innerFocused = await toggle.evaluate((el: HTMLIonToggleElement) => el.shadowRoot!.activeElement !== null);
+      expect(innerFocused).toBe(false);
+    });
+
+    test('should return focus to a toggle host when an overlay is dismissed', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8186',
+      });
+
+      await page.setContent(
+        `
+        <ion-toggle>Notifications</ion-toggle>
+        <ion-popover>
+          <ion-content>Popover Content</ion-content>
+        </ion-popover>
+      `,
+        config
+      );
+
+      const ionPopoverDidPresent = await page.spyOnEvent('ionPopoverDidPresent');
+      const ionPopoverDidDismiss = await page.spyOnEvent('ionPopoverDidDismiss');
+      const popover = page.locator('ion-popover');
+      const toggle = page.locator('ion-toggle');
+
+      await toggle.focus();
+      await expect(toggle).toBeFocused();
+
+      await popover.evaluate((el: HTMLIonPopoverElement) => el.present());
+      await ionPopoverDidPresent.next();
+
+      await popover.evaluate((el: HTMLIonPopoverElement) => el.dismiss());
+      await ionPopoverDidDismiss.next();
+
+      await expect(toggle).toBeFocused();
+      const innerFocused = await toggle.evaluate((el: HTMLIonToggleElement) => el.shadowRoot!.activeElement !== null);
+      expect(innerFocused).toBe(false);
     });
 
     const presentModal = async (page: E2EPage) => {

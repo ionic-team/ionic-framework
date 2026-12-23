@@ -45,6 +45,20 @@ export const getInnerFocusable = (host: HTMLElement): HTMLElement | null => {
 };
 
 /**
+ * Returns the element to focus for a host. A host with a `setFocus()`
+ * method (e.g. `ion-input` or `ion-toggle`) handles its own focus, so the
+ * host is returned. Otherwise the element in its shadow root that takes
+ * focus for it is returned, or the host when there is none.
+ */
+export const getFocusTarget = (host: HTMLElement): HTMLElement => {
+  if (!host.shadowRoot || typeof (host as any).setFocus === 'function') {
+    return host;
+  }
+
+  return getInnerFocusable(host) ?? host;
+};
+
+/**
  * Whether an element matched by `focusableQueryString` can take focus.
  * `.ion-focusable` only marks where the focus indicator is drawn: an
  * `ion-item` wrapping a single control carries it on the control's behalf,
@@ -121,23 +135,7 @@ const focusElementInContext = <T extends HTMLElement>(
   hostToFocus: HTMLElement | null | undefined,
   fallbackElement: T
 ) => {
-  let elementToFocus = hostToFocus;
-
-  if (hostToFocus?.shadowRoot) {
-    // If there are no inner focusable elements, just focus the host element.
-    const innerFocusable = getInnerFocusable(hostToFocus);
-
-    // If the host has a setFocus() method, use it to delegate focus properly.
-    // This is needed for shadow DOM components like ion-input and ion-textarea that override
-    // focus() to delegate to their inner native elements.
-    const hasSetFocus = typeof (hostToFocus as any).setFocus === 'function';
-    if (innerFocusable && hasSetFocus) {
-      // Keep the host element so we can call setFocus() on it
-      elementToFocus = hostToFocus;
-    } else {
-      elementToFocus = innerFocusable || hostToFocus;
-    }
-  }
+  const elementToFocus = hostToFocus ? getFocusTarget(hostToFocus) : hostToFocus;
 
   if (elementToFocus) {
     const radioGroup = elementToFocus.closest('ion-radio-group');

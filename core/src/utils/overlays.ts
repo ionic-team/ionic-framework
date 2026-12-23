@@ -5,7 +5,7 @@ import {
   focusFirstDescendant,
   focusLastDescendant,
   focusableQueryString,
-  getInnerFocusable,
+  getFocusTarget,
 } from '@utils/focus-trap';
 import type { BackButtonEvent } from '@utils/hardware-back-button';
 import { addCloseWatcherCondition, shouldUseCloseWatcher, updateCloseWatcher } from '@utils/hardware-back-button';
@@ -306,12 +306,7 @@ const isOverlayHidden = (overlay: Element) => overlay.classList.contains('overla
  * the host element itself.
  */
 const focusElementInOverlay = (hostToFocus: HTMLElement | null | undefined, overlay: HTMLIonOverlayElement) => {
-  let elementToFocus = hostToFocus;
-
-  if (hostToFocus?.shadowRoot) {
-    // If there are no inner focusable elements, just focus the host element.
-    elementToFocus = getInnerFocusable(hostToFocus) || hostToFocus;
-  }
+  const elementToFocus = hostToFocus ? getFocusTarget(hostToFocus) : hostToFocus;
 
   if (elementToFocus) {
     focusRedirectedElement(elementToFocus);
@@ -640,21 +635,8 @@ const connectListeners = (doc: Document) => {
 
         ev.preventDefault();
 
-        // Helper to focus an element, handling shadow DOM properly
         const focusElement = (element: HTMLElement) => {
-          if (element.shadowRoot) {
-            const innerFocusable = getInnerFocusable(element);
-            // A host with `tabindex` (e.g. `ion-toggle`) takes focus itself; its inner input is hidden
-            if (
-              innerFocusable &&
-              typeof (element as any).setFocus !== 'function' &&
-              !element.hasAttribute('tabindex')
-            ) {
-              focusVisibleElement(innerFocusable);
-              return;
-            }
-          }
-          focusVisibleElement(element);
+          focusVisibleElement(getFocusTarget(element));
         };
 
         let nextIndex: number;
@@ -1047,10 +1029,7 @@ const restoreElementFocus = async (overlayEl: any, keyboardClose?: boolean) => {
     previousElement.blur();
   }
 
-  if (previousElement.shadowRoot) {
-    // If there are no inner focusable elements, just focus the host element.
-    previousElement = getInnerFocusable(previousElement) || previousElement;
-  }
+  previousElement = getFocusTarget(previousElement);
 
   await overlayEl.onDidDismiss();
 
@@ -1213,11 +1192,10 @@ const overlayAnimation = async (
 
   if (overlay.keyboardClose) {
     animation.beforeAddWrite(() => {
-      const activeElement = baseEl.ownerDocument!.activeElement as HTMLElement;
-      if (activeElement?.matches('input, ion-input, ion-input-otp, ion-textarea')) {
-        // Firefox does not blur the focused control inside a shadow host when the host is blurred
-        const focusedControl = (activeElement.shadowRoot?.activeElement as HTMLElement | null) ?? activeElement;
-        focusedControl.blur();
+      // Blur the focused native control itself: in Firefox, blurring the shadow host around it does not blur it
+      const activeElement = getActiveElement(baseEl.ownerDocument!);
+      if (activeElement?.matches('input, textarea')) {
+        activeElement.blur();
       }
     });
   }
