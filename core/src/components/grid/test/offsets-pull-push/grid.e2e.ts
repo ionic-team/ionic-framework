@@ -102,9 +102,6 @@ configs({ modes: ['md'] }).forEach(({ title, config }) => {
             <ion-col id="next" size="3">2</ion-col>
           </ion-row>
           <ion-row>
-            <ion-col id="pushed" size="3" push="3">1</ion-col>
-          </ion-row>
-          <ion-row>
             <ion-col size="3">1</ion-col>
             <ion-col id="unshifted" size="3">2</ion-col>
           </ion-row>
@@ -114,11 +111,11 @@ configs({ modes: ['md'] }).forEach(({ title, config }) => {
       );
 
       const bothBox = await page.locator('#both').boundingBox();
-      const pushedBox = await page.locator('#pushed').boundingBox();
       const nextBox = await page.locator('#next').boundingBox();
       const unshiftedBox = await page.locator('#unshifted').boundingBox();
 
-      expect(bothBox!.x).toBeCloseTo(pushedBox!.x, 0);
+      // A push of 3 lands where the second size="3" column starts
+      expect(bothBox!.x).toBeCloseTo(unshiftedBox!.x, 0);
       expect(nextBox!.x).toBeCloseTo(unshiftedBox!.x, 0);
     });
 

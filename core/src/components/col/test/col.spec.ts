@@ -200,7 +200,10 @@ describe('ion-col', () => {
         html: `<ion-col push-md="3"></ion-col>`,
       });
 
-      expect(warnSpy).toHaveBeenCalled();
+      // push and pull have no breakpoint object form to recommend
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+      expect(warnSpy.mock.calls[0][0]).toEqual(expect.stringContaining('pull and push properties are deprecated'));
+      expect(warnSpy.mock.calls[0][0]).not.toEqual(expect.stringContaining('object of screen breakpoint values'));
     });
 
     it('does not warn when only non-deprecated props are set', async () => {
