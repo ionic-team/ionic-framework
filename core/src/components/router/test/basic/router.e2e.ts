@@ -316,6 +316,30 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       expect(page.url()).toContain('#/two/second-page');
     });
 
+    test('should show the root page of the selected tab when a guard redirects to it from a nested page', async ({
+      page,
+    }) => {
+      await page.goto('/src/components/router/test/basic#/two/second-page', config);
+      await expect(page.locator('page-two')).toBeVisible();
+      await page.evaluate(() => {
+        document.querySelector<HTMLIonRouteElement>('ion-route[url="/three"]')!.beforeEnter = () => ({
+          redirect: '/two',
+        });
+      });
+      // Browsers start a new page with a different history length, so compare against the length before selecting.
+      const historyLength = await page.evaluate(() => history.length);
+
+      const selected = await page.evaluate(() => document.querySelector('ion-tabs')!.select('tab-three'));
+
+      expect(selected).toBe(true);
+      await expect(page.locator('page-one')).toBeVisible();
+      await expect(page.locator('page-two')).toBeHidden();
+      await expect(page.locator('tab-three')).toBeHidden();
+      expect(page.url()).toContain('#/two');
+      expect(page.url()).not.toContain('second-page');
+      expect(await page.evaluate(() => history.length)).toBe(historyLength + 1);
+    });
+
     test('should go back to the previous tab with browser history', async ({ page }) => {
       await page.goto('/src/components/router/test/basic', config);
       await page.click('#tab-button-tab-two');

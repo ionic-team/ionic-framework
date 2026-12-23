@@ -146,6 +146,37 @@ describe('tabs: select', () => {
     expect(router.navigateToRouteId).toHaveBeenLastCalledWith(tabs, { id: 'one', element: tabOne });
   });
 
+  it('should start a new navigation when a tab is selected again after the router rejected it', async () => {
+    const { router, tabs } = await setup(tabsWithRouter);
+    router.navigateToRouteId = jest.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+
+    await expect(tabs.select('two')).resolves.toBe(false);
+
+    await expect(tabs.select('two')).resolves.toBe(true);
+    expect(router.navigateToRouteId).toHaveBeenCalledTimes(2);
+  });
+
+  it('should keep dropping a repeated selection of a newer tab when an older navigation finishes', async () => {
+    const { router, tabs } = await setup(tabsWithRouter);
+    let finishTwo!: (value: boolean) => void;
+    let finishOne!: (value: boolean) => void;
+    router.navigateToRouteId = jest
+      .fn()
+      .mockReturnValueOnce(new Promise<boolean>((resolve) => (finishTwo = resolve)))
+      .mockReturnValueOnce(new Promise<boolean>((resolve) => (finishOne = resolve)));
+
+    const first = tabs.select('two');
+    const second = tabs.select('one');
+    finishTwo(false);
+    await expect(first).resolves.toBe(false);
+    const third = tabs.select('one');
+    finishOne(true);
+
+    await expect(third).resolves.toBe(false);
+    await expect(second).resolves.toBe(true);
+    expect(router.navigateToRouteId).toHaveBeenCalledTimes(2);
+  });
+
   it('should keep dropping a repeated selection when the router rewrites the tabs without switching', async () => {
     const { router, tabs } = await setup(tabsWithRouter);
     const initial = await tabs.setRouteId('one');

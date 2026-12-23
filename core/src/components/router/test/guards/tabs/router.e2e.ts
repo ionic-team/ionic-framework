@@ -164,5 +164,38 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await expect(page.locator('ion-tab[tab="tab-two"]')).toBeHidden();
       expect(page.url()).not.toContain('#/');
     });
+
+    test('should keep the newer tab selection when the Back guard it superseded resolves last', async ({ page }) => {
+      await page.goto('/src/components/router/test/guards/tabs', config);
+      await page.locator('ion-tab-button[tab="tab-two"]').click();
+      await expect(page.locator('ion-tab[tab="tab-two"]')).toBeVisible();
+      await page.evaluate(() => {
+        const win = window as any;
+        win.pendingGuards = [];
+        document.querySelector<HTMLIonRouteElement>('ion-route[component="tab-two"]')!.beforeLeave = () =>
+          new Promise((resolve) => win.pendingGuards.push(resolve));
+        history.back();
+      });
+      // Wait until the Back navigation is parked in tab two's beforeLeave before selecting tab three.
+      await page.waitForFunction(() => (window as any).pendingGuards.length === 1);
+      await page.evaluate(() => {
+        (window as any).selectThree = document.querySelector('ion-tabs')!.select('tab-three');
+      });
+      await page.waitForFunction(() => (window as any).pendingGuards.length === 2);
+
+      // Release the tab selection first and the older Back navigation last.
+      const selectedThree = await page.evaluate(async () => {
+        const win = window as any;
+        win.pendingGuards[1](true);
+        const result = await win.selectThree;
+        win.pendingGuards[0](true);
+        return result;
+      });
+
+      expect(selectedThree).toBe(true);
+      await expect(page.locator('ion-tab[tab="tab-three"]')).toBeVisible();
+      await expect(page.locator('ion-tab[tab="tab-one"]')).toBeHidden();
+      await expect(page).toHaveURL(/#\/three$/);
+    });
   });
 });
