@@ -762,9 +762,9 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
     });
 
     const presentModal = async (page: E2EPage) => {
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
       await page.locator('ion-modal').evaluate((el: HTMLIonModalElement) => el.present());
-      // present() moves focus into the overlay a frame after it resolves
-      await page.waitForFunction(() => document.querySelector('ion-modal')!.contains(document.activeElement));
+      await ionModalDidPresent.next();
     };
 
     [
