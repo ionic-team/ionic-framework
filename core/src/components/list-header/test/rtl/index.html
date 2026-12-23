@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <title>List Header - RTL</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <link href="../../../../../css/ionic.bundle.css" rel="stylesheet" />
+    <link href="../../../../../scripts/testing/styles.css" rel="stylesheet" />
+    <script src="../../../../../scripts/testing/scripts.js"></script>
+    <script src="../../../../../scripts/testing/emulate-legacy-safari.js"></script>
+    <script nomodule src="../../../../../dist/ionic/ionic.js"></script>
+    <script type="module" src="../../../../../dist/ionic/ionic.esm.js"></script>
+    <style>
+      table {
+        width: 100%;
+
+        border-collapse: collapse;
+
+        font: 12px ui-monospace, Menlo, monospace;
+      }
+
+      td {
+        padding: 4px 16px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <ion-app>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>List Header - RTL</ion-title>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content>
+        <!--
+          The second header emulates Safari / WKWebView 15 to 16.3 by removing every
+          `:dir()` and `:host-context()` rule from its shadow styles, which is what
+          those versions do when they parse them. In both headers the label
+          should sit 16px in from the right edge.
+        -->
+        <ion-list>
+          <ion-list-header data-case="current">
+            <ion-label>Current browsers</ion-label>
+          </ion-list-header>
+          <table data-out="current"></table>
+
+          <ion-list-header data-case="legacy">
+            <ion-label>Safari 15 to 16.3 (emulated)</ion-label>
+          </ion-list-header>
+          <table data-out="legacy"></table>
+        </ion-list>
+      </ion-content>
+    </ion-app>
+
+    <script type="module">
+      const measure = (header) => {
+        const host = getComputedStyle(header);
+        const gap = Math.round(
+          header.getBoundingClientRect().right - header.querySelector('ion-label').getBoundingClientRect().right
+        );
+
+        document.querySelector(`[data-out="${header.dataset.case}"]`).innerHTML = `
+          <tr><td>host padding L / R</td><td>${host.paddingLeft} / ${host.paddingRight}</td></tr>
+          <tr><td>label gap from right edge</td><td>${gap}px</td></tr>`;
+      };
+
+      await customElements.whenDefined('ion-list-header');
+      const headers = [...document.querySelectorAll('ion-list-header')];
+      await Promise.all(headers.map((header) => header.componentOnReady()));
+
+      emulateLegacySafari(document.querySelector('[data-case="legacy"]'));
+
+      requestAnimationFrame(() => headers.forEach(measure));
+    </script>
+  </body>
+</html>

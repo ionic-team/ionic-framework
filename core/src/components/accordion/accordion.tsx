@@ -1,10 +1,11 @@
 import type { ComponentInterface } from '@stencil/core';
-import { Component, Element, Host, Prop, State, Watch, h } from '@stencil/core';
+import { Component, Element, Host, Prop, State, Watch, forceUpdate, h } from '@stencil/core';
 import { addEventListener, getElementRoot, raf, removeEventListener, transitionEndAsync } from '@utils/helpers';
 import { chevronDown } from 'ionicons/icons';
 
 import { config } from '../../global/config';
 import { getIonMode } from '../../global/ionic-global';
+import { isValidHeadingLevel } from '../accordion-group/utils';
 
 const enum AccordionState {
   Collapsed = 1 << 0,
@@ -72,6 +73,16 @@ export class Accordion implements ComponentInterface {
 
     this.updateState();
   };
+
+  /**
+   * The header reads the heading level from the group when it
+   * renders, so it needs to re-render when the group's heading
+   * level changes.
+   */
+  private accordionGroupHeadingLevelHandler = () => {
+    forceUpdate(this);
+  };
+
   private contentEl: HTMLDivElement | undefined;
   private contentElWrapper: HTMLDivElement | undefined;
   private headerEl: HTMLDivElement | undefined;
@@ -142,13 +153,23 @@ export class Accordion implements ComponentInterface {
     if (accordionGroupEl) {
       this.updateState();
       addEventListener(accordionGroupEl, 'ionValueChange', this.accordionGroupUpdateHandler);
+      addEventListener(accordionGroupEl, 'ionHeadingLevelChange', this.accordionGroupHeadingLevelHandler);
     }
+
+    /**
+     * The accordion does not receive heading level changes while it is
+     * disconnected. Re-rendering on every connect ensures its header uses
+     * the current heading level of its group, or no heading level when
+     * it is no longer in a group.
+     */
+    forceUpdate(this);
   }
 
   disconnectedCallback() {
     const accordionGroupEl = this.accordionGroupEl;
     if (accordionGroupEl) {
       removeEventListener(accordionGroupEl, 'ionValueChange', this.accordionGroupUpdateHandler);
+      removeEventListener(accordionGroupEl, 'ionHeadingLevelChange', this.accordionGroupHeadingLevelHandler);
     }
   }
 
@@ -495,6 +516,14 @@ export class Accordion implements ComponentInterface {
     const headerPart = expanded ? 'header expanded' : 'header';
     const contentPart = expanded ? 'content expanded' : 'content';
 
+    /**
+     * When the group sets a valid heading level, the header wrapper is
+     * exposed as a heading. The slotted item renders a native button
+     * inside of it, so the heading contains the toggle button.
+     */
+    const groupHeadingLevel = this.accordionGroupEl?.headingLevel;
+    const headingLevel = isValidHeadingLevel(groupHeadingLevel) ? groupHeadingLevel : undefined;
+
     this.setAria(expanded);
 
     return (
@@ -520,6 +549,8 @@ export class Accordion implements ComponentInterface {
           onClick={() => this.toggleExpanded()}
           id="header"
           part={headerPart}
+          role={headingLevel !== undefined ? 'heading' : undefined}
+          aria-level={headingLevel}
           aria-controls="content"
           ref={(headerEl) => (this.headerEl = headerEl)}
         >

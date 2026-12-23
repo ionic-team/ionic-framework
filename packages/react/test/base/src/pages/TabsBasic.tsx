@@ -1,7 +1,29 @@
-import React from 'react';
-import { IonLabel, IonTabBar, IonTabButton, IonTabs, IonTab, IonPage } from '@ionic/react';
+import React, { useContext, useState } from 'react';
+import { IonLabel, IonTabBar, IonTabButton, IonTabs, IonTab, IonPage, IonTabsContext } from '@ionic/react';
 
 interface TabsProps {}
+
+const TabSwitcher: React.FC = () => {
+  const tabsContext = useContext(IonTabsContext);
+  const [selectResult, setSelectResult] = useState('');
+
+  return (
+    <div>
+      <button id="select-tab2" onClick={() => setSelectResult(String(tabsContext.selectTab('tab2')))}>
+        Select Tab 2
+      </button>
+      <button id="select-missing-tab" onClick={() => setSelectResult(String(tabsContext.selectTab('missing')))}>
+        Select Missing Tab
+      </button>
+      <p>
+        selectTab result: <span id="select-result">{selectResult}</span>
+      </p>
+      <p>
+        activeTab: <span id="active-tab">{tabsContext.activeTab}</span>
+      </p>
+    </div>
+  );
+};
 
 const TabsBasic: React.FC<TabsProps> = () => {
   const onTabWillChange = (event: CustomEvent) => {
@@ -15,6 +37,9 @@ const TabsBasic: React.FC<TabsProps> = () => {
   return (
     <IonPage>
       <IonTabs onIonTabsWillChange={onTabWillChange} onIonTabsDidChange={onTabDidChange}>
+        <div slot="top">
+          <TabSwitcher />
+        </div>
         <IonTab tab="tab1">
           <IonLabel>Tab 1 Content</IonLabel>
         </IonTab>
