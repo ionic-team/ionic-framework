@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [8.8.22](https://github.com/ionic-team/ionic-framework/compare/v8.8.21...v8.8.22) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** update @stencil/core to v4.45.8 ([#31987](https://github.com/ionic-team/ionic-framework/issues/31987)) ([05048f5](https://github.com/ionic-team/ionic-framework/commit/05048f53d6189a311598f5284a872015500690d9))
+
+
+
+
+
 ## [8.8.21](https://github.com/ionic-team/ionic-framework/compare/v8.8.20...v8.8.21) (2026-11-20)
 
 **Note:** Version bump only for package @ionic/react-router

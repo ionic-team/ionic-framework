@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [8.8.22](https://github.com/ionic-team/ionic-framework/compare/v8.8.21...v8.8.22) (2026-12-23)
+
+**Note:** Version bump only for package @ionic/docs
+
+
+
+
+
 ## [8.8.21](https://github.com/ionic-team/ionic-framework/compare/v8.8.20...v8.8.21) (2026-11-20)
 
 **Note:** Version bump only for package @ionic/docs
