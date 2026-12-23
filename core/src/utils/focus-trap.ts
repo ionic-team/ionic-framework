@@ -12,7 +12,9 @@ import { focusRedirectedElement } from '@utils/helpers';
  * Note: We need this distinction because `disabled="false"` is
  * valid usage for the disabled property on Ionic components. Form-associated
  * components such as `ion-input-otp` treat any `disabled` attribute
- * value as disabled, so they need no `disabled="false"` clause.
+ * value as disabled, and components that reflect `disabled`, such as
+ * `ion-datetime-button`, remove the attribute when it is `false`, so
+ * neither needs a `disabled="false"` clause.
  */
 export const focusableQueryString =
   '[tabindex]:not([tabindex^="-"]):not([hidden]):not([disabled]), input:not([type=hidden]):not([tabindex^="-"]):not([hidden]):not([disabled]), textarea:not([tabindex^="-"]):not([hidden]):not([disabled]), button:not([tabindex^="-"]):not([hidden]):not([disabled]), select:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-checkbox:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-datetime-button:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-input-otp:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-radio:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-select:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-select[disabled="false"]:not([tabindex^="-"]):not([hidden]), ion-input:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-textarea:not([tabindex^="-"]):not([hidden]):not([disabled]), .ion-focusable:not([tabindex^="-"]):not([hidden]):not([disabled]), .ion-focusable[disabled="false"]:not([tabindex^="-"]):not([hidden])';

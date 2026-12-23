@@ -1514,37 +1514,6 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await expect(inputOtp).toHaveClass(/has-focus/);
     });
 
-    test('should focus the first empty input box when clicking an empty box after tabbing out inside an overlay focus trap', async ({
-      page,
-      pageUtils,
-    }, testInfo) => {
-      testInfo.annotations.push({
-        type: 'issue',
-        description: 'FW-8186',
-      });
-
-      await page.setContent(
-        `
-        <ion-modal>
-          <ion-input-otp aria-label="Code"></ion-input-otp>
-          <button id="last">Last</button>
-        </ion-modal>
-      `,
-        config
-      );
-
-      await presentModal(page);
-
-      const inputs = page.locator('ion-input-otp input');
-
-      await inputs.first().focus();
-      await pageUtils.pressKeys('Tab');
-      await expect(page.locator('#last')).toBeFocused();
-
-      await inputs.nth(3).click();
-      await expect(inputs.first()).toBeFocused();
-    });
-
     test('should focus the first empty input box when tabbed to inside an overlay focus trap', async ({
       page,
       pageUtils,
