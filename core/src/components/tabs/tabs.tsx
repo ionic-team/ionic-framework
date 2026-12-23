@@ -111,8 +111,8 @@ export class Tabs implements NavOutlet {
    * requested tab and the method resolves to `true`, or to `false` when the redirect target is the page
    * that is already showing.
    * Selecting the same tab again while its navigation is pending resolves to `false`.
-   * Selecting the tab that is already selected while another tab's navigation is pending cancels that
-   * navigation, and both calls resolve to `false`.
+   * Selecting the tab that is already selected while another tab's navigation is still waiting on its
+   * guards cancels that navigation, and both calls resolve to `false`.
    * A newer navigation that starts before the guards of this one finish, such as selecting another tab,
    * `push()` or going back in the browser history, supersedes it, and this one then resolves to `false`.
    *
