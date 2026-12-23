@@ -1,4 +1,4 @@
-import { currentColor, mix, dynamicFont, ionColor, rgba } from '../../utils/theme';
+import { currentColor, mix, dynamicFont, ionColor } from '../../utils/theme';
 import { defaultTheme as baseDefaultTheme } from '../base/default.tokens';
 import { colors as baseColors } from '../base/shared.tokens';
 import type { DefaultTheme } from '../themes.interfaces';
@@ -146,8 +146,6 @@ export const defaultTheme: DefaultTheme = {
         family: 'var(--ion-font-family)',
       },
 
-      letterSpacing: '0',
-
       shape: {
         rectangular: {
           border: {
@@ -184,6 +182,8 @@ export const defaultTheme: DefaultTheme = {
               weight: 'var(--ion-font-weight-medium)',
             },
 
+            letterSpacing: '0',
+
             line: {
               height: 1.666667,
             },
@@ -213,6 +213,8 @@ export const defaultTheme: DefaultTheme = {
               size: dynamicFont(global.root, 12),
               weight: 'var(--ion-font-weight-medium)',
             },
+
+            letterSpacing: '0',
 
             line: {
               height: 1.666667,
@@ -244,6 +246,8 @@ export const defaultTheme: DefaultTheme = {
               weight: 'var(--ion-font-weight-medium)',
             },
 
+            letterSpacing: '0',
+
             line: {
               height: 1.5,
             },
@@ -273,6 +277,8 @@ export const defaultTheme: DefaultTheme = {
               size: dynamicFont(global.root, 18),
               weight: 'var(--ion-font-weight-medium)',
             },
+
+            letterSpacing: '0',
 
             line: {
               height: 1.555556,
@@ -304,6 +310,8 @@ export const defaultTheme: DefaultTheme = {
               weight: 'var(--ion-font-weight-medium)',
             },
 
+            letterSpacing: '0',
+
             line: {
               height: 1.4,
             },
@@ -334,6 +342,8 @@ export const defaultTheme: DefaultTheme = {
               weight: 'var(--ion-font-weight-medium)',
             },
 
+            letterSpacing: '0',
+
             line: {
               height: 1.272727,
             },
@@ -352,9 +362,7 @@ export const defaultTheme: DefaultTheme = {
 
       state: {
         disabled: {
-          overlay: {
-            background: rgba('255, 255, 255', 0.6),
-          },
+          opacity: 0.4,
         },
       },
     },

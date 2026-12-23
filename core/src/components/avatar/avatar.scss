@@ -28,12 +28,18 @@ $sizes: (
   align-items: center;
   justify-content: center;
 
-  background: var(--ion-avatar-background);
   color: var(--ion-avatar-color);
 
   font-family: var(--ion-avatar-font-family, inherit);
+}
 
-  letter-spacing: var(--ion-avatar-letter-spacing);
+/**
+ * Skeleton text is semi-transparent, so the avatar background
+ * would tint it. Images keep the background, which shows when
+ * the image fails to load.
+ */
+:host(:not(.avatar-skeleton)) {
+  background: var(--ion-avatar-background);
 }
 
 /**
@@ -65,7 +71,6 @@ $sizes: (
  */
 @each $shape in $shapes {
   :host(.avatar-shape-#{$shape}),
-  :host(.avatar-shape-#{$shape})::after,
   :host(.avatar-shape-#{$shape}) ::slotted(ion-img),
   :host(.avatar-shape-#{$shape}) ::slotted(img),
   :host(.avatar-shape-#{$shape}) ::slotted(ion-skeleton-text) {
@@ -93,6 +98,8 @@ $sizes: (
     font-size: var(--ion-avatar-size-#{$size}-initials-font-size);
     font-weight: var(--ion-avatar-size-#{$size}-initials-font-weight);
 
+    letter-spacing: var(--ion-avatar-size-#{$size}-initials-letter-spacing);
+
     line-height: var(--ion-avatar-size-#{$size}-initials-line-height);
   }
 
@@ -104,14 +111,10 @@ $sizes: (
 // Avatar Disabled
 // --------------------------------------------------
 
-:host(.avatar-disabled)::after {
-  @include mixins.position(0, 0, 0, 0);
-
-  position: absolute;
-
-  background: var(--ion-avatar-state-disabled-overlay-background);
-
-  content: "";
-
-  pointer-events: none;
+/**
+ * Opacity fades the badge with the avatar, and fades both
+ * toward whatever is behind them.
+ */
+:host(.avatar-disabled) {
+  opacity: var(--ion-avatar-state-disabled-opacity);
 }
