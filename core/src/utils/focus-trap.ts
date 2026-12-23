@@ -45,13 +45,25 @@ export const getInnerFocusable = (host: HTMLElement): HTMLElement | null => {
 };
 
 /**
- * Returns the element to focus for a host. A host with a `setFocus()`
- * method (e.g. `ion-input` or `ion-toggle`) handles its own focus, so the
- * host is returned. Otherwise the element in its shadow root that takes
- * focus for it is returned, or the host when there is none.
+ * Whether a shadow host takes focus itself: it has a non-negative `tabindex`
+ * (e.g. `ion-toggle`), or the component overrides `focus()` to move focus to
+ * an inner control (e.g. `ion-input`, `ion-input-otp`). A negative `tabindex`
+ * on a host such as `ion-button` makes the host focusable without making it
+ * the control.
+ */
+const hostTakesFocus = (host: HTMLElement): boolean => {
+  const tabindex = host.getAttribute('tabindex');
+  return (tabindex !== null && parseInt(tabindex, 10) >= 0) || Object.prototype.hasOwnProperty.call(host, 'focus');
+};
+
+/**
+ * Returns the element to focus for a host: the host itself when it takes
+ * focus, otherwise the element in its shadow root that takes focus for it
+ * (e.g. the inner button of `ion-segment-button`), or the host when there
+ * is none.
  */
 export const getFocusTarget = (host: HTMLElement): HTMLElement => {
-  if (!host.shadowRoot || typeof (host as any).setFocus === 'function') {
+  if (!host.shadowRoot || hostTakesFocus(host)) {
     return host;
   }
 
@@ -152,14 +164,14 @@ const focusElementInContext = <T extends HTMLElement>(
 };
 
 /**
- * Marks a component that renders its native control, clear button, and
- * slots inside a shadow root. Its tab stops come from both the shadow root
- * and the slotted content, in the order they are rendered.
+ * Marks a component that renders several tab stops across its shadow root
+ * and slots (e.g. a native control and clear button, or the date and time
+ * buttons), in the order they are rendered.
  */
 const FOCUS_EXPAND_SELECTOR = '[data-focus-expand]';
 
 /**
- * Returns the focusable elements of a shadow form control in rendered order.
+ * Returns the focusable elements of a `data-focus-expand` host in rendered order.
  * The shadow root is walked from the top, and each slot is replaced by the
  * focusable elements assigned to it.
  */
@@ -190,9 +202,9 @@ const getRenderedFocusables = (host: HTMLElement): HTMLElement[] => {
 };
 
 /**
- * Replaces each shadow form control in a list of focusable elements with the
- * tab stops it renders, such as a slotted start button, the native input,
- * and the clear button. The control's slotted descendants are removed from
+ * Replaces each `data-focus-expand` host in a list of focusable elements with
+ * the tab stops it renders, such as a slotted start button, the native input,
+ * and the clear button. The host's slotted descendants are removed from
  * their document order position so each element is only listed once, in the
  * order it is rendered.
  *

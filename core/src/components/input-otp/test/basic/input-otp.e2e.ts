@@ -684,6 +684,52 @@ configs({ modes: ['ios'] }).forEach(({ title, config }) => {
       await expect(inputOtp.locator('input').nth(2)).toBeFocused();
     });
 
+    /**
+     * The input-otp is placed in a scroll container because the body does
+     * not scroll in Ionic.
+     */
+    const SCROLL_CONTAINER = `
+      <div id="scroller" style="height: 200px; overflow: auto">
+        <div style="height: 2000px"></div>
+        <ion-input-otp aria-label="Code"></ion-input-otp>
+      </div>
+    `;
+
+    test('should not scroll when focus is called on the host with preventScroll', async ({ page, skip }, testInfo) => {
+      skip.browser('webkit', 'WebKit scrolls the focused box into view even with preventScroll.');
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8186',
+      });
+
+      await page.setContent(SCROLL_CONTAINER, config);
+
+      const inputOtp = page.locator('ion-input-otp');
+
+      await inputOtp.evaluate((el: HTMLIonInputOtpElement) => el.focus({ preventScroll: true }));
+      await expect(inputOtp.locator('input').first()).toBeFocused();
+
+      await page.waitForChanges();
+
+      const scrollTop = await page.locator('#scroller').evaluate((el: HTMLElement) => el.scrollTop);
+      expect(scrollTop).toBe(0);
+    });
+
+    /**
+     * Makes sure the scroll container scrolls on focus, so the test above
+     * fails if `preventScroll` stops reaching the input box.
+     */
+    test('should scroll when focus is called on the host without preventScroll', async ({ page }) => {
+      await page.setContent(SCROLL_CONTAINER, config);
+
+      const inputOtp = page.locator('ion-input-otp');
+
+      await inputOtp.evaluate((el: HTMLIonInputOtpElement) => el.focus());
+      await expect(inputOtp.locator('input').first()).toBeFocused();
+
+      await expect.poll(() => page.locator('#scroller').evaluate((el: HTMLElement) => el.scrollTop)).toBeGreaterThan(0);
+    });
+
     test('should focus the first input box when tabbed to', async ({ page }) => {
       await page.setContent(`<ion-input-otp>Description</ion-input-otp>`, config);
 

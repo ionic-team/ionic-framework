@@ -999,6 +999,85 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       expect(innerFocused).toBe(false);
     });
 
+    test('should return focus to a segment button when an overlay is dismissed', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8186',
+      });
+
+      await page.setContent(
+        `
+        <ion-segment value="a">
+          <ion-segment-button value="a">List</ion-segment-button>
+          <ion-segment-button value="b">Filters</ion-segment-button>
+        </ion-segment>
+        <ion-popover>
+          <ion-content>Popover Content</ion-content>
+        </ion-popover>
+      `,
+        config
+      );
+
+      const ionPopoverDidPresent = await page.spyOnEvent('ionPopoverDidPresent');
+      const ionPopoverDidDismiss = await page.spyOnEvent('ionPopoverDidDismiss');
+      const popover = page.locator('ion-popover');
+      const segmentButton = page.locator('ion-segment-button[value="a"]');
+
+      // The segment button's host has no tabindex; its inner button takes focus
+      await segmentButton.locator('button').focus();
+      await expect(segmentButton).toBeFocused();
+
+      await popover.evaluate((el: HTMLIonPopoverElement) => el.present());
+      await ionPopoverDidPresent.next();
+
+      await popover.evaluate((el: HTMLIonPopoverElement) => el.dismiss());
+      await ionPopoverDidDismiss.next();
+
+      await expect(segmentButton).toBeFocused();
+      const innerFocused = await segmentButton.evaluate(
+        (el: HTMLIonSegmentButtonElement) => el.shadowRoot!.activeElement?.tagName === 'BUTTON'
+      );
+      expect(innerFocused).toBe(true);
+    });
+
+    test('should return focus to the native button of an ion-button with a negative tabindex when an overlay is dismissed', async ({
+      page,
+    }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8186',
+      });
+
+      await page.setContent(
+        `
+        <ion-button tabindex="-1">Info</ion-button>
+        <ion-popover>
+          <ion-content>Popover Content</ion-content>
+        </ion-popover>
+      `,
+        config
+      );
+
+      const ionPopoverDidPresent = await page.spyOnEvent('ionPopoverDidPresent');
+      const ionPopoverDidDismiss = await page.spyOnEvent('ionPopoverDidDismiss');
+      const popover = page.locator('ion-popover');
+      const button = page.locator('ion-button');
+
+      // A negative tabindex stays on the host, which can take focus itself
+      await button.locator('button').focus();
+
+      await popover.evaluate((el: HTMLIonPopoverElement) => el.present());
+      await ionPopoverDidPresent.next();
+
+      await popover.evaluate((el: HTMLIonPopoverElement) => el.dismiss());
+      await ionPopoverDidDismiss.next();
+
+      const innerFocused = await button.evaluate(
+        (el: HTMLIonButtonElement) => el.shadowRoot!.activeElement?.tagName === 'BUTTON'
+      );
+      expect(innerFocused).toBe(true);
+    });
+
     test('should return focus to a toggle host when an overlay is dismissed', async ({ page }, testInfo) => {
       testInfo.annotations.push({
         type: 'issue',
