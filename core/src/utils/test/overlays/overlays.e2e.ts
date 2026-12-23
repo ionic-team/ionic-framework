@@ -876,6 +876,34 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await expect(input).not.toBeFocused();
     });
 
+    test('should blur the searchbar when presenting a popover with the default keyboardClose', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-popover>
+          <ion-content>Popover Content</ion-content>
+        </ion-popover>
+        <ion-searchbar></ion-searchbar>
+      `,
+        config
+      );
+
+      const ionPopoverDidPresent = await page.spyOnEvent('ionPopoverDidPresent');
+      const popover = page.locator('ion-popover');
+      const input = page.locator('ion-searchbar input');
+
+      await input.click();
+      await expect(input).toBeFocused();
+
+      await popover.evaluate((el: HTMLIonPopoverElement) => el.present());
+      await ionPopoverDidPresent.next();
+
+      /**
+       * The input is inside the searchbar's shadow root, so the focused
+       * element the overlay checks is the searchbar rather than the input.
+       */
+      await expect(input).not.toBeFocused();
+    });
+
     test('should return focus to the input when dismissing a popover with keyboardClose false', async ({ page }) => {
       test.info().annotations.push({
         type: 'issue',
