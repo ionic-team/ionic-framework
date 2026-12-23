@@ -129,5 +129,39 @@ configs({ directions: ['ltr'] }).forEach(({ config, title }) => {
 
       expect(buttonCancelColor).toBe('rgb(0, 0, 255)');
     });
+
+    test('should apply --button-color to all buttons including the cancel button', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-toast is-open="true" message="Hi"></ion-toast>
+
+        <style>
+          ion-toast {
+            --button-color: rgb(255, 0, 0);
+          }
+        </style>
+
+        <script>
+          const toast = document.querySelector('ion-toast');
+          toast.buttons = [
+            { text: 'Ok' },
+            { text: 'Cancel', role: 'cancel' }
+          ];
+        </script>
+      `,
+        config
+      );
+
+      const colors = await page.locator('ion-toast').evaluate((el: any) => {
+        const button = el.shadowRoot?.querySelector('.toast-button:not(.toast-button-cancel)') as HTMLElement | null;
+        const cancel = el.shadowRoot?.querySelector('.toast-button-cancel') as HTMLElement | null;
+        return [
+          button ? getComputedStyle(button).color : null,
+          cancel ? getComputedStyle(cancel).color : null,
+        ];
+      });
+
+      expect(colors).toEqual(['rgb(255, 0, 0)', 'rgb(255, 0, 0)']);
+    });
   });
 });
