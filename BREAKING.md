@@ -32,6 +32,7 @@ This is a comprehensive list of the breaking changes introduced in the major ver
   - [Refresher](#version-10x-refresher)
   - [Route](#version-10x-route)
   - [Route Redirect](#version-10x-route-redirect)
+  - [Searchbar](#version-10x-searchbar)
   - [Select](#version-10x-select)
   - [Textarea](#version-10x-textarea)
 - [Framework Specific](#version-10x-framework-specific)
@@ -290,6 +291,18 @@ The native `<input>` is no longer reachable with DOM queries such as `querySelec
 +form ion-input:invalid { }
 ```
 
+`form.elements` finds `ion-input` only through its `name` attribute. A `name` set as a property, such as Angular's `[name]` or Vue's `:name` binding, is still used for the form data, but `form.elements.namedItem()` does not return the element.
+
+Any value of a boolean attribute on `ion-input` now turns it on, including `"false"`. This applies to `autocorrect`, `autofocus`, `clear-input`, `clear-on-edit`, `counter`, `disabled`, `multiple`, `readonly`, `required` and `spellcheck`. For example, `disabled="false"` disables the input and leaves its value out of the form data, and `spellcheck="false"` turns spell checking on. To turn one off, remove the attribute or set the property instead:
+
+```diff
+- <ion-input disabled="false" spellcheck="false"></ion-input>
++ <ion-input></ion-input>
+
+- <ion-input [attr.disabled]="isDisabled"></ion-input>
++ <ion-input [disabled]="isDisabled"></ion-input>
+```
+
 Calling `focus()` on the `ion-input` element now focuses the native input and passes along focus options such as `preventScroll`.
 
 When a label is passed to the `label` slot, `ion-input` no longer assigns an `id` to the slotted element or references it with `aria-labelledby`. The text of the slotted label is set as the `aria-label` of the native input instead. Hidden content is left out, and an `aria-label` on the slotted label or an element inside it is used in place of that element's text.
@@ -401,6 +414,84 @@ Converted `ion-route-redirect` to use [Shadow DOM](https://developer.mozilla.org
 
 `ion-route-redirect` does not render any internal elements, so there are no Shadow Parts to target. Redirect definitions do not need to change. Any content placed inside of `ion-route-redirect` is no longer part of the rendered tree.
 
+<h4 id="version-10x-searchbar">Searchbar</h4>
+
+Converted `ion-searchbar` to use [Shadow DOM](https://developer.mozilla.org/en-US/docs/Web/Web_Components/Using_shadow_DOM).
+
+If you were targeting the internals of `ion-searchbar` in your CSS, you will need to target the `container`, `native`, `search-icon`, `clear-button`, or `cancel-button` [Shadow Parts](https://ionicframework.com/docs/theming/css-shadow-parts) instead, or use the provided CSS Variables.
+
+```diff
+-ion-searchbar .searchbar-input-container { }
++ion-searchbar::part(container) { }
+
+-ion-searchbar input { }
++ion-searchbar::part(native) { }
+
+-ion-searchbar .searchbar-search-icon { }
++ion-searchbar::part(search-icon) { }
+
+-ion-searchbar .searchbar-clear-button { }
++ion-searchbar::part(clear-button) { }
+
+-ion-searchbar .searchbar-cancel-button { }
++ion-searchbar::part(cancel-button) { }
+```
+
+The clear icon does not have a Shadow Part of its own. Its color can be changed through the `clear-button` part or the `--clear-button-color` CSS variable, but its size can no longer be changed in the `ios` and `md` themes.
+
+The native `<input>` is no longer reachable with DOM queries such as `querySelector`. Use the `getInputElement()` method to access it instead:
+
+```diff
+- const nativeInput = ionSearchbar.querySelector('input');
++ const nativeInput = await ionSearchbar.getInputElement();
+```
+
+`ion-searchbar` is now the form control instead of its native `<input>`. `form.elements` returns the `ion-searchbar` element under its `name`, and selectors that reached the native input from the form, such as `form input`, no longer match it:
+
+```diff
+- const field = form.querySelector('input[name="search"]');
++ const field = form.elements.namedItem('search');
+```
+
+`form.elements` finds `ion-searchbar` only through its `name` attribute. A `name` set as a property, such as Angular's `[name]` or Vue's `:name` binding, is still used for the form data, but `form.elements.namedItem()` does not return the element.
+
+Any value of a boolean attribute on `ion-searchbar` now turns it on, including `"false"`. This applies to `animated`, `autocorrect`, `disabled` and `spellcheck`. For example, `disabled="false"` disables the searchbar and leaves its value out of the form data, and `spellcheck="false"` turns spell checking on. To turn one off, remove the attribute or set the property instead:
+
+```diff
+- <ion-searchbar disabled="false" spellcheck="false"></ion-searchbar>
++ <ion-searchbar></ion-searchbar>
+
+- <ion-searchbar [attr.disabled]="isDisabled"></ion-searchbar>
++ <ion-searchbar [disabled]="isDisabled"></ion-searchbar>
+```
+
+The native `search` and `change` events of the `<input>` no longer reach `ion-searchbar` or its ancestors. Listen for `ionChange` instead of `change`. To respond to the keyboard's search key, listen for a `keydown` of Enter on the searchbar, which fires with or without a `<form>`. Skip the Enter that confirms an IME composition, which Safari reports with `keyCode` 229 instead of `isComposing`:
+
+```diff
+- ionSearchbar.addEventListener('change', onChange);
++ ionSearchbar.addEventListener('ionChange', onChange);
+
+- ionSearchbar.addEventListener('search', onSearch);
++ ionSearchbar.addEventListener('keydown', (ev) => {
++   if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229) {
++     onSearch();
++   }
++ });
+```
+
+A searchbar inside a `<form>` also submits the form when Enter is pressed, following the native implicit submission rules. The form's `submit` event does not fire when the form's submit button is disabled, when the form has no submit button and another text field such as an `ion-input`, or when a field fails a constraint such as `minlength`.
+
+Placing `ion-searchbar` in a `<form>` with an `action` no longer shows the search key on the iOS keyboard, because the native input inside the shadow root has no form of its own. Set `enterkeyhint="search"` on the searchbar instead:
+
+```diff
+  <form action=".">
+-   <ion-searchbar></ion-searchbar>
++   <ion-searchbar enterkeyhint="search"></ion-searchbar>
+  </form>
+```
+
+Calling `focus()` on the `ion-searchbar` element now focuses the native input and passes along focus options such as `preventScroll`.
+
 <h4 id="version-10x-select">Select</h4>
 
 - `ion-select` no longer receives the `ion-focused` class when it is focused with the keyboard. Use the `has-focus` class instead, which is added whenever the select is focused, by keyboard or pointer, matching `ion-input` and `ion-textarea`:
@@ -434,6 +525,16 @@ The internal wrappers that Ionic 9 introduced are no longer reachable as descend
 ```
 
 To style the wrappers themselves rather than the slotted content, use `ion-textarea::part(start)` and `ion-textarea::part(end)`.
+
+Any value of a boolean attribute on `ion-textarea` now turns it on, including `"false"`. This applies to `auto-grow`, `autofocus`, `clear-on-edit`, `counter`, `disabled`, `readonly`, `required` and `spellcheck`. For example, `disabled="false"` disables the textarea and leaves its value out of the form data, and `spellcheck="false"` turns spell checking on. To turn one off, remove the attribute or set the property instead:
+
+```diff
+- <ion-textarea disabled="false" spellcheck="false"></ion-textarea>
++ <ion-textarea></ion-textarea>
+
+- <ion-textarea [attr.disabled]="isDisabled"></ion-textarea>
++ <ion-textarea [disabled]="isDisabled"></ion-textarea>
+```
 
 <h2 id="version-10x-framework-specific">Framework Specific</h2>
 

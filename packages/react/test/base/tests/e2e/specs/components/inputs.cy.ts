@@ -86,7 +86,7 @@ describe('Inputs', () => {
     });
 
     it('typing into searchbar should update ref', () => {
-      cy.get('ion-searchbar input').type('Hello Searchbar', { scrollBehavior: false });
+      cy.get('ion-searchbar').shadow().find('input').type('Hello Searchbar', { scrollBehavior: false });
 
       cy.get('#searchbar-ref').should('have.text', 'Hello Searchbar');
     });

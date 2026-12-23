@@ -84,27 +84,61 @@
     opacity: var(--placeholder-opacity);
   }
 
+  // The global normalize styles do not reach inside the Shadow DOM, so
+  // their spin button rule is repeated here. Without an auto height,
+  // Safari stretches the number input's spin buttons to fill the input,
+  // and in Chrome the cursor over the decrement button changes from
+  // `default` to `text` at certain font sizes.
+  &[type="number"]::-webkit-inner-spin-button,
+  &[type="number"]::-webkit-outer-spin-button {
+    height: auto;
+  }
+
+  // The browser's own search cancel button and decoration are hidden so
+  // they do not take up space next to the clear button. The `-ms-`
+  // pseudo-element is in a rule of its own because a browser drops the
+  // whole rule when it does not recognize one of the selectors in it.
   &::-webkit-search-cancel-button,
+  &::-webkit-search-decoration {
+    display: none;
+  }
+
   &::-ms-clear {
     display: none;
   }
 }
 
-.searchbar-cancel-button {
+// The global button styles do not reach inside the Shadow DOM, so the
+// resets the cancel and clear buttons relied on are repeated here.
+.searchbar-cancel-button,
+.searchbar-clear-button {
   @include margin(0);
+  @include padding(0);
+  @include border-radius(0);
 
   display: none;
-
-  height: 100%;
 
   border: 0;
 
   outline: none;
 
-  color: var(--cancel-button-color);
+  font-family: inherit;
+  font-style: inherit;
+  font-variant: inherit;
+
+  line-height: 1;
+
+  text-transform: none;
 
   cursor: pointer;
+
   appearance: none;
+}
+
+.searchbar-cancel-button {
+  height: 100%;
+
+  color: var(--cancel-button-color);
 }
 
 .searchbar-cancel-button > div {
@@ -118,17 +152,9 @@
 }
 
 .searchbar-clear-button {
-  @include margin(0);
-  @include padding(0);
-
-  display: none;
-
   min-height: 0;
 
-  outline: none;
-
   color: var(--clear-button-color);
-  appearance: none;
 }
 
 /**

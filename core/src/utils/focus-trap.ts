@@ -13,7 +13,7 @@ import { focusRedirectedElement } from '@utils/helpers';
  * valid usage for the disabled property on Ionic components.
  */
 export const focusableQueryString =
-  '[tabindex]:not([tabindex^="-"]):not([hidden]):not([disabled]), input:not([type=hidden]):not([tabindex^="-"]):not([hidden]):not([disabled]), textarea:not([tabindex^="-"]):not([hidden]):not([disabled]), button:not([tabindex^="-"]):not([hidden]):not([disabled]), select:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-checkbox:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-radio:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-select:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-select[disabled="false"]:not([tabindex^="-"]):not([hidden]), ion-input:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-textarea:not([tabindex^="-"]):not([hidden]):not([disabled]), .ion-focusable:not([tabindex^="-"]):not([hidden]):not([disabled]), .ion-focusable[disabled="false"]:not([tabindex^="-"]):not([hidden])';
+  '[tabindex]:not([tabindex^="-"]):not([hidden]):not([disabled]), input:not([type=hidden]):not([tabindex^="-"]):not([hidden]):not([disabled]), textarea:not([tabindex^="-"]):not([hidden]):not([disabled]), button:not([tabindex^="-"]):not([hidden]):not([disabled]), select:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-checkbox:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-radio:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-select:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-select[disabled="false"]:not([tabindex^="-"]):not([hidden]), ion-input:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-searchbar:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-textarea:not([tabindex^="-"]):not([hidden]):not([disabled]), .ion-focusable:not([tabindex^="-"]):not([hidden]):not([disabled]), .ion-focusable[disabled="false"]:not([tabindex^="-"]):not([hidden])';
 
 /**
  * Focuses the first descendant in a context
@@ -77,7 +77,7 @@ const focusElementInContext = <T extends HTMLElement>(
     const innerFocusable = shadowRoot.querySelector<HTMLElement>(focusableQueryString);
 
     // If the host has a setFocus() method, use it to delegate focus properly.
-    // This is needed for shadow DOM components like ion-input and ion-textarea that override
+    // This is needed for shadow DOM components like ion-input, ion-searchbar and ion-textarea that override
     // focus() to delegate to their inner native elements.
     const hasSetFocus = typeof (hostToFocus as any).setFocus === 'function';
     if (innerFocusable && hasSetFocus) {

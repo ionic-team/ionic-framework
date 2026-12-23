@@ -250,6 +250,48 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await expect(clearButton).toBeFocused();
     });
 
+    test('should tab through the native input and clear button of a searchbar in rendered order', async ({
+      page,
+      pageUtils,
+    }) => {
+      await page.setContent(
+        `
+        <ion-button id="open-modal">Show Modal</ion-button>
+        <ion-modal trigger="open-modal">
+          <ion-content>
+            <button id="before">Before</button>
+            <ion-searchbar value="Search value"></ion-searchbar>
+            <button id="after">After</button>
+          </ion-content>
+        </ion-modal>
+      `,
+        config
+      );
+
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      await page.locator('ion-button#open-modal').click();
+      await ionModalDidPresent.next();
+
+      const beforeButton = page.locator('#before');
+      const nativeInput = page.locator('ion-searchbar input');
+      const clearButton = page.locator('ion-searchbar .searchbar-clear-button');
+      const afterButton = page.locator('#after');
+
+      await beforeButton.focus();
+
+      await pageUtils.pressKeys('Tab');
+      await expect(nativeInput).toBeFocused();
+
+      await pageUtils.pressKeys('Tab');
+      await expect(clearButton).toBeFocused();
+
+      await pageUtils.pressKeys('Tab');
+      await expect(afterButton).toBeFocused();
+
+      await pageUtils.pressKeys('Shift+Tab');
+      await expect(clearButton).toBeFocused();
+    });
+
     test('toast should not cause focus trapping', async ({ page }) => {
       await page.goto('/src/utils/test/overlays', config);
       const ionToastDidPresent = await page.spyOnEvent('ionToastDidPresent');
@@ -823,6 +865,31 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       const ionPopoverDidPresent = await page.spyOnEvent('ionPopoverDidPresent');
       const popover = page.locator('ion-popover');
       const input = page.locator('#test-input');
+
+      await input.click();
+      await expect(input).toBeFocused();
+
+      await popover.evaluate((el: HTMLIonPopoverElement) => el.present());
+      await ionPopoverDidPresent.next();
+
+      // The overlay takes focus, so it is removed from the input
+      await expect(input).not.toBeFocused();
+    });
+
+    test('should blur the searchbar when presenting a popover with the default keyboardClose', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-popover>
+          <ion-content>Popover Content</ion-content>
+        </ion-popover>
+        <ion-searchbar></ion-searchbar>
+      `,
+        config
+      );
+
+      const ionPopoverDidPresent = await page.spyOnEvent('ionPopoverDidPresent');
+      const popover = page.locator('ion-popover');
+      const input = page.locator('ion-searchbar input');
 
       await input.click();
       await expect(input).toBeFocused();

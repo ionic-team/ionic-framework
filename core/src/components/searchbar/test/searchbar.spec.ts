@@ -6,14 +6,16 @@ describe('searchbar: rendering', () => {
   it('should inherit properties on load', async () => {
     const page = await newSpecPage({
       components: [Searchbar],
-      html: '<ion-searchbar autocapitalize="off" maxlength="4" minlength="2" name="search"></ion-searchbar>',
+      html: '<ion-searchbar autocapitalize="off" maxlength="4" minlength="2" name="search" title="my title" tabindex="-1"></ion-searchbar>',
     });
 
-    const nativeEl = page.body.querySelector('ion-searchbar input')!;
+    const nativeEl = page.body.querySelector('ion-searchbar')!.shadowRoot!.querySelector('input')!;
     expect(nativeEl.getAttribute('name')).toBe('search');
     expect(nativeEl.getAttribute('maxlength')).toBe('4');
     expect(nativeEl.getAttribute('minlength')).toBe('2');
     expect(nativeEl.getAttribute('autocapitalize')).toBe('off');
+    expect(nativeEl.getAttribute('title')).toBe('my title');
+    expect(nativeEl.getAttribute('tabindex')).toBe('-1');
   });
 
   it('should inherit watched attributes', async () => {
@@ -23,7 +25,7 @@ describe('searchbar: rendering', () => {
     });
 
     const searchbarEl = page.body.querySelector('ion-searchbar')!;
-    const nativeEl = searchbarEl.querySelector('input')!;
+    const nativeEl = searchbarEl.shadowRoot!.querySelector('input')!;
 
     expect(nativeEl.getAttribute('lang')).toBe('en-US');
     expect(nativeEl.getAttribute('dir')).toBe('ltr');
@@ -47,7 +49,7 @@ describe('searchbar: back/forward cache restore', () => {
     const page = await newSpecPage({ components: [Searchbar], html });
 
     const searchbarEl = page.body.querySelector('ion-searchbar')!;
-    const nativeEl = searchbarEl.querySelector('input')!;
+    const nativeEl = searchbarEl.shadowRoot!.querySelector('input')!;
     const ionInputSpy = jest.fn();
     searchbarEl.addEventListener('ionInput', ionInputSpy);
 

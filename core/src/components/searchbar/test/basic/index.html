@@ -85,7 +85,6 @@
           autocorrect="on"
           show-cancel-button="focus"
           autocomplete="on"
-          spellcheck="false"
           placeholder="Filter Schedules"
         >
         </ion-searchbar>
@@ -113,8 +112,7 @@
         </ion-searchbar>
 
         <h5 class="ion-padding-start ion-padding-top">Search - HTML Placeholder Treated As Text</h5>
-        <ion-searchbar mode="ios" animated="false" show-cancel-button="focus" placeholder="<button>Hello</button>">
-        </ion-searchbar>
+        <ion-searchbar mode="ios" show-cancel-button="focus" placeholder="<button>Hello</button>"> </ion-searchbar>
 
         <h5 class="ion-padding-start ion-padding-top">Search - Name</h5>
         <ion-searchbar name="search"> </ion-searchbar>
@@ -167,9 +165,10 @@
           function toggleDisabled() {
             var dynamicAttr = document.getElementById('dynamicAttr');
 
-            // Toggle animated attribute
-            const attrIsAnimated = dynamicAttr.getAttribute('disabled') === 'true' ? false : true;
-            dynamicAttr.setAttribute('disabled', attrIsAnimated);
+            // The searchbar is disabled whenever the attribute is present,
+            // whatever its value, so it is added or removed rather than set
+            // to "true" or "false".
+            dynamicAttr.toggleAttribute('disabled');
           }
 
           function toggleProp() {

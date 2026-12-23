@@ -83,13 +83,10 @@
 
 .searchbar-clear-button {
   @include position(0, 13px, null, null);
-  @include padding(0);
 
   position: absolute;
 
   height: 100%;
-
-  border: 0;
 
   background-color: transparent;
 }
@@ -123,6 +120,6 @@
 // Searchbar in Toolbar
 // -----------------------------------------
 
-:host-context(ion-toolbar) {
+:host(.in-toolbar) {
   @include padding(3px, 7px);
 }

@@ -79,8 +79,6 @@
   width: dynamic-font(30px);
   height: 100%;
 
-  border: 0;
-
   background-color: transparent;
 }
 
@@ -165,7 +163,7 @@
 // Searchbar in Toolbar
 // -----------------------------------------
 
-:host-context(ion-toolbar) {
+:host(.in-toolbar) {
   @include padding(1px, null, 15px, null);
 
   min-height: 52px;
@@ -174,26 +172,26 @@
 // Searchbar in Toolbar Color
 // -----------------------------------------
 
-:host-context(ion-toolbar.ion-color):not(.ion-color) {
+:host(.in-toolbar-color:not(.ion-color)) {
   color: inherit;
 }
 
-:host-context(ion-toolbar.ion-color):not(.ion-color) .searchbar-cancel-button {
+:host(.in-toolbar-color:not(.ion-color)) .searchbar-cancel-button {
   color: currentColor;
 }
 
-:host-context(ion-toolbar.ion-color) .searchbar-search-icon {
+:host(.in-toolbar-color) .searchbar-search-icon {
   color: currentColor;
 
   opacity: $searchbar-ios-input-icon-opacity;
 }
 
-:host-context(ion-toolbar.ion-color):not(.ion-color) .searchbar-input {
+:host(.in-toolbar-color:not(.ion-color)) .searchbar-input {
   background: rgba(var(--ion-color-contrast-rgb), $searchbar-ios-input-background-color-alpha);
   color: currentColor;
 }
 
-:host-context(ion-toolbar.ion-color):not(.ion-color) .searchbar-clear-button {
+:host(.in-toolbar-color:not(.ion-color)) .searchbar-clear-button {
   color: currentColor;
 
   opacity: $searchbar-ios-input-icon-opacity;

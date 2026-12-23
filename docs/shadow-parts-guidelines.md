@@ -138,7 +138,7 @@ inside the label, so they can be styled and measured independently of the contro
 
 - **Use when**: The element wraps the default slot, or wraps the native control (and any immediate content like listbox or slots inside it).
 - **Don’t use when**: The element is the main content area of an overlay (use `content` instead).
-- **Examples**: `ion-item` (`.input-wrapper` around default slot), `ion-item-divider` (`.item-divider-wrapper`), `ion-select` (`.native-wrapper` around select text + listbox), `ion-input` (`.native-wrapper` around `<input>`), `ion-textarea` (`.native-wrapper` around `<textarea>`).
+- **Examples**: `ion-item` (`.input-wrapper` around default slot), `ion-item-divider` (`.item-divider-wrapper`), `ion-select` (`.native-wrapper` around select text + listbox), `ion-input` (`.native-wrapper` around `<input>`), `ion-searchbar` (`.searchbar-input-container` around `<input>`), `ion-textarea` (`.native-wrapper` around `<textarea>`).
 
 From the examples above:
 
@@ -259,6 +259,7 @@ Components may also expose specialized parts for specific elements. The followin
 | `start` | The container holding the `start` slot, when the slot is wrapped so it can be styled or measured on its own (e.g., `ion-select`, `ion-input`, `ion-textarea`) |
 | `end` | The container holding the `end` slot, under the same conditions as `start` (e.g., `ion-select`, `ion-input`, `ion-textarea`) |
 | `bottom` | The area below the control that holds supporting text and counters (e.g., `ion-select`, `ion-input`, `ion-textarea`) |
+| `clear-button` | The button that clears the control's value (e.g., `ion-input`, `ion-searchbar`) |
 
 **When to create new specialized parts:**
 - Use standard parts (`native`, `wrapper`, `inner`, `container`, `content`) when they apply
