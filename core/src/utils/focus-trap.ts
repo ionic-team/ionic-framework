@@ -74,6 +74,14 @@ export const canReceiveFocus = (el: HTMLElement): boolean => {
 };
 
 /**
+ * Whether an element matched by `focusableQueryString` can take focus and
+ * is rendered. The contents of a closed inline modal or a collapsed
+ * accordion are skipped because they cannot take focus.
+ * Browsers without `checkVisibility()` keep every match.
+ */
+const isFocusableAndRendered = (el: HTMLElement): boolean => canReceiveFocus(el) && (el.checkVisibility?.() ?? true);
+
+/**
  * Focuses the first descendant in a context
  * that can receive focus. If none exists,
  * a fallback element will be focused.
@@ -85,7 +93,7 @@ export const canReceiveFocus = (el: HTMLElement): boolean => {
  */
 export const focusFirstDescendant = <R extends HTMLElement, T extends HTMLElement>(ref: R, fallbackElement?: T) => {
   const inputs = Array.from(ref.querySelectorAll<HTMLElement>(focusableQueryString));
-  const firstInput = inputs.find(canReceiveFocus) ?? null;
+  const firstInput = inputs.find(isFocusableAndRendered) ?? null;
 
   focusElementInContext(firstInput, fallbackElement ?? ref);
 };
@@ -102,7 +110,7 @@ export const focusFirstDescendant = <R extends HTMLElement, T extends HTMLElemen
  */
 export const focusLastDescendant = <R extends HTMLElement, T extends HTMLElement>(ref: R, fallbackElement?: T) => {
   const inputs = Array.from(ref.querySelectorAll<HTMLElement>(focusableQueryString));
-  const lastInput = inputs.reverse().find(canReceiveFocus) ?? null;
+  const lastInput = inputs.reverse().find(isFocusableAndRendered) ?? null;
 
   focusElementInContext(lastInput, fallbackElement ?? ref);
 };

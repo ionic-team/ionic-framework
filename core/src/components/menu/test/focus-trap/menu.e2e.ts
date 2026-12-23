@@ -215,6 +215,35 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await expect(page.locator('#last')).toBeFocused();
     });
 
+    test('should skip content that is not rendered when Shift+Tab wraps', async ({ page, pageUtils }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8187',
+      });
+
+      // The closed inline modal and the collapsed accordion content are not rendered, so their buttons are skipped.
+      await openMenu(
+        page,
+        `
+        <button id="first">First</button>
+        <ion-accordion-group>
+          <ion-accordion>
+            <ion-item slot="header" id="header">Header</ion-item>
+            <div slot="content"><button id="collapsed">Collapsed</button></div>
+          </ion-accordion>
+        </ion-accordion-group>
+        <ion-modal>
+          <ion-content><button id="inside">Inside</button></ion-content>
+        </ion-modal>
+      `
+      );
+      await expect(page.locator('ion-menu')).toBeFocused();
+
+      await pageUtils.pressKeys('Shift+Tab');
+
+      await expect(page.locator('#header button')).toBeFocused();
+    });
+
     test('should skip an item wrapping a checkbox and wrap Tab to the checkbox', async ({
       page,
       pageUtils,
