@@ -897,10 +897,7 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await popover.evaluate((el: HTMLIonPopoverElement) => el.present());
       await ionPopoverDidPresent.next();
 
-      /**
-       * The input is inside the searchbar's shadow root, so the focused
-       * element the overlay checks is the searchbar rather than the input.
-       */
+      // The overlay takes focus, so it is removed from the input
       await expect(input).not.toBeFocused();
     });
 

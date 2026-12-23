@@ -1205,7 +1205,7 @@ const overlayAnimation = async (
   if (overlay.keyboardClose) {
     animation.beforeAddWrite(() => {
       const activeElement = baseEl.ownerDocument!.activeElement as HTMLElement;
-      if (activeElement?.matches('input,ion-input, ion-searchbar, ion-textarea')) {
+      if (activeElement?.matches('input,ion-input, ion-textarea')) {
         activeElement.blur();
       }
     });
