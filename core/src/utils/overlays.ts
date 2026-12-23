@@ -784,9 +784,11 @@ export const dismiss = async <OverlayDismissOptions>(
       ? overlay.leaveAnimation
       : config.get(name, mode === 'ios' ? iosLeaveAnimation : mdLeaveAnimation);
 
-    // If dismissed via gesture, no need to play leaving animation again
+    // If dismissed via gesture, the gesture plays its own leave animation
     if (role !== GESTURE) {
       await overlayAnimation(overlay, animationBuilder, overlay.el, opts);
+    } else {
+      await overlay.gestureLeaveAnimation;
     }
 
     overlay.didDismiss.emit({ data, role });
