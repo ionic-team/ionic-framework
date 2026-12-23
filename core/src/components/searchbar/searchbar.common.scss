@@ -112,10 +112,15 @@
 // resets the cancel and clear buttons relied on are repeated here.
 .searchbar-cancel-button,
 .searchbar-clear-button {
+  @include margin(0);
   @include padding(0);
   @include border-radius(0);
 
+  display: none;
+
   border: 0;
+
+  outline: none;
 
   font-family: inherit;
   font-style: inherit;
@@ -126,20 +131,14 @@
   text-transform: none;
 
   cursor: pointer;
+
+  appearance: none;
 }
 
 .searchbar-cancel-button {
-  @include margin(0);
-
-  display: none;
-
   height: 100%;
 
-  outline: none;
-
   color: var(--cancel-button-color);
-
-  appearance: none;
 }
 
 .searchbar-cancel-button > div {
@@ -153,16 +152,9 @@
 }
 
 .searchbar-clear-button {
-  @include margin(0);
-
-  display: none;
-
   min-height: 0;
 
-  outline: none;
-
   color: var(--clear-button-color);
-  appearance: none;
 }
 
 /**
