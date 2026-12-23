@@ -137,6 +137,24 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       expect(await getFormData(page)).toEqual({ search: 'Test value' });
     });
 
+    /**
+     * A form associated element is disabled by any `disabled` attribute,
+     * whatever its value.
+     */
+    test('should be disabled by a disabled attribute set to false', async ({ page }) => {
+      await page.setContent(
+        `
+        <form>
+          <ion-searchbar name="search" value="Test value" disabled="false"></ion-searchbar>
+        </form>
+      `,
+        config
+      );
+
+      await expect(page.locator('ion-searchbar input')).toBeDisabled();
+      expect(await getFormData(page)).toEqual({});
+    });
+
     test('should leave out a value disabled as a property from formData before the next render', async ({ page }) => {
       await page.setContent(
         `
@@ -251,6 +269,11 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       expect(await getValidity()).toBe(true);
     });
 
+    /**
+     * A form reset does not reach the native input inside the shadow root,
+     * so the searchbar resets it through a temporary form, which also clears
+     * the autofilled state in Safari.
+     */
     test('should reset the value and the native input in place when the form is reset', async ({ page }) => {
       await page.setContent(
         `

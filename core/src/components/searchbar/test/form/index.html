@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Searchbar - Form</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <link href="../../../../../css/ionic.bundle.css" rel="stylesheet" />
+    <link href="../../../../../scripts/testing/styles.css" rel="stylesheet" />
+    <script src="../../../../../scripts/testing/scripts.js"></script>
+    <script nomodule src="../../../../../dist/ionic/ionic.js"></script>
+    <script type="module" src="../../../../../dist/ionic/ionic.esm.js"></script>
+
+    <style>
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 6px;
+      }
+
+      input {
+        width: 100%;
+        padding: 8px;
+      }
+
+      .compare-form {
+        display: flex;
+
+        flex-direction: column;
+
+        gap: 8px;
+      }
+
+      fieldset {
+        display: flex;
+
+        flex-direction: column;
+
+        gap: 8px;
+      }
+
+      ion-content button.reset-button {
+        background: #960101;
+        border-color: #650000;
+      }
+    </style>
+  </head>
+
+  <body>
+    <ion-app>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Searchbar - Form</ion-title>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content id="content" class="ion-padding">
+        <h2>Form Submission</h2>
+
+        <p>
+          Both forms have the same fields, so the Native inputs form is the baseline for the Ionic searchbars form.
+          Submitting a form shows its values below it, and the disabled field is never included. Email and Min Length
+          block submission when their values do not match their type or length. Reset clears the fields and the
+          submitted values.
+        </p>
+
+        <div class="grid">
+          <form class="compare-form" id="ionic-form" onsubmit="return onFormSubmit(event)" onreset="onFormReset(event)">
+            <h3>Ionic searchbars</h3>
+            <ion-searchbar name="ionic-search" placeholder="Search" enterkeyhint="search"></ion-searchbar>
+            <ion-searchbar name="ionic-email" placeholder="Email" type="email"></ion-searchbar>
+            <ion-searchbar name="ionic-min-length" placeholder="Min Length (3)" minlength="3"></ion-searchbar>
+            <ion-searchbar
+              name="ionic-disabled"
+              placeholder="Disabled"
+              value="Excluded from form data"
+              disabled
+            ></ion-searchbar>
+            <button type="submit">Submit</button>
+            <button type="reset" class="reset-button">Reset</button>
+            <pre id="ionic-form-values"></pre>
+          </form>
+
+          <form
+            class="compare-form"
+            id="native-form"
+            onsubmit="return onFormSubmit(event)"
+            onreset="onFormReset(event)"
+          >
+            <h3>Native inputs</h3>
+            <input name="native-search" placeholder="Search" type="search" enterkeyhint="search" />
+            <input name="native-email" placeholder="Email" type="email" />
+            <input name="native-min-length" placeholder="Min Length (3)" minlength="3" />
+            <input name="native-disabled" placeholder="Disabled" value="Excluded from form data" disabled />
+            <button type="submit">Submit</button>
+            <button type="reset" class="reset-button">Reset</button>
+            <pre id="native-form-values"></pre>
+          </form>
+        </div>
+
+        <h2>Implicit Submission</h2>
+
+        <p>
+          None of these forms have a submit button. Pressing Enter in a form with a single field submits it and shows
+          its values below it. Pressing Enter in a form with two fields does nothing.
+        </p>
+
+        <div class="grid">
+          <form class="compare-form" id="ionic-single" onsubmit="return onFormSubmit(event)">
+            <h3>Single Ionic searchbar</h3>
+            <ion-searchbar name="ionic-single-search" placeholder="Search"></ion-searchbar>
+            <pre id="ionic-single-values"></pre>
+          </form>
+
+          <form class="compare-form" id="native-single" onsubmit="return onFormSubmit(event)">
+            <h3>Single native input</h3>
+            <input name="native-single-search" placeholder="Search" type="search" />
+            <pre id="native-single-values"></pre>
+          </form>
+
+          <form class="compare-form" id="ionic-multiple" onsubmit="return onFormSubmit(event)">
+            <h3>Ionic searchbar and input</h3>
+            <ion-searchbar name="ionic-multiple-search" placeholder="Search"></ion-searchbar>
+            <ion-input fill="outline" label="Other" label-placement="stacked" name="ionic-multiple-other"></ion-input>
+            <pre id="ionic-multiple-values"></pre>
+          </form>
+
+          <form class="compare-form" id="native-multiple" onsubmit="return onFormSubmit(event)">
+            <h3>Two native inputs</h3>
+            <input name="native-multiple-search" placeholder="Search" type="search" />
+            <input name="native-multiple-other" placeholder="Other" />
+            <pre id="native-multiple-values"></pre>
+          </form>
+        </div>
+
+        <h2>Disabled Fieldset</h2>
+
+        <p>
+          Disabling the fieldset disables the searchbar, its clear button and its cancel button along with the native
+          input. Tab skips all of them and submitting leaves out both values.
+        </p>
+
+        <button type="button" id="toggle-fieldset" onClick="toggleFieldset()">Toggle Disabled Fieldset: Off</button>
+
+        <form class="compare-form" id="fieldset-form" onsubmit="return onFormSubmit(event)">
+          <fieldset>
+            <ion-searchbar
+              name="fieldset-search"
+              placeholder="Search"
+              value="Fieldset value"
+              show-cancel-button="always"
+            ></ion-searchbar>
+            <input name="fieldset-native" placeholder="Native" value="Fieldset value" />
+          </fieldset>
+          <button type="submit">Submit</button>
+          <pre id="fieldset-form-values"></pre>
+        </form>
+      </ion-content>
+    </ion-app>
+
+    <script>
+      function onFormSubmit(event) {
+        event.preventDefault();
+        showValues(`#${event.target.id}-values`, getFormData(event.target));
+        return true;
+      }
+
+      function onFormReset(event) {
+        document.querySelector(`#${event.target.id}-values`).textContent = '';
+      }
+
+      /**
+       * Shows the submitted values on the page so they can be checked
+       * without opening the console.
+       */
+      function showValues(selector, values) {
+        document.querySelector(selector).textContent = JSON.stringify(values, null, 2);
+      }
+
+      function toggleFieldset() {
+        const fieldset = document.querySelector('#fieldset-form fieldset');
+        fieldset.disabled = !fieldset.disabled;
+        document.querySelector('#toggle-fieldset').textContent = `Toggle Disabled Fieldset: ${
+          fieldset.disabled ? 'On' : 'Off'
+        }`;
+      }
+
+      // Helper function to get the form data as a plain object
+      function getFormData(form) {
+        const formData = new FormData(form);
+        // Convert FormData to a plain object for easier inspection
+        const formDataEntries = {};
+        for (const [key, value] of formData.entries()) {
+          formDataEntries[key] = value;
+        }
+        return formDataEntries;
+      }
+    </script>
+  </body>
+</html>
