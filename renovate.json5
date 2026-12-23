@@ -18,16 +18,10 @@
       matchPackagePatterns: ["@stencil/angular-output-target", "@stencil/react-output-target", "@stencil/vue-output-target"],
       groupName: "stencil-output-targets",
       matchFileNames: [
-        "core/package.json"
+        "core/package.json",
+        "packages/react/package.json",
+        "packages/vue/package.json"
       ]
-    },
-    // TODO(ROU-11172): unpin React output target version
-    {
-      matchPackageNames: ["@stencil/react-output-target"],
-      matchFileNames: [
-        "core/package.json"
-      ],
-      allowedVersions: ["<=0.5.3"]
     },
     {
       /**
@@ -165,6 +159,15 @@
       // Only lock file maintenance runs for the Ionic packages and their test apps.
       matchUpdateTypes: ["!lockFileMaintenance"],
       enabled: false
+    },
+    {
+      // Update the output targets together with core/package.json.
+      matchPackageNames: ["@stencil/react-output-target", "@stencil/vue-output-target"],
+      matchFileNames: [
+        "packages/react/package.json",
+        "packages/vue/package.json"
+      ],
+      enabled: true
     },
     {
       /**
