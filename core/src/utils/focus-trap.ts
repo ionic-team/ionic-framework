@@ -24,9 +24,8 @@ const innerLinkQueryString = 'a[href]:not([tabindex^="-"]):not([hidden])';
 /**
  * Returns the element in a host's shadow root that takes focus for the
  * host, or `null` if the host has no shadow root or nothing focusable in it.
- * A link is only used when nothing matches `focusableQueryString`, since a
- * host can render a hidden link before its real focus target (e.g. a
- * collapsed `ion-breadcrumb` with `href` and its collapsed indicator).
+ * A link is only used when nothing matches `focusableQueryString`, so a
+ * host's own focus target wins over a link it also renders.
  */
 export const getInnerFocusable = (host: HTMLElement): HTMLElement | null => {
   const shadowRoot = host.shadowRoot;

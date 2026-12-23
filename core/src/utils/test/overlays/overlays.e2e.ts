@@ -943,6 +943,47 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await expect(page.locator('#open a')).toBeFocused();
     });
 
+    test('should skip collapsed breadcrumbs and stop on the collapsed indicator', async ({
+      page,
+      pageUtils,
+    }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8187',
+      });
+
+      await page.setContent(
+        `
+        <ion-modal>
+          <button id="first">First</button>
+          <ion-breadcrumbs max-items="2">
+            <ion-breadcrumb href="#" id="a">A</ion-breadcrumb>
+            <ion-breadcrumb href="#" id="b">B</ion-breadcrumb>
+            <ion-breadcrumb href="#" id="c">C</ion-breadcrumb>
+            <ion-breadcrumb href="#" id="d">D</ion-breadcrumb>
+          </ion-breadcrumbs>
+          <button id="last">Last</button>
+        </ion-modal>
+      `,
+        config
+      );
+
+      await presentModal(page);
+      await page.locator('#first').focus();
+
+      await pageUtils.pressKeys('Tab');
+      await expect(page.locator('#a .breadcrumb-native')).toBeFocused();
+
+      await pageUtils.pressKeys('Tab');
+      await expect(page.locator('#b button')).toBeFocused();
+
+      await pageUtils.pressKeys('Tab');
+      await expect(page.locator('#d .breadcrumb-native')).toBeFocused();
+
+      await pageUtils.pressKeys('Shift+Tab');
+      await expect(page.locator('#b button')).toBeFocused();
+    });
+
     test('should keep a light DOM link that carries ion-focusable as a tab stop', async ({ page, pageUtils }) => {
       await page.setContent(
         `
@@ -1055,6 +1096,49 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
 
         await pageUtils.pressKeys('Shift+Tab');
         await expect(lastButton).toBeFocused();
+      });
+
+      test('should skip the item and reach the checkbox with Tab in a popover', async ({
+        page,
+        pageUtils,
+      }, testInfo) => {
+        testInfo.annotations.push({
+          type: 'issue',
+          description: 'FW-8187',
+        });
+
+        await page.setContent(
+          `
+          <ion-popover>
+            <ion-content>
+              <button id="first">First</button>
+              <ion-item><ion-checkbox>Agree</ion-checkbox></ion-item>
+              <button id="last">Last</button>
+            </ion-content>
+          </ion-popover>
+        `,
+          config
+        );
+
+        const firstButton = page.locator('#first');
+        const checkbox = page.locator('ion-checkbox');
+        const lastButton = page.locator('#last');
+
+        await page.locator('ion-popover').evaluate((el: HTMLIonPopoverElement) => el.present());
+        await page.waitForFunction(() => document.querySelector('ion-popover')!.contains(document.activeElement));
+        await firstButton.focus();
+
+        await pageUtils.pressKeys('Tab');
+        await expect(checkbox).toBeFocused();
+
+        await pageUtils.pressKeys('Tab');
+        await expect(lastButton).toBeFocused();
+
+        await pageUtils.pressKeys('Shift+Tab');
+        await expect(checkbox).toBeFocused();
+
+        await pageUtils.pressKeys('Shift+Tab');
+        await expect(firstButton).toBeFocused();
       });
 
       test('should keep a clickable item and an item with a tabindex as tab stops', async ({ page, pageUtils }) => {

@@ -204,14 +204,14 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
         description: 'FW-8187',
       });
 
-      // The datetime host is not matched by the focusable query, so its item is the last match.
+      // Neither the item nor the chip can take focus, so both are skipped.
       await openMenu(
         page,
         `
         <button id="first">First</button>
         <button id="last">Last</button>
         <ion-item>
-          <ion-datetime></ion-datetime>
+          <ion-chip>Chip</ion-chip>
         </ion-item>
       `
       );
