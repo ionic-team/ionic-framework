@@ -108,8 +108,9 @@ export class Tabs implements NavOutlet {
    * navigation is blocked, when no route matches the tab, when a required param of the tab's route
    * is not known yet or when the `ion-tabs` is not part of the routed outlet tree. When a guard or
    * an `ion-route-redirect` redirects the navigation, the redirect target is activated instead of the
-   * requested tab and the method resolves to `true`, or to `false` when the redirect target is already
-   * the selected tab. Selecting the same tab again while its navigation is pending resolves to `false`.
+   * requested tab and the method resolves to `true`, or to `false` when the redirect target is the page
+   * that is already showing.
+   * Selecting the same tab again while its navigation is pending resolves to `false`.
    * Selecting the tab that is already selected while another tab's navigation is pending cancels that
    * navigation, and both calls resolve to `false`.
    * A newer navigation that starts before the guards of this one finish, such as selecting another tab,
