@@ -560,10 +560,6 @@ To reorder two columns where column 1 has `size="9" push="3"` and column 2 has `
 </ion-grid>
 ```
 
-```ts
-document.querySelector('#first').size = { xs: 3, md: 6 };
-document.querySelector('#second').size = { xs: 9, md: 6 };
-```
 
 <h5 id="version-10x-col-mode-classes">Mode classes</h5>
 
