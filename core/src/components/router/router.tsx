@@ -10,7 +10,7 @@ import type { NavigationHookResult } from '../route/route-interface';
 import { ROUTER_INTENT_BACK, ROUTER_INTENT_FORWARD, ROUTER_INTENT_NONE } from './utils/constants';
 import { printRedirects, printRoutes } from './utils/debug';
 import { readNavState, scrollToFragment, waitUntilNavNode, writeNavState } from './utils/dom';
-import type { RouteChain, RouterDirection, RouterEventDetail } from './utils/interface';
+import type { RouteChain, RouteID, RouterDirection, RouterEventDetail } from './utils/interface';
 import { findChainForIDs, findChainForSegments, findRouteRedirect } from './utils/matching';
 import { readRedirects, readRoutes } from './utils/parser';
 import { chainToSegments, generatePath, parsePath, readSegments, writeSegments } from './utils/path';
@@ -29,6 +29,12 @@ export class Router implements ComponentInterface {
   private lastState = 0;
   private waitPromise?: Promise<void>;
   private fragmentScrollToken = 0;
+  /** Bumped by push(), popstate and cancelNavigation(), so a navigation waiting on its guards can tell it was superseded. */
+  private navigationToken = 0;
+  /** Incremented by every `navigateToRouteId()` call, so a selection that started earlier can tell it was superseded. */
+  private routeIdToken = 0;
+  /** The guards of the latest navigation, so a superseded one can wait for it to finish. */
+  private latestGuards?: Promise<unknown>;
 
   @Element() el!: HTMLElement;
 
@@ -97,7 +103,14 @@ export class Router implements ComponentInterface {
     const direction = this.historyDirection();
     let segments = this.getSegments();
 
-    const canProceed = await this.runGuards(segments);
+    const token = ++this.navigationToken;
+    const canProceed = await this.trackGuards(this.runGuards(segments));
+    if (token !== this.navigationToken) {
+      if (canProceed === true && segments) {
+        return this.syncAfterSupersededPop(generatePath(segments), direction);
+      }
+      return false;
+    }
     if (canProceed !== true) {
       if (typeof canProceed === 'object') {
         segments = parsePath(canProceed.redirect).segments;
@@ -154,13 +167,25 @@ export class Router implements ComponentInterface {
 
     let parsedPath = parsePath(path);
 
-    const canProceed = await this.runGuards(parsedPath.segments);
-    if (canProceed !== true) {
-      if (typeof canProceed === 'object') {
-        parsedPath = parsePath(canProceed.redirect);
-      } else {
-        return false;
-      }
+    const token = ++this.navigationToken;
+    const canProceed = await this.trackGuards(this.runGuards(parsedPath.segments));
+    // A navigation that started while the guards were running wins over this one.
+    if (token !== this.navigationToken) {
+      return false;
+    }
+    if (canProceed !== true && typeof canProceed !== 'object') {
+      return false;
+    }
+    if (typeof canProceed === 'object') {
+      parsedPath = parsePath(canProceed.redirect);
+    }
+    // A redirect to the page already showing should not add a history entry.
+    const redirectTo = findRouteRedirect(parsedPath.segments, readRedirects(this.el))?.to;
+    if (
+      (canProceed !== true || redirectTo) &&
+      generatePath(redirectTo?.segments ?? parsedPath.segments) === this.previousPath
+    ) {
+      direction = ROUTER_INTENT_NONE;
     }
 
     this.setSegments(parsedPath.segments, direction, parsedPath.queryString, parsedPath.fragment);
@@ -170,6 +195,16 @@ export class Router implements ComponentInterface {
     }
 
     return result;
+  }
+
+  /**
+   * Cancels the navigation that is waiting on its guards, so it resolves to `false`.
+   *
+   * @internal
+   */
+  @Method()
+  async cancelNavigation(): Promise<void> {
+    this.navigationToken++;
   }
 
   /** Go back to previous page in the window.history. */
@@ -186,39 +221,66 @@ export class Router implements ComponentInterface {
     printRedirects(readRedirects(this.el));
   }
 
-  /** @internal */
+  /**
+   * Navigates to the URL that results from `routeId` becoming the active route of `outlet`,
+   * keeping the route ids of the outlets around it (parent outlets and the outlets nested in
+   * `routeId.element`). Outlets such as `ion-tabs` call this when the user selects a view so
+   * that guards, redirects and the URL are handled by the router before the outlet is updated
+   * through `setRouteId`.
+   *
+   * Resolves to `false` when the outlet is not part of the routed tree, when no route matches,
+   * when a required param of the matching route is missing, when the navigation is blocked or
+   * when a newer navigation starts before this one finishes running its guards.
+   *
+   * @internal
+   */
   @Method()
-  async navChanged(direction: RouterDirection): Promise<boolean> {
-    if (this.busy) {
-      printIonWarning('[ion-router] - Router is busy, navChanged was cancelled.');
+  async navigateToRouteId(
+    outlet: HTMLElement,
+    routeId: RouteID,
+    direction: RouterDirection = ROUTER_INTENT_FORWARD
+  ): Promise<boolean> {
+    const routeIdToken = ++this.routeIdToken;
+    // navigationToken is only bumped once push() runs, so a selection that cannot build a URL leaves a navigation waiting on its guards running.
+    const navigationToken = this.navigationToken;
+    const { ids, overrideIndex } = await readNavState(window.document.body, { outlet, routeId });
+    // Reading the outlets takes longer for some views, so a navigation requested later may already have started.
+    if (routeIdToken !== this.routeIdToken || navigationToken !== this.navigationToken) {
       return false;
     }
-    const { ids, outlet } = await readNavState(window.document.body);
-    const routes = readRoutes(this.el);
-    const chain = findChainForIDs(ids, routes);
-    if (!chain) {
+    if (overrideIndex === -1) {
       printIonWarning(
-        '[ion-router] - No matching URL for',
+        '[ion-router] - The outlet is not part of the routed outlet tree, navigation was cancelled. ' +
+          'Add the "no-router" attribute to outlets that ion-router should not control.'
+      );
+      return false;
+    }
+
+    // Skip routes that cannot build a URL from the known params, such as a child route
+    // with a required param when the selected view has not rendered its nested outlet yet.
+    const allRoutes = readRoutes(this.el);
+    const routes = allRoutes.filter((route) => {
+      const mapped = findChainForIDs(ids, [route]);
+      return !mapped || chainToSegments(mapped) !== null;
+    });
+    const chain = findChainForIDs(ids, routes);
+    // findChainForIDs returns the best prefix match, so make sure the requested route is part of it.
+    if (!chain || chain[overrideIndex]?.id !== routeId.id.toLowerCase()) {
+      if (findChainForIDs(ids, allRoutes)?.[overrideIndex]?.id === routeId.id.toLowerCase()) {
+        printIonWarning(
+          '[ion-router] - Navigation was cancelled because a required param is missing for the selected view. Route ids:',
+          ids.map((i) => i.id)
+        );
+        return false;
+      }
+      printIonWarning(
+        '[ion-router] - No matching URL, navigation was cancelled. Add an ion-route for the selected view. Route ids:',
         ids.map((i) => i.id)
       );
       return false;
     }
 
-    const segments = chainToSegments(chain);
-    if (!segments) {
-      printIonWarning('[ion-router] - Router could not match path because some required param is missing.');
-      return false;
-    }
-
-    // navChanged is an outlet-driven URL sync. Only keep the fragment when
-    // the path is unchanged; on a real navigation it refers to an anchor on
-    // the page being left and would be stale.
-    const newPath = generatePath(segments);
-    const fragment = newPath === this.previousPath ? this.getFragment() : undefined;
-    this.setSegments(segments, direction, undefined, fragment);
-
-    await this.safeWriteNavState(outlet, chain, ROUTER_INTENT_NONE, segments, null, ids.length);
-    return true;
+    return this.push(generatePath(chainToSegments(chain)!), direction);
   }
 
   /** This handler gets called when a `ion-route-redirect` component is added to the DOM or if the from or to property of such node changes. */
@@ -232,6 +294,31 @@ export class Router implements ComponentInterface {
   /** This handler gets called when a `ion-route` component is added to the DOM or if the from or to property of such node changes. */
   private onRoutesChanged() {
     return this.writeNavStateRoot(this.getSegments(), ROUTER_INTENT_NONE);
+  }
+
+  private trackGuards<T>(guards: Promise<T>): Promise<T> {
+    this.latestGuards = guards.catch(() => undefined);
+    return guards;
+  }
+
+  /**
+   * The browser already shows `path` after going back or forward, but a newer navigation started
+   * while the guards ran. When that navigation ends without changing the URL, such as a tab selection
+   * that a guard blocks, the view is brought back in line with the URL.
+   */
+  private async syncAfterSupersededPop(path: string, direction: RouterDirection): Promise<boolean> {
+    let guards: Promise<unknown> | undefined;
+    do {
+      guards = this.latestGuards;
+      await guards;
+      await this.waitPromise;
+    } while (guards !== this.latestGuards);
+
+    const segments = this.getSegments();
+    if (!segments || generatePath(segments) !== path || this.previousPath === path) {
+      return false;
+    }
+    return this.writeNavStateRoot(segments, direction);
   }
 
   private historyDirection() {
@@ -273,7 +360,8 @@ export class Router implements ComponentInterface {
 
     if (redirect) {
       const { segments: toSegments, queryString, fragment } = redirect.to!;
-      this.setSegments(toSegments, direction, queryString, fragment);
+      // Every caller has already written the URL, so the redirect replaces that entry.
+      this.setSegments(toSegments, ROUTER_INTENT_NONE, queryString, fragment);
       redirectFrom = redirect.from;
       segments = toSegments;
     }
