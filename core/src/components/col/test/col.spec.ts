@@ -434,6 +434,13 @@ describe('ion-col', () => {
         expect(col.style.getPropertyValue('--internal-col-pull')).toBe('2');
       });
 
+      it('should fall back to the unsuffixed push and pull values below the breakpoint', async () => {
+        const col = await renderCol(320, `<ion-col push="9" push-md="6" pull="3" pull-md="2"></ion-col>`);
+
+        expect(col.style.getPropertyValue('--internal-col-push')).toBe('9');
+        expect(col.style.getPropertyValue('--internal-col-pull')).toBe('3');
+      });
+
       it('warns that they are deprecated', async () => {
         await renderCol(800, `<ion-col size="12" size-md="6"></ion-col>`);
 

@@ -93,6 +93,35 @@ configs({ modes: ['md'] }).forEach(({ title, config }) => {
       expect(pulledBox!.x).toBeCloseTo(firstBox!.x, 0);
     });
 
+    test('should apply push over pull without moving the next column', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-grid>
+          <ion-row>
+            <ion-col id="both" size="3" push="3" pull="3">1</ion-col>
+            <ion-col id="next" size="3">2</ion-col>
+          </ion-row>
+          <ion-row>
+            <ion-col id="pushed" size="3" push="3">1</ion-col>
+          </ion-row>
+          <ion-row>
+            <ion-col size="3">1</ion-col>
+            <ion-col id="unshifted" size="3">2</ion-col>
+          </ion-row>
+        </ion-grid>
+      `,
+        config
+      );
+
+      const bothBox = await page.locator('#both').boundingBox();
+      const pushedBox = await page.locator('#pushed').boundingBox();
+      const nextBox = await page.locator('#next').boundingBox();
+      const unshiftedBox = await page.locator('#unshifted').boundingBox();
+
+      expect(bothBox!.x).toBeCloseTo(pushedBox!.x, 0);
+      expect(nextBox!.x).toBeCloseTo(unshiftedBox!.x, 0);
+    });
+
     test('should use the push and pull values of the matching breakpoint', async ({ page }) => {
       // 800px is above the md breakpoint (768px)
       await page.setViewportSize({ width: 800, height: 600 });
