@@ -169,6 +169,39 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await expect(activeButton).toBeFocused();
     });
 
+    test('should not select a select disabled through the property', async ({ page, pageUtils }, testInfo) => {
+      testInfo.annotations.push({ type: 'issue', description: 'FW-8183' });
+
+      await page.setContent(
+        `
+        <ion-button id="open-modal">Show Modal</ion-button>
+        <ion-modal trigger="open-modal">
+          <ion-content>
+            <ion-select label="Fruit"></ion-select>
+            <ion-button id="active">Active Button</ion-button>
+          </ion-content>
+        </ion-modal>
+      `,
+        config
+      );
+
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      const presentButton = page.locator('ion-button#open-modal');
+      const activeButton = page.locator('ion-button#active');
+
+      await presentButton.click();
+      await ionModalDidPresent.next();
+
+      await page.locator('ion-select').evaluate((el: HTMLIonSelectElement) => (el.disabled = true));
+      await page.waitForChanges();
+
+      await pageUtils.pressKeys('Tab');
+      await expect(activeButton).toBeFocused();
+
+      await pageUtils.pressKeys('Tab');
+      await expect(activeButton).toBeFocused();
+    });
+
     test('should select a focusable element with disabled="false"', async ({ page, pageUtils }) => {
       await page.setContent(
         `

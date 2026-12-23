@@ -20,7 +20,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, screenshot, config }) => {
  * This behavior does not vary across modes/directions.
  */
 configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
-  test.describe(title('item: disabled control'), () => {
+  test.describe(title('item: disabled select'), () => {
     test.beforeEach(async ({ page }) => {
       await page.setContent(
         `
@@ -73,6 +73,44 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       await ionAlertDidPresent.next();
 
       expect(ionAlertDidPresent).toHaveReceivedEvent();
+    });
+  });
+
+  test.describe(title('item: disabled toggle'), () => {
+    test('should forward clicks to a toggle re-enabled through the property', async ({ page }, testInfo) => {
+      testInfo.annotations.push({ type: 'issue', description: 'FW-8183' });
+
+      await page.setContent(
+        `
+        <ion-item>
+          <ion-toggle>Wi-Fi</ion-toggle>
+        </ion-item>
+      `,
+        config
+      );
+
+      const item = page.locator('ion-item');
+      const toggle = page.locator('ion-toggle');
+
+      // Re-renders the item while the toggle is disabled
+      await toggle.evaluate((el: HTMLIonToggleElement) => (el.disabled = true));
+      await item.evaluate((el: HTMLIonItemElement) => (el.lines = 'none'));
+      await page.waitForChanges();
+
+      await toggle.evaluate((el: HTMLIonToggleElement) => (el.disabled = false));
+      await page.waitForChanges();
+
+      const ionChange = await page.spyOnEvent('ionChange');
+
+      // Clicks the padded space within the item
+      await item.click({
+        position: {
+          x: 5,
+          y: 5,
+        },
+      });
+
+      expect(ionChange).toHaveReceivedEvent();
     });
   });
 });

@@ -380,11 +380,16 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
       'ion-toggle, ion-checkbox, ion-radio, ion-select, ion-input, ion-textarea'
     );
     /**
-     * Read the disabled property, not the attribute: a control can emit
-     * ionStyle, and re-render this item, before it reflects the attribute.
-     * Fall back to the attribute when the control is not defined yet.
+     * A select emits ionStyle, and re-renders this item, before it reflects
+     * `disabled`, so read its property. The other controls don't re-render
+     * this item when `disabled` changes, so a property read would go stale.
      */
-    return Array.from(controls).find((control) => !(control.disabled ?? control.hasAttribute('disabled')));
+    return Array.from(controls).find((control) => {
+      if (control.tagName === 'ION-SELECT') {
+        return !(control.disabled ?? control.hasAttribute('disabled'));
+      }
+      return !control.hasAttribute('disabled');
+    });
   }
 
   render() {
