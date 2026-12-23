@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Floating Action Button - RTL</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <link href="../../../../../css/ionic.bundle.css" rel="stylesheet" />
+    <link href="../../../../../scripts/testing/styles.css" rel="stylesheet" />
+    <script src="../../../../../scripts/testing/scripts.js"></script>
+    <script src="../../../../../scripts/testing/emulate-legacy-safari.js"></script>
+    <script nomodule src="../../../../../dist/ionic/ionic.js"></script>
+    <script type="module" src="../../../../../dist/ionic/ionic.esm.js"></script>
+    <style>
+      .case {
+        position: relative;
+
+        height: 160px;
+
+        outline: 1px dashed currentColor;
+      }
+
+      table {
+        width: 100%;
+
+        border-collapse: collapse;
+
+        font: 12px ui-monospace, Menlo, monospace;
+      }
+
+      td {
+        padding: 4px 16px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <ion-app>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Floating Action Button - RTL</ion-title>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content>
+        <!--
+          The second box emulates Safari / WKWebView 15 to 16.3 by removing every
+          `:dir()` and `:host-context()` rule from its fabs' shadow styles, which is
+          what those versions do when they parse them. In both boxes the start fab
+          should sit 10px in from the right edge and the end fab 10px in from the left.
+        -->
+        <h2>Current browsers</h2>
+        <div class="case" data-case="current">
+          <ion-fab vertical="top" horizontal="start">
+            <ion-fab-button>S</ion-fab-button>
+          </ion-fab>
+          <ion-fab vertical="bottom" horizontal="end">
+            <ion-fab-button>E</ion-fab-button>
+          </ion-fab>
+        </div>
+        <table data-out="current"></table>
+
+        <h2>Safari 15 to 16.3 (emulated)</h2>
+        <div class="case" data-case="legacy">
+          <ion-fab vertical="top" horizontal="start">
+            <ion-fab-button>S</ion-fab-button>
+          </ion-fab>
+          <ion-fab vertical="bottom" horizontal="end">
+            <ion-fab-button>E</ion-fab-button>
+          </ion-fab>
+        </div>
+        <table data-out="legacy"></table>
+      </ion-content>
+    </ion-app>
+
+    <script type="module">
+      const measure = (box) => {
+        const boxRect = box.getBoundingClientRect();
+        const startRect = box.querySelector('[horizontal=start]').getBoundingClientRect();
+        const endRect = box.querySelector('[horizontal=end]').getBoundingClientRect();
+
+        document.querySelector(`[data-out="${box.dataset.case}"]`).innerHTML = `
+          <tr><td>start fab gap from right edge</td><td>${Math.round(boxRect.right - startRect.right)}px</td></tr>
+          <tr><td>end fab gap from left edge</td><td>${Math.round(endRect.left - boxRect.left)}px</td></tr>`;
+      };
+
+      await customElements.whenDefined('ion-fab');
+      const fabs = [...document.querySelectorAll('ion-fab')];
+      await Promise.all(fabs.map((fab) => fab.componentOnReady()));
+
+      document.querySelectorAll('[data-case="legacy"] ion-fab').forEach(emulateLegacySafari);
+
+      const boxes = [...document.querySelectorAll('.case')];
+      requestAnimationFrame(() => boxes.forEach(measure));
+    </script>
+  </body>
+</html>

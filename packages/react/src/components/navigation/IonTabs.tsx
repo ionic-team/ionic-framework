@@ -40,6 +40,17 @@ declare module 'react' {
 
 type ChildFunction = (ionTabContext: IonTabsContextState) => React.ReactNode;
 
+const isRouterOutlet = (child: React.ReactNode): boolean =>
+  React.isValidElement(child) && (child.type === IonRouterOutlet || (child.type as any).isRouterOutlet);
+
+const containsRouterOutlet = (child: React.ReactNode): boolean => {
+  if (React.isValidElement(child) && child.type === Fragment) {
+    return React.Children.toArray((child.props as { children?: React.ReactNode }).children).some(isRouterOutlet);
+  }
+
+  return isRouterOutlet(child);
+};
+
 interface Props extends LocalJSX.IonTabs {
   className?: string;
   children: React.ReactNode;
@@ -127,32 +138,12 @@ export class IonTabs extends React.Component<Props> {
     this.props.onIonTabsDidChange?.(event);
   };
 
-  renderTabsInner(children: React.ReactNode, outlet: React.ReactElement<{}> | undefined) {
-    return (
-      <IonTabsInner {...this.props}>
-        {React.Children.map(children, (child: React.ReactNode) => {
-          if (React.isValidElement(child)) {
-            const isRouterOutlet =
-              child.type === IonRouterOutlet ||
-              (child.type as any).isRouterOutlet ||
-              (child.type === Fragment && child.props.children[0].type === IonRouterOutlet);
-
-            if (isRouterOutlet) {
-              /**
-               * The modified outlet needs to be returned to include
-               * the ref.
-               */
-              return outlet;
-            }
-          }
-          return child;
-        })}
-      </IonTabsInner>
-    );
+  renderTabsInner(children: React.ReactNode) {
+    return <IonTabsInner {...this.props}>{children}</IonTabsInner>;
   }
 
   render() {
-    let outlet: React.ReactElement<{}> | undefined;
+    let hasOutlet = false;
     // Check if IonTabs has any IonTab children
     let hasTab = false;
     const { className, onIonTabsDidChange, onIonTabsWillChange, ...props } = this.props;
@@ -167,10 +158,8 @@ export class IonTabs extends React.Component<Props> {
       if (child == null || typeof child !== 'object' || !child.hasOwnProperty('type')) {
         return;
       }
-      if (child.type === IonRouterOutlet || child.type.isRouterOutlet) {
-        outlet = React.cloneElement(child);
-      } else if (child.type === Fragment && child.props.children[0].type === IonRouterOutlet) {
-        outlet = React.cloneElement(child.props.children[0]);
+      if (containsRouterOutlet(child)) {
+        hasOutlet = true;
       } else if (child.type === IonTab) {
         /**
          * This indicates that IonTabs will be using a basic tab-based navigation
@@ -179,7 +168,7 @@ export class IonTabs extends React.Component<Props> {
         hasTab = true;
       }
 
-      this.ionTabContextState.hasRouterOutlet = !!outlet;
+      this.ionTabContextState.hasRouterOutlet = hasOutlet;
 
       let childProps: any = {
         ...this.ionTabContextState.tabBarProps,
@@ -209,10 +198,10 @@ export class IonTabs extends React.Component<Props> {
       this.ionTabContextState.tabBarProps = childProps;
     });
 
-    if (!outlet && !hasTab) {
+    if (!hasOutlet && !hasTab) {
       throw new Error('IonTabs must contain an IonRouterOutlet or an IonTab');
     }
-    if (outlet && hasTab) {
+    if (hasOutlet && hasTab) {
       throw new Error('IonTabs cannot contain an IonRouterOutlet and an IonTab at the same time');
     }
 
@@ -250,10 +239,10 @@ export class IonTabs extends React.Component<Props> {
       <IonTabsContext.Provider value={this.ionTabContextState}>
         {this.context.hasIonicRouter() ? (
           <PageManager className={className ? `${className}` : ''} routeInfo={this.context.routeInfo} {...props}>
-            {this.renderTabsInner(children, outlet)}
+            {this.renderTabsInner(children)}
           </PageManager>
         ) : (
-          this.renderTabsInner(children, outlet)
+          this.renderTabsInner(children)
         )}
       </IonTabsContext.Provider>
     );
