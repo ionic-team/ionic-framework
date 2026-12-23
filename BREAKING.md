@@ -479,8 +479,8 @@ To reorder two columns where column 1 has `size="9" push="3"` and column 2 has `
 ```html
 <ion-grid>
   <ion-row>
-    <ion-col push="3">1</ion-col>
-    <ion-col pull="9">2</ion-col>
+    <ion-col size="9" push="3">1</ion-col>
+    <ion-col size="3" pull="9">2</ion-col>
   </ion-row>
 </ion-grid>
 ```
@@ -490,7 +490,7 @@ To reorder two columns where column 1 has `size="9" push="3"` and column 2 has `
 ```html
 <ion-grid>
   <ion-row>
-    <ion-col order="2">1</ion-col>
+    <ion-col size="9" order="2">1</ion-col>
     <ion-col size="3" order="1">2</ion-col>
   </ion-row>
 </ion-grid>
@@ -550,14 +550,19 @@ To reorder two columns where column 1 has `size="9" push="3"` and column 2 has `
 ```html
 <ion-grid>
   <ion-row>
-    <ion-col size="auto" order="2">
-      <div>ion-col size="auto" order="2"</div>
+    <ion-col id="first" order="2">
+      <div>ion-col order="2"</div>
     </ion-col>
-    <ion-col size="auto" order="1">
-      <div>ion-col size="auto" order="1"</div>
+    <ion-col id="second" order="1">
+      <div>ion-col order="1"</div>
     </ion-col>
   </ion-row>
 </ion-grid>
+```
+
+```ts
+document.querySelector('#first').size = { xs: 3, md: 6 };
+document.querySelector('#second').size = { xs: 9, md: 6 };
 ```
 
 <h5 id="version-10x-col-mode-classes">Mode classes</h5>
