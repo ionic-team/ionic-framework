@@ -177,7 +177,7 @@ describe('tabs: select', () => {
     expect(router.navigateToRouteId).toHaveBeenCalledWith(tabs, { id: 'two', element: tabTwo, params: { uid: '5' } });
   });
 
-  it('should allow a selection from an ionTabsDidChange listener once the router has activated the tab', async () => {
+  it('should allow selecting another tab from an ionTabsDidChange listener during a router activation', async () => {
     const { router, tabs, tabOne } = await setup(tabsWithRouter);
     router.navigateToRouteId = jest.fn(async (_outlet: HTMLElement, routeId: { id: string }) => {
       const result = await tabs.setRouteId(routeId.id);
