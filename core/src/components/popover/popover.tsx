@@ -2,7 +2,7 @@ import type { ComponentInterface, EventEmitter } from '@stencil/core';
 import { Component, Element, Event, Host, Method, Prop, State, Watch, h } from '@stencil/core';
 import { focusFirstDescendant } from '@utils/focus-trap';
 import { CoreDelegate, attachComponent, detachComponent } from '@utils/framework-delegate';
-import { addEventListener, raf, hasLazyBuild, inheritAttributes } from '@utils/helpers';
+import { addEventListener, raf, hasLazyBuild, inheritAttributes, omitAttributes } from '@utils/helpers';
 import type { Attributes } from '@utils/helpers';
 import { createLockController } from '@utils/lock-controller';
 import { printIonWarning } from '@utils/logging';
@@ -75,6 +75,8 @@ export class Popover implements ComponentInterface, PopoverInterface {
 
   private inline = false;
   private inheritedAttributes: Attributes = {};
+  // Keys moved from htmlAttributes to the dialog; htmlAttributes itself belongs to the caller.
+  private inheritedHtmlAttributeKeys: string[] = [];
   private workingDelegate?: FrameworkDelegate;
 
   private focusDescendantOnPresent = false;
@@ -413,7 +415,7 @@ export class Popover implements ComponentInterface, PopoverInterface {
             ...this.inheritedAttributes,
             [attribute]: htmlAttributes[attribute],
           };
-          delete htmlAttributes[attribute];
+          this.inheritedHtmlAttributeKeys.push(attribute);
         }
       });
     }
@@ -847,7 +849,7 @@ export class Popover implements ComponentInterface, PopoverInterface {
       <Host
         no-router
         tabindex="-1"
-        {...(htmlAttributes as any)}
+        {...(omitAttributes(htmlAttributes, this.inheritedHtmlAttributeKeys) as any)}
         style={{
           zIndex: `${20000 + this.overlayIndex}`,
         }}
