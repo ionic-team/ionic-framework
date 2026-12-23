@@ -38,7 +38,7 @@ import type { SearchbarChangeEventDetail, SearchbarInputEventDetail } from './se
  *
  * @part container - The wrapper element that contains the native input, the search icon and the clear button. In the `"md"` and `"ionic"` themes it also contains the cancel button.
  * @part native - The native HTML input element.
- * @part search-icon - The search icon. In the `"ios"` theme it is centered with the placeholder until the searchbar is focused or has a value. Only applies when `searchIcon` is not `false`.
+ * @part search-icon - The search icon. In the `"ios"` theme, when `animated` is `true`, it is centered with the placeholder until the searchbar is focused or has a value. Only applies when `searchIcon` is not `false`.
  * @part clear-button - The button that clears the input. Only applies when `showClearButton` is not `"never"`.
  * @part cancel-button - The button that cancels the search. Only applies when `showCancelButton` is not `"never"`.
  */
@@ -383,7 +383,7 @@ export class Searchbar implements ComponentInterface {
 
   componentWillLoad() {
     this.inheritedAttributes = {
-      ...inheritAttributes(this.el, ['lang', 'dir']),
+      ...inheritAttributes(this.el, ['tabindex', 'title', 'lang', 'dir']),
     };
   }
 
