@@ -835,6 +835,40 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await expect(input).not.toBeFocused();
     });
 
+    test('should blur a focused ion-input-otp when presenting a toast with keyboardClose', async ({ page }) => {
+      test.info().annotations.push({
+        type: 'issue',
+        description: 'FW-8186',
+      });
+      await page.setContent(
+        `
+        <ion-input-otp aria-label="Code"></ion-input-otp>
+        <ion-toast keyboard-close="true" message="Saved"></ion-toast>
+      `,
+        config
+      );
+
+      const firstBox = page.locator('ion-input-otp input').first();
+
+      await firstBox.click();
+      await expect(firstBox).toBeFocused();
+
+      // Checked when the enter animation ends, before present() moves focus to the toast
+      const otpFocusedAfterAnimation = await page.locator('ion-toast').evaluate(
+        (toast: HTMLIonToastElement) =>
+          new Promise<boolean>((resolve) => {
+            toast.addEventListener(
+              'ionToastDidPresent',
+              () => resolve(document.activeElement?.tagName === 'ION-INPUT-OTP'),
+              { once: true }
+            );
+            toast.present();
+          })
+      );
+
+      expect(otpFocusedAfterAnimation).toBe(false);
+    });
+
     test('should return focus to the input when dismissing a popover with keyboardClose false', async ({ page }) => {
       test.info().annotations.push({
         type: 'issue',

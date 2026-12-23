@@ -1214,8 +1214,10 @@ const overlayAnimation = async (
   if (overlay.keyboardClose) {
     animation.beforeAddWrite(() => {
       const activeElement = baseEl.ownerDocument!.activeElement as HTMLElement;
-      if (activeElement?.matches('input,ion-input, ion-textarea')) {
-        activeElement.blur();
+      if (activeElement?.matches('input, ion-input, ion-input-otp, ion-textarea')) {
+        // Firefox does not blur the focused control inside a shadow host when the host is blurred
+        const focusedControl = (activeElement.shadowRoot?.activeElement as HTMLElement | null) ?? activeElement;
+        focusedControl.blur();
       }
     });
   }
