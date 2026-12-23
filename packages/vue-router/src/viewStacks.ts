@@ -243,6 +243,12 @@ export const createViewStacks = (router: Router) => {
       viewItem.mount = false;
       viewItem.ionPageElement = undefined;
       viewItem.ionRoute = false;
+      /**
+       * Drop the callback of a page unmounted before it rendered its
+       * <ion-page>, or it unmounts the page again once
+       * mountIntermediaryViews remounts it and it renders.
+       */
+      viewItem.registerCallback = undefined;
     }
   };
 

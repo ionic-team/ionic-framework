@@ -250,8 +250,16 @@ export class InputOTP implements ComponentInterface {
   }
 
   @Watch('value')
-  valueChanged() {
-    this.initializeValues();
+  valueChanged(newValue: string | number | null | undefined) {
+    /**
+     * Skip re-initializing when the value already matches the boxes, which is
+     * the case after updateValue or initializeValues writes it. Re-initializing
+     * would move every character to the start, so boxes filled out of order
+     * (e.g. by a password manager) would lose characters.
+     */
+    if (String(newValue ?? '') !== this.inputValues.join('')) {
+      this.initializeValues();
+    }
     this.updateTabIndexes();
   }
 
@@ -442,13 +450,14 @@ export class InputOTP implements ComponentInterface {
       return;
     }
 
-    // Split the value into individual characters and validate
-    // them against the allowed pattern
-    const chars = String(this.value).split('').slice(0, this.length);
+    // Pack the valid characters from the first box. valueChanged won't
+    // re-run this after the write below, so it can't leave gaps.
+    const chars = String(this.value)
+      .split('')
+      .slice(0, this.length)
+      .filter((char) => this.validKeyPattern.test(char));
     chars.forEach((char, index) => {
-      if (this.validKeyPattern.test(char)) {
-        this.inputValues[index] = char;
-      }
+      this.inputValues[index] = char;
     });
     // Update the value without emitting events
     this.value = this.inputValues.join('');
@@ -464,6 +473,7 @@ export class InputOTP implements ComponentInterface {
     const { inputValues, length } = this;
     const newValue = inputValues.join('');
     this.value = newValue;
+    this.previousInputValues = [...inputValues];
     this.emitIonInput(event);
     if (newValue.length === length) {
       this.ionComplete.emit({ value: newValue });
