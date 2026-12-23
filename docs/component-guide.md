@@ -691,9 +691,9 @@ You can either wrap your `ion-accordion-group` in a form, or manually toggle Foc
 
 Overlays (`ion-alert`, `ion-action-sheet`, `ion-loading`, `ion-modal`, `ion-popover`) trap keyboard focus so that `Tab`/`Shift+Tab` cycle only through the controls inside the open overlay. This trap lives in [`core/src/utils/overlays.ts`](../core/src/utils/overlays.ts) and is intentionally generic. It does not reference any component's private class names or tag names.
 
-The trap drops matches that cannot take focus: an element matched by the focusable query (`focusableQueryString` in [`core/src/utils/focus-trap.ts`](../core/src/utils/focus-trap.ts)) is skipped when it is a shadow host with no `tabindex` and nothing focusable (or an `a[href]`) in its shadow root. Elements without a shadow root are always kept. An `ion-item` that carries `ion-focusable` only to draw the focus indicator for a slotted control is therefore skipped without any marker, and the control itself is the tab stop.
+The trap drops matches that cannot take focus: an element matched by the focusable query (`focusableQueryString` in [`core/src/utils/focus-trap.ts`](../core/src/utils/focus-trap.ts)) is skipped when it is a shadow host with no `tabindex` and nothing focusable (or an `a[href]`) in its shadow root. Elements without a shadow root are always kept. An `ion-item` that carries `ion-focusable` only to draw the focus indicator for a slotted control is therefore skipped without any marker, and the control itself is the tab stop. The trap also drops matches that are not rendered (`checkVisibility()` returns false), such as a button inside a collapsed `ion-accordion` or a closed inline overlay. Browsers without `checkVisibility()` keep every match.
 
-Beyond that, components mark their elements with one of four `data-*` attributes that the trap reads. These markers keep the contract explicit, and the trap never needs to know which components are inside it. The shadow root check above is the one exception, since it reads what a component renders, so changing a component's shadow DOM can change whether the trap treats it as a tab stop.
+Beyond that, components mark their elements with one of four `data-*` attributes that the trap reads. These markers keep the contract explicit, and the trap never needs to know which components are inside it. The checks above are the one exception, since they read what a component renders, so changing a component's shadow DOM or layout can change whether the trap treats it as a tab stop.
 
 | Attribute | Applies to | Example components | Description |
 | --- | --- | --- | --- |
@@ -714,7 +714,7 @@ _The `data-roving-focus`, `data-focus-ignore` and `data-focus-expand` attributes
 ### References
 
 - [Focus-trap implementation](../core/src/utils/overlays.ts)
-- [Focusable query and `canReceiveFocus`](../core/src/utils/focus-trap.ts)
+- [Focusable query and `isFocusableAndRendered`](../core/src/utils/focus-trap.ts)
 - [WAI-ARIA APG roving tabindex pattern](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_roving_tabindex)
 
 

@@ -70,14 +70,19 @@ export const canReceiveFocus = (el: HTMLElement): boolean => {
 };
 
 /**
- * Returns the descendants of `ref` that can receive focus, in document order.
- * Elements that are not rendered, such as the contents of a closed inline
- * modal or a collapsed accordion, are skipped because they cannot take focus.
+ * Whether an element matched by `focusableQueryString` can take focus and
+ * is rendered. The contents of a closed inline modal or a collapsed
+ * accordion are skipped because they cannot take focus.
+ * Browsers without `checkVisibility()` keep every match.
+ */
+export const isFocusableAndRendered = (el: HTMLElement): boolean =>
+  canReceiveFocus(el) && (el.checkVisibility?.() ?? true);
+
+/**
+ * Returns the rendered descendants of `ref` that can receive focus, in document order.
  */
 const getFocusableDescendants = (ref: Element): HTMLElement[] => {
-  return Array.from(ref.querySelectorAll<HTMLElement>(focusableQueryString)).filter(
-    (el) => canReceiveFocus(el) && (el.checkVisibility?.() ?? true)
-  );
+  return Array.from(ref.querySelectorAll<HTMLElement>(focusableQueryString)).filter(isFocusableAndRendered);
 };
 
 /**
@@ -134,23 +139,7 @@ const focusElementInContext = <T extends HTMLElement>(
   hostToFocus: HTMLElement | null | undefined,
   fallbackElement: T
 ) => {
-  let elementToFocus = hostToFocus;
-
-  if (hostToFocus?.shadowRoot) {
-    // If there are no inner focusable elements, just focus the host element.
-    const innerFocusable = getInnerFocusable(hostToFocus);
-
-    // If the host has a setFocus() method, use it to delegate focus properly.
-    // This is needed for shadow DOM components like ion-input and ion-textarea that override
-    // focus() to delegate to their inner native elements.
-    const hasSetFocus = typeof (hostToFocus as any).setFocus === 'function';
-    if (innerFocusable && hasSetFocus) {
-      // Keep the host element so we can call setFocus() on it
-      elementToFocus = hostToFocus;
-    } else {
-      elementToFocus = innerFocusable || hostToFocus;
-    }
-  }
+  const elementToFocus = hostToFocus ? getElementToFocus(hostToFocus) : null;
 
   if (elementToFocus) {
     const radioGroup = elementToFocus.closest('ion-radio-group');

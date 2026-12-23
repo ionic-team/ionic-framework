@@ -1,4 +1,10 @@
-import { canReceiveFocus, getElementToFocus, getInnerFocusable } from '../focus-trap';
+import {
+  canReceiveFocus,
+  focusFirstDescendant,
+  focusLastDescendant,
+  getElementToFocus,
+  getInnerFocusable,
+} from '../focus-trap';
 
 const createHost = (shadowHtml?: string) => {
   const host = document.createElement('div');
@@ -75,5 +81,59 @@ describe('canReceiveFocus', () => {
 
   it('should skip a shadow host with nothing focusable in it', () => {
     expect(canReceiveFocus(createHost('<span>Label</span>'))).toBe(false);
+  });
+});
+
+describe('focusFirstDescendant and focusLastDescendant', () => {
+  /**
+   * Builds a container with three buttons. The first and last are not
+   * rendered, like the contents of a closed inline modal or a collapsed
+   * accordion, so only the middle one can take focus.
+   */
+  const createContainer = () => {
+    const container = document.createElement('div');
+    const buttons = ['hidden-first', 'rendered', 'hidden-last'].map((id) => {
+      const button = document.createElement('button');
+      button.id = id;
+      button.focus = jest.fn();
+      container.appendChild(button);
+      return button;
+    });
+
+    // The test DOM has no checkVisibility(), so the middle button stays rendered through the fallback.
+    buttons[0].checkVisibility = () => false;
+    buttons[2].checkVisibility = () => false;
+
+    return { container, buttons };
+  };
+
+  it('should focus the first rendered descendant', () => {
+    const { container, buttons } = createContainer();
+
+    focusFirstDescendant(container);
+
+    expect(buttons[0].focus).not.toHaveBeenCalled();
+    expect(buttons[1].focus).toHaveBeenCalled();
+  });
+
+  it('should focus the last rendered descendant', () => {
+    const { container, buttons } = createContainer();
+
+    focusLastDescendant(container);
+
+    expect(buttons[2].focus).not.toHaveBeenCalled();
+    expect(buttons[1].focus).toHaveBeenCalled();
+  });
+
+  it('should keep a descendant when checkVisibility is not supported', () => {
+    const container = document.createElement('div');
+    const button = document.createElement('button');
+    button.focus = jest.fn();
+    container.appendChild(button);
+    expect(button.checkVisibility).toBeUndefined();
+
+    focusFirstDescendant(container);
+
+    expect(button.focus).toHaveBeenCalled();
   });
 });

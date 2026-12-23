@@ -1,12 +1,11 @@
 import { doc } from '@utils/browser';
 import {
-  canReceiveFocus,
+  isFocusableAndRendered,
   expandShadowFormControls,
   focusFirstDescendant,
   focusLastDescendant,
   focusableQueryString,
   getElementToFocus,
-  getInnerFocusable,
 } from '@utils/focus-trap';
 import type { BackButtonEvent } from '@utils/hardware-back-button';
 import { addCloseWatcherCondition, shouldUseCloseWatcher, updateCloseWatcher } from '@utils/hardware-back-button';
@@ -67,9 +66,10 @@ const OVERLAY_FOCUS_TRAP_SELECTOR = 'ion-alert,ion-action-sheet,ion-loading,ion-
  * attributes, which the trap reads, to control how Tab moves through them.
  * This keeps private component class names (e.g. `.modal-handle`,
  * `.action-sheet-button`) out of the trap. The one exception is
- * `canReceiveFocus`, which skips a shadow host with no `tabindex` and
- * nothing focusable in its shadow root, so changing a component's shadow
- * DOM can change whether it is a tab stop.
+ * `isFocusableAndRendered`, which skips a shadow host with no `tabindex`
+ * and nothing focusable in its shadow root, and any match that is not
+ * rendered, so changing a component's shadow DOM or layout can change
+ * whether it is a tab stop.
  *
  * - `data-focus-ignore`: skip this element as a tab stop.
  * - `data-focus-order`: explicit numeric placement in the tab sequence.
@@ -557,9 +557,10 @@ const connectListeners = (doc: Document) => {
         /**
          * Drop elements that match the query but cannot take focus, such
          * as an `ion-item` that carries `ion-focusable` on behalf of its
-         * control. Focusing one would leave focus where it is.
+         * control or a button inside a collapsed accordion. Focusing one
+         * would leave focus where it is.
          */
-        allFocusable = allFocusable.filter(canReceiveFocus);
+        allFocusable = allFocusable.filter(isFocusableAndRendered);
 
         /**
          * Some elements can take focus but are not intended tab stops.
@@ -636,18 +637,6 @@ const connectListeners = (doc: Document) => {
 
         ev.preventDefault();
 
-        // Helper to focus an element, handling shadow DOM properly
-        const focusElement = (element: HTMLElement) => {
-          if (element.shadowRoot) {
-            const innerFocusable = getInnerFocusable(element);
-            if (innerFocusable && typeof (element as any).setFocus !== 'function') {
-              focusVisibleElement(innerFocusable);
-              return;
-            }
-          }
-          focusVisibleElement(element);
-        };
-
         let nextIndex: number;
         if (ev.shiftKey) {
           // Shift+Tab: previous element, wrap to last if at first
@@ -685,7 +674,7 @@ const connectListeners = (doc: Document) => {
           }
         }
 
-        focusElement(focusTarget);
+        focusVisibleElement(getElementToFocus(focusTarget));
       },
       true
     );
