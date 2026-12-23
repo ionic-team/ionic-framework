@@ -560,6 +560,12 @@ To reorder two columns where column 1 has `size="9" push="3"` and column 2 has `
 </ion-grid>
 ```
 
+```ts
+document.querySelector<HTMLIonColElement>('#first')!.size = { xs: 3, md: 6 };
+document.querySelector<HTMLIonColElement>('#second')!.size = { xs: 9, md: 6 };
+```
+
+The order is the same at every breakpoint here, so `order` stays a plain attribute. If the order changes between breakpoints, set `order` to an object of breakpoint values as well, for example `{ xs: 1, md: 2 }`.
 
 <h5 id="version-10x-col-mode-classes">Mode classes</h5>
 
