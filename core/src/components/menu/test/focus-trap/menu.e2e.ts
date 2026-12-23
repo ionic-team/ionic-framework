@@ -246,5 +246,19 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
 
       await expect(page.locator('ion-checkbox')).toBeFocused();
     });
+
+    test('should wrap Tab to a toggle that is the first element', async ({ page, pageUtils }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8186',
+      });
+
+      await openMenu(page, '<ion-toggle>Notifications</ion-toggle><button id="last">Last</button>');
+
+      await page.locator('#last').focus();
+      await pageUtils.pressKeys('Tab');
+
+      await expect(page.locator('ion-toggle')).toBeFocused();
+    });
   });
 });
