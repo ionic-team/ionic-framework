@@ -440,7 +440,9 @@ If both forms are set for the same property, the object form takes precedence, a
 
 <h5 id="version-10x-col-deprecated-push-and-pull-properties">Deprecated <code>push</code> and <code>pull</code> properties</h5>
 
-The `push` and `pull` properties have been disabled. They now log a deprecation warning and no longer affect layout. Use the `order` property to achieve a similar result.
+The `push` and `pull` properties have been deprecated in favor of the `size` and `order` properties. They continue to work and log a deprecation warning, but will be removed in a future major version.
+
+When a column only needs to move toward the end of the row, the `offset` property gives the same starting position. Unlike `push`, it also moves the columns that follow it.
 
 **Example 1: Swap two columns**
 
@@ -477,8 +479,8 @@ To reorder two columns where column 1 has `size="9" push="3"` and column 2 has `
 ```html
 <ion-grid>
   <ion-row>
-    <ion-col push="3">1</ion-col>
-    <ion-col pull="9">2</ion-col>
+    <ion-col size="9" push="3">1</ion-col>
+    <ion-col size="3" pull="9">2</ion-col>
   </ion-row>
 </ion-grid>
 ```
@@ -488,7 +490,7 @@ To reorder two columns where column 1 has `size="9" push="3"` and column 2 has `
 ```html
 <ion-grid>
   <ion-row>
-    <ion-col order="2">1</ion-col>
+    <ion-col size="9" order="2">1</ion-col>
     <ion-col size="3" order="1">2</ion-col>
   </ion-row>
 </ion-grid>
@@ -548,15 +550,22 @@ To reorder two columns where column 1 has `size="9" push="3"` and column 2 has `
 ```html
 <ion-grid>
   <ion-row>
-    <ion-col size="auto" order="2">
-      <div>ion-col size="auto" order="2"</div>
+    <ion-col id="first" order="2">
+      <div>ion-col order="2"</div>
     </ion-col>
-    <ion-col size="auto" order="1">
-      <div>ion-col size="auto" order="1"</div>
+    <ion-col id="second" order="1">
+      <div>ion-col order="1"</div>
     </ion-col>
   </ion-row>
 </ion-grid>
 ```
+
+```ts
+document.querySelector<HTMLIonColElement>('#first')!.size = { xs: 3, md: 6 };
+document.querySelector<HTMLIonColElement>('#second')!.size = { xs: 9, md: 6 };
+```
+
+The order is the same at every breakpoint here, so `order` stays a plain attribute. If the order changes between breakpoints, set `order` to an object of breakpoint values as well, for example `{ xs: 1, md: 2 }`.
 
 <h5 id="version-10x-col-mode-classes">Mode classes</h5>
 

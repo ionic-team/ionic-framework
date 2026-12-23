@@ -1013,32 +1013,32 @@ export namespace Components {
         "pullXs"?: string;
         /**
           * The amount to push the column, in terms of how many columns it should shift to the end of the total available.
-          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect.
+          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect, or `offset` when the column only needs to move toward the end of the row.
          */
         "push"?: string;
         /**
           * The amount to push the column for lg screens, in terms of how many columns it should shift to the end of the total available.
-          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect.
+          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect, or `offset` when the column only needs to move toward the end of the row.
          */
         "pushLg"?: string;
         /**
           * The amount to push the column for md screens, in terms of how many columns it should shift to the end of the total available.
-          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect.
+          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect, or `offset` when the column only needs to move toward the end of the row.
          */
         "pushMd"?: string;
         /**
           * The amount to push the column for sm screens, in terms of how many columns it should shift to the end of the total available.
-          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect.
+          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect, or `offset` when the column only needs to move toward the end of the row.
          */
         "pushSm"?: string;
         /**
           * The amount to push the column for xl screens, in terms of how many columns it should shift to the end of the total available.
-          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect.
+          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect, or `offset` when the column only needs to move toward the end of the row.
          */
         "pushXl"?: string;
         /**
           * The amount to push the column for xs screens, in terms of how many columns it should shift to the end of the total available.
-          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect.
+          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect, or `offset` when the column only needs to move toward the end of the row.
          */
         "pushXs"?: string;
         /**
@@ -6937,32 +6937,32 @@ declare namespace LocalJSX {
         "pullXs"?: string;
         /**
           * The amount to push the column, in terms of how many columns it should shift to the end of the total available.
-          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect.
+          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect, or `offset` when the column only needs to move toward the end of the row.
          */
         "push"?: string;
         /**
           * The amount to push the column for lg screens, in terms of how many columns it should shift to the end of the total available.
-          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect.
+          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect, or `offset` when the column only needs to move toward the end of the row.
          */
         "pushLg"?: string;
         /**
           * The amount to push the column for md screens, in terms of how many columns it should shift to the end of the total available.
-          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect.
+          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect, or `offset` when the column only needs to move toward the end of the row.
          */
         "pushMd"?: string;
         /**
           * The amount to push the column for sm screens, in terms of how many columns it should shift to the end of the total available.
-          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect.
+          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect, or `offset` when the column only needs to move toward the end of the row.
          */
         "pushSm"?: string;
         /**
           * The amount to push the column for xl screens, in terms of how many columns it should shift to the end of the total available.
-          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect.
+          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect, or `offset` when the column only needs to move toward the end of the row.
          */
         "pushXl"?: string;
         /**
           * The amount to push the column for xs screens, in terms of how many columns it should shift to the end of the total available.
-          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect.
+          * @deprecated Use the combination of `size` and `order` properties to achieve the same effect, or `offset` when the column only needs to move toward the end of the row.
          */
         "pushXs"?: string;
         /**

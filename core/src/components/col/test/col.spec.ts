@@ -200,7 +200,10 @@ describe('ion-col', () => {
         html: `<ion-col push-md="3"></ion-col>`,
       });
 
-      expect(warnSpy).toHaveBeenCalled();
+      // push and pull have no breakpoint object form to recommend
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+      expect(warnSpy.mock.calls[0][0]).toEqual(expect.stringContaining('pull and push properties are deprecated'));
+      expect(warnSpy.mock.calls[0][0]).not.toEqual(expect.stringContaining('object of screen breakpoint values'));
     });
 
     it('does not warn when only non-deprecated props are set', async () => {
@@ -210,6 +213,39 @@ describe('ion-col', () => {
       });
 
       expect(warnSpy).not.toHaveBeenCalled();
+    });
+
+    it('should set --internal-col-push for push="N"', async () => {
+      const page = await newSpecPage({
+        components: [Col],
+        html: `<ion-col push="3"></ion-col>`,
+      });
+
+      const col = page.body.querySelector('ion-col')!;
+      expect(col.classList.contains('col-push')).toBe(true);
+      expect(col.style.getPropertyValue('--internal-col-push')).toBe('3');
+    });
+
+    it('should set --internal-col-pull for pull="N"', async () => {
+      const page = await newSpecPage({
+        components: [Col],
+        html: `<ion-col pull="3"></ion-col>`,
+      });
+
+      const col = page.body.querySelector('ion-col')!;
+      expect(col.classList.contains('col-pull')).toBe(true);
+      expect(col.style.getPropertyValue('--internal-col-pull')).toBe('3');
+    });
+
+    it('should apply no push or pull class for a non-numeric value', async () => {
+      const page = await newSpecPage({
+        components: [Col],
+        html: `<ion-col push="abc" pull="banana"></ion-col>`,
+      });
+
+      const col = page.body.querySelector('ion-col')!;
+      expect(col.classList.contains('col-push')).toBe(false);
+      expect(col.classList.contains('col-pull')).toBe(false);
     });
   });
 
@@ -392,6 +428,20 @@ describe('ion-col', () => {
         const col = await renderCol(800, `<ion-col size="12" size-md></ion-col>`);
 
         expect(col.style.getPropertyValue('--internal-col-span')).toBe('');
+      });
+
+      it('should use the push and pull values of the matching breakpoint', async () => {
+        const col = await renderCol(800, `<ion-col push="9" push-md="6" pull="3" pull-md="2"></ion-col>`);
+
+        expect(col.style.getPropertyValue('--internal-col-push')).toBe('6');
+        expect(col.style.getPropertyValue('--internal-col-pull')).toBe('2');
+      });
+
+      it('should fall back to the unsuffixed push and pull values below the breakpoint', async () => {
+        const col = await renderCol(320, `<ion-col push="9" push-md="6" pull="3" pull-md="2"></ion-col>`);
+
+        expect(col.style.getPropertyValue('--internal-col-push')).toBe('9');
+        expect(col.style.getPropertyValue('--internal-col-pull')).toBe('3');
       });
 
       it('warns that they are deprecated', async () => {
