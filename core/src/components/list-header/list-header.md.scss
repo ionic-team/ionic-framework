@@ -9,12 +9,16 @@
   --color: #{$list-header-md-color};
   --border-color: #{$item-md-border-bottom-color};
 
-  /* stylelint-disable */
-  @include ltr() {
-    padding-right: var(--ion-safe-area-right);
-    padding-left: calc(var(--ion-safe-area-left, 0px) + #{$list-header-md-padding-start});
-  }
+  /*
+   * Safari before 16.4 ignores the `:dir()` override below, so these logical
+   * properties set its RTL padding, and the safe-area inset flips with them.
+   */
+  @include padding-horizontal(
+    calc(var(--ion-safe-area-left, 0px) + #{$list-header-md-padding-start}),
+    var(--ion-safe-area-right)
+  );
 
+  /* stylelint-disable */
   @include rtl() {
     padding-right: calc(var(--ion-safe-area-right, 0px) + #{$list-header-md-padding-start});
     padding-left: var(--ion-safe-area-left);
