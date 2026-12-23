@@ -428,6 +428,7 @@ export class Searchbar implements ComponentInterface {
    */
   formStateRestoreCallback(value: string) {
     this.value = value;
+    this.positionElements();
   }
 
   /**
@@ -437,6 +438,7 @@ export class Searchbar implements ComponentInterface {
   formResetCallback() {
     resetNativeControls([this.nativeInput]);
     this.value = '';
+    this.positionElements();
   }
 
   disconnectedCallback() {

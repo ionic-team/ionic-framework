@@ -500,3 +500,32 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
     });
   });
 });
+
+/**
+ * Only the iOS theme centers the placeholder of an animated searchbar.
+ */
+configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('searchbar: form reset alignment'), () => {
+    test('should center the placeholder of an animated searchbar after a form reset', async ({ page }) => {
+      await page.setContent(
+        `
+        <form>
+          <ion-searchbar name="search" animated="true"></ion-searchbar>
+        </form>
+      `,
+        config
+      );
+
+      const searchbar = page.locator('ion-searchbar');
+      const input = searchbar.locator('input');
+
+      await input.fill('Test value');
+      await input.blur();
+      await expect(searchbar).toHaveClass(/searchbar-left-aligned/);
+
+      await page.locator('form').evaluate((form: HTMLFormElement) => form.reset());
+
+      await expect(searchbar).not.toHaveClass(/searchbar-left-aligned/);
+    });
+  });
+});
