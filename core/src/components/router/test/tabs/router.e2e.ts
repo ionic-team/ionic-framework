@@ -46,6 +46,42 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       expect(page.url()).toContain('#/two');
     });
 
+    test('should not select a tab when router.push() starts while the selection reads its route', async ({ page }) => {
+      await page.goto('/src/components/router/test/tabs#/two', config);
+      await expect(page.locator('page-one')).toBeVisible();
+      await page.click('#tab-button-tab-one');
+      await expect(page.locator('ion-tab[tab="tab-one"]')).toBeVisible();
+
+      const results = await page.evaluate(async () => {
+        // Hold tab two's nested outlet so the selection is still reading its route when push() starts.
+        const outlet = document.querySelector<HTMLIonRouterOutletElement>('ion-tab[tab="tab-two"] ion-router-outlet')!;
+        const getRouteId = outlet.getRouteId.bind(outlet);
+        let release!: () => void;
+        const released = new Promise<void>((resolve) => (release = resolve));
+        let reading!: () => void;
+        const read = new Promise<void>((resolve) => (reading = resolve));
+        Object.defineProperty(outlet, 'getRouteId', {
+          configurable: true,
+          value: async () => {
+            reading();
+            await released;
+            return getRouteId();
+          },
+        });
+
+        const selection = document.querySelector('ion-tabs')!.select('tab-two');
+        await read;
+        const pushed = await document.querySelector('ion-router')!.push('/three');
+        release();
+        return [await selection, pushed];
+      });
+
+      expect(results).toEqual([false, true]);
+      await expect(page.locator('ion-tab[tab="tab-three"]')).toBeVisible();
+      await expect(page.locator('ion-tab[tab="tab-two"]')).toBeHidden();
+      expect(page.url()).toContain('#/three');
+    });
+
     test('should activate the redirect target when an ion-route-redirect matches a tab selection', async ({ page }) => {
       await page.goto('/src/components/router/test/tabs', config);
       // Browsers start a new page with a different history length, so compare against the length before selecting.

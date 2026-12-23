@@ -230,7 +230,8 @@ export class Router implements ComponentInterface {
    *
    * Resolves to `false` when the outlet is not part of the routed tree, when no route matches,
    * when a required param of the matching route is missing, when the navigation is blocked or
-   * when a newer navigation starts before this one finishes running its guards.
+   * cancelled, when a guard or `ion-route-redirect` redirects to the page that is already showing,
+   * or when a newer navigation starts before this one finishes running its guards.
    *
    * @internal
    */
