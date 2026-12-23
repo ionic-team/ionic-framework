@@ -6,9 +6,9 @@
  */
 
 import type { RouteInfo, ViewItem } from '@ionic/react';
-import { generateId, IonRoute, ViewLifeCycleManager, ViewStacks } from '@ionic/react';
+import { generateId, IonRoute, StackContext, ViewLifeCycleManager, ViewStacks } from '@ionic/react';
 import React from 'react';
-import type { PathMatch } from 'react-router';
+import type { PathMatch } from 'react-router-dom';
 import { Navigate, UNSAFE_RouteContext as RouteContext } from 'react-router-dom';
 
 import { areParamsEqual } from './utils/areParamsEqual';
@@ -120,13 +120,13 @@ const getFallbackParamsFromViewItems = (
 };
 
 /**
- * Builds the matches array for RouteContext.
+ * Builds the matches array for RouteContext. The leaf `pathname` uses the absolute base,
+ * because the raw match is relative for a route without a leading slash, which breaks
+ * relative links, and includes a splat's tail, which loops an index `<Navigate>`.
  */
 const buildContextMatches = (
   parentMatches: RouteContextMatch[],
   combinedParams: RouteParams,
-  routeMatch: PathMatch<string> | undefined,
-  routeInfoPathname: string,
   absolutePathnameBase: string,
   viewItem: ViewItem,
   routeElement: React.ReactElement,
@@ -136,7 +136,7 @@ const buildContextMatches = (
     ...parentMatches,
     {
       params: combinedParams,
-      pathname: routeMatch?.pathname || routeInfoPathname,
+      pathname: absolutePathnameBase,
       pathnameBase: absolutePathnameBase,
       route: {
         id: viewItem.id,
@@ -265,6 +265,26 @@ const ViewRouteContextProvider: React.FC<{
     setHeldValue(value);
   }
   return <RouteContext.Provider value={heldValue}>{children}</RouteContext.Provider>;
+};
+
+/**
+ * Passes the view that rendered a page to `registerIonPage`. A page that mounts
+ * during a navigation registers with the previous pathname, so the path lookup
+ * alone can pick the wrong view.
+ */
+const ViewStackContextProvider: React.FC<{
+  viewItem: ViewItem;
+  children: React.ReactNode;
+}> = ({ viewItem, children }) => {
+  const parent = React.useContext(StackContext);
+  const value = React.useMemo(
+    () => ({
+      ...parent,
+      registerIonPage: (page: HTMLElement, routeInfo: RouteInfo) => parent.registerIonPage(page, routeInfo, viewItem),
+    }),
+    [parent, viewItem]
+  );
+  return <StackContext.Provider value={value}>{children}</StackContext.Provider>;
 };
 
 export class ReactRouterViewStack extends ViewStacks {
@@ -621,8 +641,6 @@ export class ReactRouterViewStack extends ViewStacks {
           const contextMatches = buildContextMatches(
             parentMatches,
             combinedParams,
-            routeMatch,
-            routeInfo.pathname,
             absolutePathnameBase,
             viewItem,
             routeElement,
@@ -640,7 +658,7 @@ export class ReactRouterViewStack extends ViewStacks {
               removeView={() => this.remove(viewItem)}
             >
               <ViewRouteContextProvider value={routeContextValue} hold={holdRouteContext}>
-                {componentElement}
+                <ViewStackContextProvider viewItem={viewItem}>{componentElement}</ViewStackContextProvider>
               </ViewRouteContextProvider>
             </ViewLifeCycleManager>
           );

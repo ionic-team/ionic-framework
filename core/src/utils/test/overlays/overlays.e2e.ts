@@ -529,5 +529,235 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await expect(wrapper).toHaveAttribute('role', 'dialog');
       await expect(wrapper).toBeFocused();
     });
+
+    [
+      {
+        tagName: 'ion-modal',
+        content: `<button id="first">First</button><button id="last">Last</button>`,
+      },
+      {
+        // Matches real popover usage; Firefox can focus a bare `.popover-content` scroller
+        tagName: 'ion-popover',
+        content: `<ion-content><button id="first">First</button><button id="last">Last</button></ion-content>`,
+      },
+    ].forEach(({ tagName, content }) => {
+      test.describe(tagName, () => {
+        test('should keep focus inside the overlay when tabbing past either end', async ({ page, pageUtils }) => {
+          await page.setContent(
+            `
+            <button id="before">Before</button>
+            <${tagName}>${content}</${tagName}>
+          `,
+            config
+          );
+
+          const overlay = page.locator(tagName);
+          const firstButton = page.locator('#first');
+          const lastButton = page.locator('#last');
+
+          await overlay.evaluate((el: HTMLIonModalElement | HTMLIonPopoverElement) => el.present());
+          // present() moves focus into the overlay a frame after it resolves
+          await page.waitForFunction(
+            (selector) => document.querySelector(selector)!.contains(document.activeElement),
+            tagName
+          );
+          await firstButton.focus();
+
+          /**
+           * Records any element outside the overlay that receives focus.
+           * The trap pulls focus back as soon as it lands outside, so
+           * checking only the final focused element would miss a leak.
+           */
+          await page.evaluate((selector) => {
+            const overlayEl = document.querySelector(selector)!;
+            (window as any).focusedOutside = [];
+            document.addEventListener(
+              'focus',
+              (ev) => {
+                const target = ev.target as HTMLElement;
+                if (!overlayEl.contains(target)) {
+                  (window as any).focusedOutside.push(target.id || target.tagName);
+                }
+              },
+              true
+            );
+          }, tagName);
+
+          await pageUtils.pressKeys('Shift+Tab');
+          await expect(lastButton).toBeFocused();
+
+          await pageUtils.pressKeys('Tab');
+          await expect(firstButton).toBeFocused();
+
+          const focusedOutside = await page.evaluate(() => (window as any).focusedOutside);
+          expect(focusedOutside).toEqual([]);
+        });
+
+        test('should let focus leave the overlay when focusTrap is false', async ({ page, pageUtils }) => {
+          await page.setContent(
+            `
+            <button id="before">Before</button>
+            <${tagName} focus-trap="false">${content}</${tagName}>
+          `,
+            config
+          );
+
+          const overlay = page.locator(tagName);
+
+          await overlay.evaluate((el: HTMLIonModalElement | HTMLIonPopoverElement) => el.present());
+          // present() moves focus into the overlay a frame after it resolves
+          await page.waitForFunction(
+            (selector) => document.querySelector(selector)!.contains(document.activeElement),
+            tagName
+          );
+
+          await page.locator('#first').focus();
+          await pageUtils.pressKeys('Shift+Tab');
+
+          await expect(page.locator('#before')).toBeFocused();
+        });
+      });
+    });
+
+    test('should let focus leave a sheet modal below its backdropBreakpoint', async ({ page, pageUtils }) => {
+      await page.setContent(
+        `
+        <button id="before">Before</button>
+        <ion-modal handle="false" initial-breakpoint="0.3" backdrop-breakpoint="0.5">
+          <button id="first">First</button><button id="last">Last</button>
+        </ion-modal>
+        <script>
+          document.querySelector('ion-modal').breakpoints = [0.3, 0.5, 1];
+        </script>
+      `,
+        config
+      );
+
+      const modal = page.locator('ion-modal');
+      const firstButton = page.locator('#first');
+
+      await modal.evaluate((el: HTMLIonModalElement) => el.present());
+      // present() moves focus into the overlay a frame after it resolves
+      await page.waitForFunction(() => document.querySelector('ion-modal')!.contains(document.activeElement));
+      await firstButton.focus();
+      await pageUtils.pressKeys('Shift+Tab');
+
+      await expect(page.locator('#before')).toBeFocused();
+
+      // The focus trap turns back on above the backdropBreakpoint
+      await modal.evaluate((el: HTMLIonModalElement) => el.setCurrentBreakpoint(1));
+      await firstButton.focus();
+      await pageUtils.pressKeys('Shift+Tab');
+
+      await expect(page.locator('#last')).toBeFocused();
+    });
+
+    test('should keep focus on the input while presenting a popover with keyboardClose false', async ({ page }) => {
+      test.info().annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/31199',
+      });
+      // Nest the input under the app root so the popover locks it, as in a real app.
+      await page.setContent(
+        `
+        <ion-app>
+          <div id="ion-view-container-root">
+            <input id="test-input" />
+          </div>
+        </ion-app>
+        <ion-popover keyboard-close="false">
+          <ion-content>Popover Content</ion-content>
+        </ion-popover>
+      `,
+        config
+      );
+
+      const ionPopoverDidPresent = await page.spyOnEvent('ionPopoverDidPresent');
+      const popover = page.locator('ion-popover');
+      const input = page.locator('#test-input');
+
+      await input.click();
+      await expect(input).toBeFocused();
+
+      await popover.evaluate((el: HTMLIonPopoverElement) => el.present());
+      await ionPopoverDidPresent.next();
+
+      // The input keeps focus while the popover is presented
+      await expect(input).toBeFocused();
+      await expect(page.locator('#ion-view-container-root')).not.toHaveAttribute('aria-hidden', 'true');
+
+      // Typing still goes into the input
+      await page.keyboard.press('a');
+      await expect(input).toHaveValue('a');
+    });
+
+    test('should blur the input when presenting a popover with the default keyboardClose', async ({ page }) => {
+      test.info().annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/31199',
+      });
+      await page.setContent(
+        `
+        <ion-popover>
+          <ion-content>Popover Content</ion-content>
+        </ion-popover>
+        <input id="test-input" />
+      `,
+        config
+      );
+
+      const ionPopoverDidPresent = await page.spyOnEvent('ionPopoverDidPresent');
+      const popover = page.locator('ion-popover');
+      const input = page.locator('#test-input');
+
+      await input.click();
+      await expect(input).toBeFocused();
+
+      await popover.evaluate((el: HTMLIonPopoverElement) => el.present());
+      await ionPopoverDidPresent.next();
+
+      // The overlay takes focus, so it is removed from the input
+      await expect(input).not.toBeFocused();
+    });
+
+    test('should return focus to the input when dismissing a popover with keyboardClose false', async ({ page }) => {
+      test.info().annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/31199',
+      });
+      // Nest the input under the app root so the popover locks it, as in a real app.
+      await page.setContent(
+        `
+        <ion-app>
+          <div id="ion-view-container-root">
+            <input id="test-input" />
+          </div>
+        </ion-app>
+        <ion-popover keyboard-close="false">
+          <ion-content>Popover Content</ion-content>
+        </ion-popover>
+      `,
+        config
+      );
+
+      const ionPopoverDidPresent = await page.spyOnEvent('ionPopoverDidPresent');
+      const ionPopoverDidDismiss = await page.spyOnEvent('ionPopoverDidDismiss');
+      const popover = page.locator('ion-popover');
+      const input = page.locator('#test-input');
+
+      await input.click();
+      await expect(input).toBeFocused();
+
+      await popover.evaluate((el: HTMLIonPopoverElement) => el.present());
+      await ionPopoverDidPresent.next();
+
+      await expect(input).toBeFocused();
+
+      await popover.evaluate((el: HTMLIonPopoverElement) => el.dismiss());
+      await ionPopoverDidDismiss.next();
+
+      // Focus is restored to the input after the popover is dismissed
+      await expect(input).toBeFocused();
+    });
   });
 });

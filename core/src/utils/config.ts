@@ -73,6 +73,18 @@ export interface IonicConfig {
   toggleOnOffLabels?: boolean;
 
   /**
+   * Overrides the default checked icon in all `<ion-toggle>` components.
+   * Only shown when on/off labels are enabled.
+   */
+  toggleCheckedIcon?: string;
+
+  /**
+   * Overrides the default unchecked icon in all `<ion-toggle>` components.
+   * Only shown when on/off labels are enabled.
+   */
+  toggleUncheckedIcon?: string;
+
+  /**
    * Overrides the default spinner for all `ion-loading` overlays, ie. the ones
    * created with `ion-loading-controller`.
    */
@@ -189,6 +201,14 @@ export interface IonicConfig {
    * `innerHTML` usage is disabled by default.
    */
   innerHTMLTemplatesEnabled?: boolean;
+
+  /**
+   * Relevant Components: ion-action-sheet, ion-alert, ion-picker-column, ion-refresher, ion-reorder-group, ion-toggle
+   * Haptics are the small vibrations a device plays as touch feedback, such as when a toggle is switched.
+   * If `false`, Ionic components won't trigger haptics. Defaults to `true`.
+   * Components still dispatch `ionHaptic` wherever they would trigger one, so apps can play their own.
+   */
+  haptics?: boolean;
 
   /**
    * Overrides the default platform detection methods.

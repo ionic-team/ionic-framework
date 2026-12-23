@@ -41,10 +41,10 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "ts-morph": "^28.0.0"
+    "ts-morph": "^29.0.0"
   },
   "devDependencies": {
-    "@types/node": "^24.13.3",
+    "@types/node": "^26.0.0",
     "typescript": "^5.7.3",
     "vitest": "^5.0.0"
   }

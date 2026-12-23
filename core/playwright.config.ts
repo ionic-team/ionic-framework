@@ -47,6 +47,11 @@ const projects: Project<PlaywrightTestOptions, PlaywrightWorkerOptions>[] = [
  */
 const config: PlaywrightTestConfig = {
   testMatch: '*.e2e.ts',
+  /**
+   * Screen reader tests need a real screen reader,
+   * so they run from playwright.voiceover.config.ts.
+   */
+  testIgnore: '*.voiceover.e2e.ts',
   expect: {
     /**
      * Maximum time expect() should wait for the condition to be met.

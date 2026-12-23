@@ -814,6 +814,9 @@ export const createIonRouter = (
       currentHistoryPosition
     );
 
+  const getPreviousRouteInfos = () =>
+    locationHistory.previous(initialHistoryPosition, currentHistoryPosition);
+
   const navigate = (navigationOptions: ExternalNavigationOptions) => {
     const { routerAnimation, routerDirection, routerLink } = navigationOptions;
 
@@ -1047,6 +1050,7 @@ export const createIonRouter = (
     handleNavigateBack,
     handleSetCurrentTab,
     getCurrentRouteInfo,
+    getPreviousRouteInfos,
     canGoBack,
     navigate,
     resetTab,
