@@ -3,6 +3,21 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [9.1.2](https://github.com/ionic-team/ionic-framework/compare/v9.1.1...v9.1.2) (2026-12-23)
+
+### Bug Fixes
+
+* **datetime:** keep month when calendar is hidden ([#31711](https://github.com/ionic-team/ionic-framework/issues/31711)) ([0c529d6](https://github.com/ionic-team/ionic-framework/commit/0c529d670de5f9fc804acb7d05e8d1dc2b6bf045)), closes [#31416](https://github.com/ionic-team/ionic-framework/issues/31416)
+* **deps:** update @stencil/core to v4.45.7 ([#31973](https://github.com/ionic-team/ionic-framework/issues/31973)) ([71c9648](https://github.com/ionic-team/ionic-framework/commit/71c96484f4bb3782942324f2369a8c09b33d7bb7))
+* **deps:** update @stencil/core to v4.45.8 ([#31986](https://github.com/ionic-team/ionic-framework/issues/31986)) ([fa753cc](https://github.com/ionic-team/ionic-framework/commit/fa753cca9fa2b109eb1f4ac90cdb07bb8a4a66e5))
+* **footer:** add home indicator padding when the tab bar is hidden ([#31941](https://github.com/ionic-team/ionic-framework/issues/31941)) ([25b7b33](https://github.com/ionic-team/ionic-framework/commit/25b7b335415494655ceb9e80668692e338649710))
+* **input-otp:** keep values filled out of order ([#31957](https://github.com/ionic-team/ionic-framework/issues/31957)) ([9f9af65](https://github.com/ionic-team/ionic-framework/commit/9f9af658cbaddf5a2b895146b05549aa9a448683)), closes [#31956](https://github.com/ionic-team/ionic-framework/issues/31956)
+* **modal:** only the topmost sheet modal redirects focus to its handle ([#31805](https://github.com/ionic-team/ionic-framework/issues/31805)) ([d6a97e9](https://github.com/ionic-team/ionic-framework/commit/d6a97e9625e45e3fc1926998e5a4e2e024ee015a)), closes [#31757](https://github.com/ionic-team/ionic-framework/issues/31757) [#31293](https://github.com/ionic-team/ionic-framework/issues/31293)
+* **refresher:** show tick marks while pulling on ios ([#31968](https://github.com/ionic-team/ionic-framework/issues/31968)) ([20684f5](https://github.com/ionic-team/ionic-framework/commit/20684f5d1fa38e2910bc12cdb2c2303e77f3aa1e)), closes [#29041](https://github.com/ionic-team/ionic-framework/issues/29041) [#28620](https://github.com/ionic-team/ionic-framework/issues/28620)
+* **rtl:** ion-fab, ion-item-divider, ion-list-header support for safari < 16.4 ([#31960](https://github.com/ionic-team/ionic-framework/issues/31960)) ([d43bf55](https://github.com/ionic-team/ionic-framework/commit/d43bf5553104941744fa4a91997b70e1100d9925))
+* **tab-bar:** stay visible when the keyboard shows with nothing focused ([#31942](https://github.com/ionic-team/ionic-framework/issues/31942)) ([7c76d49](https://github.com/ionic-team/ionic-framework/commit/7c76d499179f4a2dc77d6423ac9342c703a472da))
+
+
 ## [9.1.1](https://github.com/ionic-team/ionic-framework/compare/v9.1.0...v9.1.1) (2026-12-16)
 
 ### Bug Fixes

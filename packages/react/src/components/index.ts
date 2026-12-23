@@ -139,6 +139,7 @@ export * from './IonRouterContext';
 
 // Utils
 export { isPlatform, getPlatforms } from './utils';
+export { isRTL } from '@ionic/core/components';
 export { getConfig } from '../utils/config';
 export * from './hrefprops';
 

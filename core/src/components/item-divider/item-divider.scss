@@ -98,12 +98,16 @@
   @include mixins.font-smoothing();
   @include mixins.padding(var(--ion-item-divider-padding-top), null, var(--ion-item-divider-padding-bottom), null);
 
-  /* stylelint-disable */
-  @include mixins.ltr() {
-    padding-right: var(--ion-item-divider-padding-end);
-    padding-left: calc(var(--ion-item-divider-padding-start) + var(--ion-safe-area-left, 0px));
-  }
+  /*
+   * Safari before 16.4 ignores the `:dir()` override below, so these logical
+   * properties set its RTL padding, and the safe-area inset flips with them.
+   */
+  @include mixins.padding-horizontal(
+    calc(var(--ion-item-divider-padding-start) + var(--ion-safe-area-left, 0px)),
+    var(--ion-item-divider-padding-end)
+  );
 
+  /* stylelint-disable */
   @include mixins.rtl() {
     padding-right: calc(var(--ion-item-divider-padding-start) + var(--ion-safe-area-right, 0px));
     padding-left: var(--ion-item-divider-padding-end);
@@ -154,12 +158,16 @@
     null
   );
 
-  /* stylelint-disable */
-  @include mixins.ltr() {
-    padding-right: calc(var(--ion-safe-area-right, 0px) + var(--ion-item-divider-inner-padding-end));
-    padding-left: var(--ion-item-divider-inner-padding-start);
-  }
+  /*
+   * Safari before 16.4 ignores the `:dir()` override below, so these logical
+   * properties set its RTL padding, and the safe-area inset flips with them.
+   */
+  @include mixins.padding-horizontal(
+    var(--ion-item-divider-inner-padding-start),
+    calc(var(--ion-safe-area-right, 0px) + var(--ion-item-divider-inner-padding-end))
+  );
 
+  /* stylelint-disable */
   @include mixins.rtl() {
     padding-right: var(--ion-item-divider-inner-padding-start);
     padding-left: calc(var(--ion-safe-area-left, 0px) + var(--ion-item-divider-inner-padding-end));
