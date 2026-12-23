@@ -1,5 +1,5 @@
 # Get Playwright
-FROM mcr.microsoft.com/playwright:v1.65.2
+FROM mcr.microsoft.com/playwright:v1.66.0
 
 # Set the working directory
 WORKDIR /ionic
