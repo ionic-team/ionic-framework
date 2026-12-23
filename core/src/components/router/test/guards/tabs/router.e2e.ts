@@ -184,15 +184,20 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await page.waitForFunction(() => (window as any).pendingGuards.length === 2);
 
       // Release the tab selection first and the older Back navigation last.
-      const selectedThree = await page.evaluate(async () => {
+      const { selectedThree, routeChangesAfterBack } = await page.evaluate(async () => {
         const win = window as any;
         win.pendingGuards[1](true);
         const result = await win.selectThree;
+        let routeChanges = 0;
+        document.querySelector('ion-router')!.addEventListener('ionRouteWillChange', () => routeChanges++);
         win.pendingGuards[0](true);
-        return result;
+        // The released Back navigation settles in microtasks, so waiting one task lets it finish.
+        await new Promise((resolve) => setTimeout(resolve));
+        return { selectedThree: result, routeChangesAfterBack: routeChanges };
       });
 
       expect(selectedThree).toBe(true);
+      expect(routeChangesAfterBack).toBe(0);
       await expect(page.locator('ion-tab[tab="tab-three"]')).toBeVisible();
       await expect(page.locator('ion-tab[tab="tab-one"]')).toBeHidden();
       await expect(page).toHaveURL(/#\/three$/);

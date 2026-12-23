@@ -334,7 +334,7 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       expect(selected).toBe(true);
       await expect(page.locator('page-one')).toBeVisible();
       await expect(page.locator('page-two')).toBeHidden();
-      await expect(page.locator('tab-three')).toBeHidden();
+      await expect(page.locator('ion-tab[tab="tab-three"]')).toBeHidden();
       expect(page.url()).toContain('#/two');
       expect(page.url()).not.toContain('second-page');
       expect(await page.evaluate(() => history.length)).toBe(historyLength + 1);
