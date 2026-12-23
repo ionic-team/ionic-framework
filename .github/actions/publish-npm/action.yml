@@ -17,7 +17,7 @@ inputs:
   node-version:
     description: 'Node.js version to use when publishing.'
     required: false
-    default: '24.x'
+    default: '26.x'
 runs:
   using: 'composite'
   steps:
