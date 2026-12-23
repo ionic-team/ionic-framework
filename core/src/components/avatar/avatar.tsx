@@ -1,20 +1,17 @@
 import type { ComponentInterface } from '@stencil/core';
-import { Component, Element, Host, Prop, h } from '@stencil/core';
+import { Component, Element, Host, Prop, forceUpdate, h } from '@stencil/core';
 import { createBadgeManager } from '@utils/badge-position';
 
-import { getIonTheme } from '../../global/ionic-global';
+import { config } from '../../global/config';
+
+import type { IonAvatarShape, IonAvatarSize } from './avatar.interface';
 
 /**
  * @virtualProp {"ios" | "md"} mode - The mode determines the platform behaviors of the component.
- * @virtualProp {"ios" | "md" | "ionic"} theme - The theme determines the visual appearance of the component.
  */
 @Component({
   tag: 'ion-avatar',
-  styleUrls: {
-    ios: 'avatar.ios.scss',
-    md: 'avatar.md.scss',
-    ionic: 'avatar.ionic.scss',
-  },
+  styleUrl: 'avatar.scss',
   shadow: true,
 })
 export class Avatar implements ComponentInterface {
@@ -22,9 +19,17 @@ export class Avatar implements ComponentInterface {
 
   private hasLoaded = false;
 
-  private badgeManager = createBadgeManager(this.el, () => ({
-    target: this.el,
-  }));
+  /**
+   * A badge without a `vertical` position goes at the top, since
+   * the avatar has no content for it to sit beside.
+   */
+  private badgeManager = createBadgeManager(
+    this.el,
+    () => ({
+      target: this.el,
+    }),
+    'top'
+  );
 
   /**
    * Set to `"xxsmall"` for the smallest size.
@@ -34,18 +39,18 @@ export class Avatar implements ComponentInterface {
    * Set to `"large"` for a larger size.
    * Set to `"xlarge"` for the largest dimensions.
    *
-   * Defaults to `"medium"` for the `ionic` theme, undefined for all other themes.
+   * Defaults to `"medium"` if both the size property and theme config are unset.
    */
-  @Prop() size?: 'xxsmall' | 'xsmall' | 'small' | 'medium' | 'large' | 'xlarge';
+  @Prop() size?: IonAvatarSize;
 
   /**
    * Set to `"soft"` for an avatar with slightly rounded corners,
    * `"round"` for an avatar with fully rounded corners, or `"rectangular"`
    * for an avatar without rounded corners.
    *
-   * Defaults to `"round"` for the `ionic` theme, undefined for all other themes.
+   * Defaults to `"round"` if both the shape property and theme config are unset.
    */
-  @Prop() shape?: 'soft' | 'round' | 'rectangular';
+  @Prop() shape?: IonAvatarShape;
 
   /**
    * If `true`, the user cannot interact with the avatar.
@@ -75,50 +80,55 @@ export class Avatar implements ComponentInterface {
     return !!this.el.querySelector('ion-icon');
   }
 
-  private onSlotChanged = () => {
-    this.badgeManager.onSlotChanged();
-  };
-
-  private getSize(): string | undefined {
-    const { size } = this;
-
-    if (size === undefined) {
-      return 'medium';
-    }
-
-    return size;
+  get hasSkeleton() {
+    return !!this.el.querySelector('ion-skeleton-text');
   }
 
-  private getShape(): string | undefined {
-    const theme = getIonTheme(this);
-    const { shape } = this;
+  private onSlotChanged = () => {
+    this.badgeManager.onSlotChanged();
 
-    // TODO(ROU-10755): Remove theme check when shapes are defined for all themes.
-    if (theme !== 'ionic') {
-      return undefined;
-    }
+    /**
+     * Ensures that the content classes, such as `avatar-image`,
+     * are updated when the slotted content changes, such as
+     * skeleton text replaced by an image once it loads.
+     *
+     * Without this, they are only checked when `ion-avatar`
+     * first renders.
+     */
+    forceUpdate(this);
+  };
 
-    if (shape === undefined) {
-      return 'round';
-    }
+  /**
+   * Gets the avatar size. Uses the `size` property if set, otherwise
+   * checks the theme config and falls back to 'medium' if neither is provided.
+   */
+  get sizeValue(): IonAvatarSize {
+    const sizeConfig = config.getObjectValue('IonAvatar.size', 'medium') as IonAvatarSize;
 
-    return shape;
+    return this.size || sizeConfig;
+  }
+
+  /**
+   * Gets the avatar shape. Uses the `shape` property if set, otherwise
+   * checks the theme config and falls back to 'round' if neither is provided.
+   */
+  get shapeValue(): IonAvatarShape {
+    const shapeConfig = config.getObjectValue('IonAvatar.shape', 'round') as IonAvatarShape;
+
+    return this.shape || shapeConfig;
   }
 
   render() {
-    const { hasImage, hasIcon, disabled } = this;
-    const theme = getIonTheme(this);
-    const size = this.getSize();
-    const shape = this.getShape();
+    const { hasImage, hasIcon, hasSkeleton, disabled, shapeValue, sizeValue } = this;
 
     return (
       <Host
         class={{
-          [theme]: true,
-          [`avatar-${size}`]: size !== undefined,
-          [`avatar-${shape}`]: shape !== undefined,
+          [`avatar-size-${sizeValue}`]: true,
+          [`avatar-shape-${shapeValue}`]: true,
           [`avatar-image`]: hasImage,
           [`avatar-icon`]: hasIcon,
+          [`avatar-skeleton`]: hasSkeleton,
           [`avatar-disabled`]: disabled,
         }}
       >

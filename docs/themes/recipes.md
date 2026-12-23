@@ -204,8 +204,8 @@ Under a parent, `semantic` means the parent has a `color` set, as in `IonToolbar
 A parent can't resize a slotted child through the child's custom property, because the token rule in the document stylesheet wins over the parent's shadow styles. Set the property directly on `::slotted()` instead:
 
 ```scss
-::slotted(ion-avatar) {
-  width: var(--ion-item-divider-avatar-width, revert-layer);
+::slotted(ion-thumbnail) {
+  width: var(--ion-item-divider-thumbnail-width, revert-layer);
 }
 ```
 

@@ -75,7 +75,7 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
             }
 
             ion-avatar {
-              --border-radius: 12px;
+              --ion-avatar-shape-round-border-radius: 12px;
             }
 
             #box {

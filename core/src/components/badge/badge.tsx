@@ -56,6 +56,8 @@ export class Badge implements ComponentInterface {
   /**
    * Set to `"top"` to position the badge on top right absolute position of the parent element.
    * Set to `"bottom"` to position the badge on bottom right absolute position of the parent element.
+   *
+   * Inside `ion-avatar`, defaults to `"top"`.
    */
   @Prop() vertical?: IonBadgeVerticalPosition;
 

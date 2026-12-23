@@ -1,15 +1,16 @@
 import { expect } from '@playwright/test';
 import { configs, test } from '@utils/test/playwright';
 
+import { ION_AVATAR_SIZES } from '../../avatar.interface';
+
 /**
  * This behavior does not vary across directions.
  */
 configs({ directions: ['ltr'], modes: ['ionic-md', 'md', 'ios'] }).forEach(({ config, screenshot, title }) => {
   test.describe(title('avatar: size'), () => {
     test('should not have visual regressions', async ({ page }) => {
-      const rows = ['xxsmall', 'xsmall', 'small', 'medium', 'large', 'xlarge']
-        .map(
-          (size) => `
+      const rows = ION_AVATAR_SIZES.map(
+        (size) => `
             <div class="row">
               <ion-avatar size="${size}">${size === 'xxsmall' ? 'A' : 'AB'}</ion-avatar>
               <ion-avatar size="${size}">
@@ -20,8 +21,7 @@ configs({ directions: ['ltr'], modes: ['ionic-md', 'md', 'ios'] }).forEach(({ co
               </ion-avatar>
             </div>
           `
-        )
-        .join('');
+      ).join('');
 
       await page.setContent(
         `

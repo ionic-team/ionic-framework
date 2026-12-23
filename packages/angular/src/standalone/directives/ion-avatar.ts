@@ -11,14 +11,14 @@ import { defineCustomElement as defineIonAvatar } from '@ionic/core/components/i
 
 @ProxyCmp({
   defineCustomElementFn: defineIonAvatar,
-  inputs: ['disabled', 'mode', 'shape', 'size', 'theme']
+  inputs: ['disabled', 'mode', 'shape', 'size']
 })
 @Component({
   selector: 'ion-avatar',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<ng-content></ng-content>',
   // eslint-disable-next-line @angular-eslint/no-inputs-metadata-property
-  inputs: [{ name: 'disabled', transform: nullableBooleanAttribute }, 'mode', 'shape', 'size', 'theme'],
+  inputs: [{ name: 'disabled', transform: nullableBooleanAttribute }, 'mode', 'shape', 'size'],
 })
 export class IonAvatar {
   protected el: HTMLIonAvatarElement;

@@ -58,6 +58,16 @@ describe('createBadgeObserver', () => {
     expect(badge.style.insetInlineStart).not.toBe('');
   });
 
+  it('positions a badge without vertical at the default position', () => {
+    const target = makeEl();
+    const badge = makeEl();
+    createBadgeObserver({ badge, target, defaultVertical: 'top' });
+
+    resizeCallback([], {} as ResizeObserver);
+
+    expect(badge.style.top).not.toBe('');
+  });
+
   it('disconnects the observer', () => {
     const obs = createBadgeObserver({ badge: makeEl(), target: makeEl() });
     obs.disconnect();
@@ -92,6 +102,23 @@ describe('createBadgeManager', () => {
     const manager = createBadgeManager(host, () => ({ target: host }));
     manager.init();
     expect(mockObserve).not.toHaveBeenCalled();
+  });
+
+  it('does not create an observer for a badge without vertical when there is no default', () => {
+    const host = makeHost();
+    host.appendChild(document.createElement('ion-badge'));
+    const manager = createBadgeManager(host, () => ({ target: host }));
+    manager.init();
+    expect(mockObserve).not.toHaveBeenCalled();
+  });
+
+  it('positions a badge without vertical at the default position', () => {
+    const host = makeHost();
+    const badge = document.createElement('ion-badge');
+    host.appendChild(badge);
+    const manager = createBadgeManager(host, () => ({ target: host }), 'top');
+    manager.init();
+    expect(mockObserve).toHaveBeenCalledWith(badge);
   });
 
   it('does not create an observer when getConfig returns undefined', () => {

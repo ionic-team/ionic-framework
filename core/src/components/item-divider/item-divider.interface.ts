@@ -89,9 +89,6 @@ export type IonItemDividerRecipe = {
 
   /** Targets `::slotted(ion-avatar)` */
   avatar?: {
-    height?: string;
-    width?: string;
-
     margin?: IonMargin;
 
     /** Targets `[slot="start"]` */

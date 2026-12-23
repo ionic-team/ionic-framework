@@ -1,0 +1,117 @@
+@use "../../themes/mixins" as mixins;
+@use "./avatar.docs";
+
+// Avatar
+// --------------------------------------------------
+
+$shapes: round, soft, rectangular;
+
+/**
+ * The fallbacks keep the avatar at a fixed size when no
+ * theme is loaded. Without them, it would fill the width
+ * of its container.
+ */
+$sizes: (
+  xxsmall: 16px,
+  xsmall: 24px,
+  small: 32px,
+  medium: 40px,
+  large: 48px,
+  xlarge: 56px,
+);
+
+:host {
+  display: flex;
+
+  position: relative;
+
+  align-items: center;
+  justify-content: center;
+
+  background: var(--ion-avatar-background);
+  color: var(--ion-avatar-color);
+
+  font-family: var(--ion-avatar-font-family, inherit);
+
+  letter-spacing: var(--ion-avatar-letter-spacing);
+}
+
+/**
+ * Every badge anchors to a corner, including one without a
+ * `vertical` position, which goes at the top.
+ */
+::slotted(ion-badge) {
+  position: absolute;
+
+  z-index: 1;
+}
+
+::slotted(ion-img),
+::slotted(img) {
+  width: 100%;
+  height: 100%;
+
+  object-fit: cover;
+
+  overflow: hidden;
+}
+
+// Avatar Shapes
+// --------------------------------------------------
+
+/**
+ * The slotted image and skeleton text are not clipped by
+ * the avatar, so they take the same radius.
+ */
+@each $shape in $shapes {
+  :host(.avatar-shape-#{$shape}),
+  :host(.avatar-shape-#{$shape})::after,
+  :host(.avatar-shape-#{$shape}) ::slotted(ion-img),
+  :host(.avatar-shape-#{$shape}) ::slotted(img),
+  :host(.avatar-shape-#{$shape}) ::slotted(ion-skeleton-text) {
+    @include mixins.border-radius(var(--ion-avatar-shape-#{$shape}-border-radius));
+  }
+}
+
+// Avatar Sizes
+// --------------------------------------------------
+
+@each $size, $fallback in $sizes {
+  :host(.avatar-size-#{$size}) {
+    width: var(--ion-avatar-size-#{$size}-width, #{$fallback});
+    height: var(--ion-avatar-size-#{$size}-height, #{$fallback});
+  }
+
+  :host(.avatar-size-#{$size}:not(.avatar-image):not(.avatar-icon):not(.avatar-skeleton)) {
+    @include mixins.padding(
+      var(--ion-avatar-size-#{$size}-initials-padding-top),
+      var(--ion-avatar-size-#{$size}-initials-padding-end),
+      var(--ion-avatar-size-#{$size}-initials-padding-bottom),
+      var(--ion-avatar-size-#{$size}-initials-padding-start)
+    );
+
+    font-size: var(--ion-avatar-size-#{$size}-initials-font-size);
+    font-weight: var(--ion-avatar-size-#{$size}-initials-font-weight);
+
+    line-height: var(--ion-avatar-size-#{$size}-initials-line-height);
+  }
+
+  :host(.avatar-size-#{$size}) ::slotted(ion-icon) {
+    font-size: var(--ion-avatar-size-#{$size}-icon-font-size);
+  }
+}
+
+// Avatar Disabled
+// --------------------------------------------------
+
+:host(.avatar-disabled)::after {
+  @include mixins.position(0, 0, 0, 0);
+
+  position: absolute;
+
+  background: var(--ion-avatar-state-disabled-overlay-background);
+
+  content: "";
+
+  pointer-events: none;
+}

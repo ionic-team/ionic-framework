@@ -26,6 +26,11 @@ export const defaultTheme: DefaultTheme = {
     rippleEffect: true,
 
     components: {
+      IonAvatar: {
+        shape: 'round',
+        size: 'medium',
+      },
+
       IonBadge: {
         hue: 'bold',
         shape: 'round',
@@ -136,6 +141,60 @@ export const defaultTheme: DefaultTheme = {
   },
 
   components: {
+    IonAvatar: {
+      shape: {
+        rectangular: {
+          border: {
+            radius: 'var(--ion-radii-xxxxs)',
+          },
+        },
+
+        round: {
+          border: {
+            radius: 'var(--ion-radii-xxxxl)',
+          },
+        },
+
+        soft: {
+          border: {
+            radius: 'var(--ion-radii-sm)',
+          },
+        },
+      },
+
+      size: {
+        xxsmall: {
+          height: 'var(--ion-scaling-xxxs)',
+          width: 'var(--ion-scaling-xxxs)',
+        },
+
+        xsmall: {
+          height: 'var(--ion-scaling-xs)',
+          width: 'var(--ion-scaling-xs)',
+        },
+
+        small: {
+          height: 'var(--ion-scaling-md)',
+          width: 'var(--ion-scaling-md)',
+        },
+
+        medium: {
+          height: 'var(--ion-scaling-xl)',
+          width: 'var(--ion-scaling-xl)',
+        },
+
+        large: {
+          height: 'var(--ion-scaling-xxxl)',
+          width: 'var(--ion-scaling-xxxl)',
+        },
+
+        xlarge: {
+          height: 'var(--ion-scaling-1400)',
+          width: 'var(--ion-scaling-1400)',
+        },
+      },
+    },
+
     IonBackdrop: {
       background: baseColors.black,
     },
@@ -1797,6 +1856,40 @@ export const defaultTheme: DefaultTheme = {
               },
             },
 
+            // The avatar's own sizes are fixed, so these scale each one
+            // with the chip's text, as the label and icon do
+            size: {
+              xxsmall: {
+                height: `calc(${16 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+                width: `calc(${16 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+              },
+
+              xsmall: {
+                height: `calc(${24 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+                width: `calc(${24 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+              },
+
+              small: {
+                height: `calc(${32 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+                width: `calc(${32 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+              },
+
+              medium: {
+                height: `calc(${40 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+                width: `calc(${40 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+              },
+
+              large: {
+                height: `calc(${48 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+                width: `calc(${48 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+              },
+
+              xlarge: {
+                height: `calc(${56 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+                width: `calc(${56 / (components.chip.font.size - 2)} * var(--ion-chip-size-small-font-size))`,
+              },
+            },
+
             trailing: {
               margin: {
                 top: '-4px',
@@ -1843,6 +1936,40 @@ export const defaultTheme: DefaultTheme = {
                 end: 'var(--ion-spacing-sm)',
                 bottom: '-4px',
                 start: '-8px',
+              },
+            },
+
+            // The avatar's own sizes are fixed, so these scale each one
+            // with the chip's text, as the label and icon do
+            size: {
+              xxsmall: {
+                height: `calc(${16 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
+                width: `calc(${16 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
+              },
+
+              xsmall: {
+                height: `calc(${24 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
+                width: `calc(${24 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
+              },
+
+              small: {
+                height: `calc(${32 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
+                width: `calc(${32 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
+              },
+
+              medium: {
+                height: `calc(${40 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
+                width: `calc(${40 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
+              },
+
+              large: {
+                height: `calc(${48 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
+                width: `calc(${48 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
+              },
+
+              xlarge: {
+                height: `calc(${56 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
+                width: `calc(${56 / components.chip.font.size} * var(--ion-chip-size-large-font-size))`,
               },
             },
 
@@ -2064,11 +2191,6 @@ export const defaultTheme: DefaultTheme = {
             start: 'var(--ion-spacing-xxs)',
           },
         },
-      },
-
-      avatar: {
-        height: `${24 / components.chip.font.size}em`,
-        width: `${24 / components.chip.font.size}em`,
       },
     },
 
@@ -2403,9 +2525,6 @@ export const defaultTheme: DefaultTheme = {
       },
 
       avatar: {
-        height: components.item.avatar.height,
-        width: components.item.avatar.width,
-
         margin: {
           top: components.item.media.slot.margin.top,
           bottom: components.item.media.slot.margin.bottom,
