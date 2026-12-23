@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Navigation Guards - Tabs</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <link href="../../../../../../css/ionic.bundle.css" rel="stylesheet" />
+    <link href="../../../../../../scripts/testing/styles.css" rel="stylesheet" />
+    <style>
+      .toolbar {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 100;
+        width: 200px;
+        background: white;
+        box-shadow: 0px 1px 10px rgba(0, 0, 0, 0.2);
+      }
+    </style>
+    <script src="../../../../../../scripts/testing/scripts.js"></script>
+    <script nomodule src="../../../../../../dist/ionic/ionic.js"></script>
+    <script type="module" src="../../../../../../dist/ionic/ionic.esm.js"></script>
+  </head>
+
+  <body>
+    <div class="toolbar">
+      <ion-radio-group id="beforeEnter" value="allow">
+        <ion-list-header>
+          <ion-label> Tab Two beforeEnter </ion-label>
+        </ion-list-header>
+
+        <ion-item>
+          <ion-radio value="allow">Allow Navigation</ion-radio>
+        </ion-item>
+
+        <ion-item>
+          <ion-radio value="block">Block Navigation</ion-radio>
+        </ion-item>
+
+        <ion-item>
+          <ion-radio value="redirect">Redirect</ion-radio>
+        </ion-item>
+      </ion-radio-group>
+
+      <br /><br />
+
+      <ion-radio-group id="beforeLeave" value="allow">
+        <ion-list-header>
+          <ion-label> Tab Two beforeLeave </ion-label>
+        </ion-list-header>
+
+        <ion-item>
+          <ion-radio value="allow">Allow Navigation</ion-radio>
+        </ion-item>
+
+        <ion-item>
+          <ion-radio value="block">Block Navigation</ion-radio>
+        </ion-item>
+
+        <ion-item>
+          <ion-radio value="redirect">Redirect</ion-radio>
+        </ion-item>
+      </ion-radio-group>
+    </div>
+
+    <ion-app>
+      <ion-router>
+        <ion-route url="/" component="tab-one"></ion-route>
+        <ion-route url="/two" component="tab-two"></ion-route>
+        <ion-route url="/three" component="tab-three"></ion-route>
+      </ion-router>
+
+      <ion-tabs>
+        <ion-tab tab="tab-one">
+          <ion-content class="ion-padding">Tab One</ion-content>
+        </ion-tab>
+        <ion-tab tab="tab-two">
+          <ion-content class="ion-padding">Tab Two</ion-content>
+        </ion-tab>
+        <ion-tab tab="tab-three">
+          <ion-content class="ion-padding">Tab Three</ion-content>
+        </ion-tab>
+
+        <ion-tab-bar slot="bottom">
+          <ion-tab-button tab="tab-one">
+            <ion-label>One</ion-label>
+          </ion-tab-button>
+          <ion-tab-button tab="tab-two">
+            <ion-label>Two</ion-label>
+          </ion-tab-button>
+          <ion-tab-button tab="tab-three">
+            <ion-label>Three</ion-label>
+          </ion-tab-button>
+        </ion-tab-bar>
+      </ion-tabs>
+
+      <script>
+        const beforeEnterGroup = document.querySelector('ion-radio-group#beforeEnter');
+        const beforeLeaveGroup = document.querySelector('ion-radio-group#beforeLeave');
+        beforeEnterGroup.addEventListener('ionChange', (ev) => {
+          switch (ev.detail.value) {
+            case 'redirect':
+              tabTwoRoute.beforeEnter = redirect;
+              break;
+            case 'block':
+              tabTwoRoute.beforeEnter = block;
+              break;
+            default:
+              tabTwoRoute.beforeEnter = allow;
+              break;
+          }
+        });
+
+        beforeLeaveGroup.addEventListener('ionChange', (ev) => {
+          switch (ev.detail.value) {
+            case 'redirect':
+              tabTwoRoute.beforeLeave = redirect;
+              break;
+            case 'block':
+              tabTwoRoute.beforeLeave = block;
+              break;
+            default:
+              tabTwoRoute.beforeLeave = allow;
+              break;
+          }
+        });
+
+        const redirect = () => {
+          return { redirect: '/three' };
+        };
+        const block = () => false;
+        const allow = () => true;
+
+        const tabTwoRoute = document.querySelector('ion-route[component="tab-two"]');
+        tabTwoRoute.beforeEnter = allow;
+        tabTwoRoute.beforeLeave = allow;
+      </script>
+    </ion-app>
+  </body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Router - Tabs</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <link href="../../../../../css/ionic.bundle.css" rel="stylesheet" />
+    <link href="../../../../../scripts/testing/styles.css" rel="stylesheet" />
+    <script src="../../../../../scripts/testing/scripts.js"></script>
+    <script nomodule src="../../../../../dist/ionic/ionic.js"></script>
+    <script type="module" src="../../../../../dist/ionic/ionic.esm.js"></script>
+    <script>
+      class TabTwo extends HTMLElement {
+        connectedCallback() {
+          this.innerHTML = `
+        <ion-content>
+          <ion-router-outlet></ion-router-outlet>
+        </ion-content>`;
+        }
+      }
+
+      class PageOne extends HTMLElement {
+        connectedCallback() {
+          this.innerHTML = `<ion-content class="ion-padding">Tab Two, Page One</ion-content>`;
+        }
+      }
+
+      customElements.define('tab-two', TabTwo);
+      customElements.define('page-one', PageOne);
+    </script>
+  </head>
+
+  <body>
+    <ion-app>
+      <ion-router>
+        <ion-route url="/" component="tab-one"></ion-route>
+        <ion-route url="/two" component="tab-two">
+          <ion-route component="page-one"></ion-route>
+        </ion-route>
+        <ion-route url="/three" component="tab-three"></ion-route>
+        <ion-route url="/four" component="tab-four"></ion-route>
+        <ion-route url="/five" component="TabFive"></ion-route>
+        <ion-route url="/six" component="tab-six">
+          <ion-route url="/:id" component="six-detail"></ion-route>
+          <ion-route component="six-list"></ion-route>
+        </ion-route>
+        <ion-route url="/user/:uid" component="tab-user"></ion-route>
+
+        <ion-route-redirect from="/four" to="/three"></ion-route-redirect>
+      </ion-router>
+
+      <ion-tabs>
+        <ion-tab tab="tab-one">
+          <ion-content class="ion-padding">Tab One</ion-content>
+        </ion-tab>
+        <ion-tab tab="tab-two" component="tab-two"></ion-tab>
+        <ion-tab tab="tab-three">
+          <ion-content class="ion-padding">Tab Three</ion-content>
+        </ion-tab>
+        <ion-tab tab="tab-four">
+          <ion-content class="ion-padding">Tab Four, redirected to Tab Three</ion-content>
+        </ion-tab>
+        <ion-tab tab="TabFive">
+          <ion-content class="ion-padding">Tab Five, upper case name</ion-content>
+        </ion-tab>
+        <ion-tab tab="tab-six">
+          <ion-content class="ion-padding">Tab Six, first child route has a required param</ion-content>
+        </ion-tab>
+        <ion-tab tab="tab-user">
+          <ion-content class="ion-padding">User Tab, route has a required param</ion-content>
+        </ion-tab>
+        <ion-tab tab="tab-unrouted">
+          <ion-content class="ion-padding">Unrouted Tab, no matching route</ion-content>
+        </ion-tab>
+
+        <ion-tab-bar slot="bottom">
+          <ion-tab-button tab="tab-one">
+            <ion-label>One</ion-label>
+          </ion-tab-button>
+          <ion-tab-button tab="tab-two">
+            <ion-label>Two</ion-label>
+          </ion-tab-button>
+          <ion-tab-button tab="tab-three">
+            <ion-label>Three</ion-label>
+          </ion-tab-button>
+          <ion-tab-button tab="tab-four">
+            <ion-label>Four</ion-label>
+          </ion-tab-button>
+        </ion-tab-bar>
+      </ion-tabs>
+    </ion-app>
+
+    <!-- Tabs outside the routed outlets: ion-router does not reach them. Hidden so they do not cover the app. -->
+    <ion-tabs id="unrouted-tabs" style="display: none">
+      <ion-tab tab="outside-one">Outside Tab One</ion-tab>
+      <ion-tab tab="outside-two">Outside Tab Two</ion-tab>
+    </ion-tabs>
+  </body>
+</html>

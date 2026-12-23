@@ -3353,10 +3353,17 @@ export namespace Components {
         "back": () => Promise<void>;
         "canTransition": () => Promise<string | boolean>;
         /**
+          * Cancels the pending selection of `outlet` when it is still reading its route or waiting on its guards. A selection of `outlet` already past its guards cannot be stopped, so this waits for it and resolves to `true` when it changed the view and no newer navigation or selection started, so the outlet selects its view again. Never cancels a newer `push()` or history navigation.
+         */
+        "cancelNavigation": (outlet: HTMLElement) => Promise<boolean>;
+        /**
           * The mode determines the platform behaviors of the component.
          */
         "mode"?: "ios" | "md";
-        "navChanged": (direction: RouterDirection) => Promise<boolean>;
+        /**
+          * Navigates to the URL that results from `routeId` becoming the active route of `outlet`, keeping the route ids of the outlets around it (parent outlets and the outlets nested in `routeId.element`). Outlets such as `ion-tabs` call this when the user selects a view so that guards, redirects and the URL are handled by the router before the outlet is updated through `setRouteId`.  Resolves to `false` when the outlet is not part of the routed tree, when no route matches, when a required param of the matching route is missing, when the navigation is blocked or cancelled, when a guard or `ion-route-redirect` redirects to the page that is already showing, or when a newer navigation starts before this one finishes running its guards.
+         */
+        "navigateToRouteId": (outlet: HTMLElement, routeId: RouteID, direction?: RouterDirection) => Promise<boolean>;
         "printDebug": () => Promise<void>;
         /**
           * Navigate to the specified path.
@@ -4072,11 +4079,11 @@ export namespace Components {
          */
         "mode"?: "ios" | "md";
         /**
-          * Select a tab by the value of its `tab` property or an element reference.  In React and Vue, this method only works when tabs are used without a router outlet. With a router outlet, tabs are coupled to the framework's router, so navigate with the router instead.
+          * Select a tab by the value of its `tab` property or an element reference.  When `ion-router` is used, the selection is a router navigation: the navigation guards run, the URL is updated and the router then activates the tab. Resolves to `false` when the navigation is blocked, when no route matches the tab, when a required param of the tab's route is not known yet or when the `ion-tabs` is not part of the routed outlet tree. When a guard or an `ion-route-redirect` redirects the navigation, the redirect target is activated instead of the requested tab and the method resolves to `true`, or to `false` when the redirect target is the page that is already showing. Selecting the same tab again while its navigation is pending resolves to `false`. Selecting the tab that is already selected while another tab's navigation is still waiting on its guards cancels that navigation, and both calls resolve to `false`. When that navigation is already past its guards, it finishes, the tab that was already selected is selected again, and both calls resolve to `true`, unless a newer navigation starts first. A newer navigation that starts before the guards of this one finish, such as selecting another tab, `push()` or going back in the browser history, supersedes it, and this one then resolves to `false`.  In React and Vue, this method only works when tabs are used without a router outlet. With a router outlet, tabs are coupled to the framework's router, so navigate with the router instead.
           * @param tab The tab instance to select. If passed a string, it should be the value of the tab's `tab` property.
          */
         "select": (tab: string | HTMLIonTabElement) => Promise<boolean>;
-        "setRouteId": (id: string) => Promise<RouteWrite>;
+        "setRouteId": (id: string, params?: ComponentProps) => Promise<RouteWrite>;
         /**
           * The theme determines the visual appearance of the component.
          */

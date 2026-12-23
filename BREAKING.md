@@ -32,7 +32,9 @@ This is a comprehensive list of the breaking changes introduced in the major ver
   - [Refresher](#version-10x-refresher)
   - [Route](#version-10x-route)
   - [Route Redirect](#version-10x-route-redirect)
+  - [Router](#version-10x-router)
   - [Select](#version-10x-select)
+  - [Tabs](#version-10x-tabs)
   - [Textarea](#version-10x-textarea)
 - [Framework Specific](#version-10x-framework-specific)
   - [Angular](#version-10x-angular)
@@ -401,6 +403,12 @@ Converted `ion-route-redirect` to use [Shadow DOM](https://developer.mozilla.org
 
 `ion-route-redirect` does not render any internal elements, so there are no Shadow Parts to target. Redirect definitions do not need to change. Any content placed inside of `ion-route-redirect` is no longer part of the rendered tree.
 
+<h4 id="version-10x-router">Router</h4>
+
+- When a navigation starts while an earlier one is still running its `beforeEnter` or `beforeLeave` guards, the newer navigation wins. The earlier one is cancelled once its guards finish, and its `push()` or `select()` resolves to `false`. Previously the navigation whose guards finished last was applied. When the earlier one came from going back or forward in the browser history and the newer one ends without changing the URL, for example because a guard blocks it, the router shows the page in the URL.
+- An `ion-route-redirect` now replaces the history entry of the redirected URL instead of adding a second entry, and a redirect from a navigation guard or `ion-route-redirect` to the page that is already showing adds no history entry. Previously going back from the target of an `ion-route-redirect` returned to the redirected URL, which redirected again.
+- The `no-router` attribute now excludes an outlet from routing when it is set on the outlet itself or on any of its ancestors. Previously the router could still drive an `ion-tabs` or `ion-router-outlet` that had `no-router`. This also applies to outlets inside `ion-modal` and `ion-popover`, which set `no-router` on themselves.
+
 <h4 id="version-10x-select">Select</h4>
 
 - `ion-select` no longer receives the `ion-focused` class when it is focused with the keyboard. Use the `has-focus` class instead, which is added whenever the select is focused, by keyboard or pointer, matching `ion-input` and `ion-textarea`:
@@ -413,6 +421,16 @@ Converted `ion-route-redirect` to use [Shadow DOM](https://developer.mozilla.org
   +   --border-color: red;
   + }
   ```
+
+<h4 id="version-10x-tabs">Tabs</h4>
+
+When `ion-tabs` is used with `ion-router`, selecting a tab (clicking an `ion-tab-button` without an `href`, or calling `select()`) now navigates through the router before the tab is activated, the same way tab buttons with an `href`, browser history and deep links already did. Previously the tab was activated first and the URL was updated afterwards.
+
+- The `beforeEnter` and `beforeLeave` guards of `ion-route`, as well as `ion-route-redirect`, now apply to tab selections. When a guard blocks the navigation the tab is not activated and `select()` resolves to `false`. When a guard or `ion-route-redirect` redirects the navigation, the redirect target is activated instead and `select()` resolves to `true`, or to `false` when the redirect target is the page that is already showing.
+- `ionTabsWillChange` is now emitted after the URL has been updated and after `ionRouteWillChange`, and `ionTabsDidChange` is now emitted before `ionRouteDidChange`. Previously `ionTabsWillChange` was emitted before the URL was updated and `ionTabsDidChange` was emitted after `ionRouteDidChange`. Handlers that read the URL in `ionTabsWillChange` now see the URL of the new tab. To get the path of the previous page, listen for `ionRouteWillChange` and read `detail.from`.
+- A tab whose `tab` value does not match any `ion-route` can no longer be selected while an `ion-router` is present. Add an `ion-route` for the tab, or add the `no-router` attribute to `ion-tabs` (or to one of its ancestors) when the tabs are not part of the routed tree. Previously the tab was shown and `select()` resolved to `true`, but the URL did not point to the tab.
+- A tab whose `ion-route` has a required param in its `url` (such as `/user/:uid`) can only be selected after the router has shown that tab with a value for the param, for example through `push('/user/5')` or a deep link. Until then, selecting the tab resolves to `false` and the current tab stays selected. Previously the tab was shown, `select()` resolved to `true` and the URL was left unchanged.
+- Selecting a tab while another tab's navigation is still waiting on a guard now starts a new navigation that supersedes the pending one. Selecting the pending tab again resolves to `false`. Selecting the tab that is already selected cancels the pending navigation, and both calls resolve to `false`. When the other tab's navigation is already past its guards, it finishes, the tab that was already selected is selected again, and both calls resolve to `true`, unless a newer navigation starts first.
 
 <h4 id="version-10x-textarea">Textarea</h4>
 

@@ -6,7 +6,7 @@ import { printIonError, printIonWarning } from '@utils/logging';
 import type { AnimationBuilder } from '../../../interface';
 
 import { ROUTER_INTENT_NONE } from './constants';
-import type { NavOutletElement, RouteChain, RouteID, RouterDirection } from './interface';
+import type { NavOutletElement, NavStateOverride, RouteChain, RouteID, RouterDirection } from './interface';
 
 /**
  * Activates the passed route chain.
@@ -62,15 +62,26 @@ export const writeNavState = async (
 /**
  * Recursively walks the outlet in the DOM.
  *
- * The function returns a list of RouteID corresponding to each of the outlet and the last outlet without a RouteID.
+ * The function returns a list of RouteID corresponding to each of the outlets.
+ *
+ * When `override` is given, `override.routeId` is reported for `override.outlet` instead of its current
+ * route id and `overrideIndex` is its position in `ids` (-1 when the walk never reached that outlet).
  */
-export const readNavState = async (root: HTMLElement | undefined) => {
+export const readNavState = async (root: HTMLElement | undefined, override?: NavStateOverride) => {
   const ids: RouteID[] = [];
   let outlet: NavOutletElement | undefined;
   let node: HTMLElement | undefined = root;
+  let overrideIndex = -1;
 
   while ((outlet = searchNavNode(node))) {
-    const id = await outlet.getRouteId();
+    let id: RouteID | undefined;
+    if (override !== undefined && outlet === override.outlet) {
+      overrideIndex = ids.length;
+      // Copy the route id because the loop clears `element` on the entries it collects.
+      id = { ...override.routeId };
+    } else {
+      id = await outlet.getRouteId();
+    }
     if (id) {
       node = id.element;
       id.element = undefined;
@@ -79,7 +90,7 @@ export const readNavState = async (root: HTMLElement | undefined) => {
       break;
     }
   }
-  return { ids, outlet };
+  return { ids, overrideIndex };
 };
 
 /** Max animation frames `scrollToFragment` polls while waiting for the target to mount. */
@@ -236,15 +247,17 @@ export const waitUntilNavNode = (): Promise<void> => {
 };
 
 /** Selector for all the outlets supported by the router. */
-const OUTLET_SELECTOR = ':not([no-router]) ion-tabs, :not([no-router]) ion-router-outlet';
+const OUTLET_SELECTOR = 'ion-tabs, ion-router-outlet';
+
+/** Outlets that have the `no-router` attribute, or sit inside an element that has it, are not routed. */
+const isRoutedOutlet = (el: Element) => el.matches(OUTLET_SELECTOR) && !el.closest('[no-router]');
 
 const searchNavNode = (root: HTMLElement | undefined): NavOutletElement | undefined => {
   if (!root) {
     return undefined;
   }
-  if (root.matches(OUTLET_SELECTOR)) {
+  if (isRoutedOutlet(root)) {
     return root as NavOutletElement;
   }
-  const outlet = root.querySelector<NavOutletElement>(OUTLET_SELECTOR);
-  return outlet ?? undefined;
+  return Array.from(root.querySelectorAll<NavOutletElement>(OUTLET_SELECTOR)).find(isRoutedOutlet);
 };

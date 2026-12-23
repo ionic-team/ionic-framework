@@ -2,6 +2,7 @@ import type { EventEmitter } from '@stencil/core';
 import { Component, Element, Event, Host, Method, Prop, State, h } from '@stencil/core';
 import { printIonError } from '@utils/logging';
 
+import type { ComponentProps } from '../../interface';
 import type { NavOutlet, RouteID, RouteWrite } from '../router/utils/interface';
 import type { TabButtonClickEventDetail } from '../tab-bar/tab-bar-interface';
 
@@ -20,6 +21,8 @@ import type { TabButtonClickEventDetail } from '../tab-bar/tab-bar-interface';
 })
 export class Tabs implements NavOutlet {
   private transitioning = false;
+  private navigatingTo?: HTMLIonTabElement;
+  private routeParams = new WeakMap<HTMLIonTabElement, ComponentProps | undefined>();
   private leavingTab?: HTMLIonTabElement;
 
   @Element() el!: HTMLIonTabsElement;
@@ -100,6 +103,21 @@ export class Tabs implements NavOutlet {
   /**
    * Select a tab by the value of its `tab` property or an element reference.
    *
+   * When `ion-router` is used, the selection is a router navigation: the navigation guards run,
+   * the URL is updated and the router then activates the tab. Resolves to `false` when the
+   * navigation is blocked, when no route matches the tab, when a required param of the tab's route
+   * is not known yet or when the `ion-tabs` is not part of the routed outlet tree. When a guard or
+   * an `ion-route-redirect` redirects the navigation, the redirect target is activated instead of the
+   * requested tab and the method resolves to `true`, or to `false` when the redirect target is the page
+   * that is already showing.
+   * Selecting the same tab again while its navigation is pending resolves to `false`.
+   * Selecting the tab that is already selected while another tab's navigation is still waiting on its
+   * guards cancels that navigation, and both calls resolve to `false`. When that navigation is already
+   * past its guards, it finishes, the tab that was already selected is selected again, and both calls
+   * resolve to `true`, unless a newer navigation starts first.
+   * A newer navigation that starts before the guards of this one finish, such as selecting another tab,
+   * `push()` or going back in the browser history, supersedes it, and this one then resolves to `false`.
+   *
    * In React and Vue, this method only works when tabs are used without a router outlet. With a router outlet,
    * tabs are coupled to the framework's router, so navigate with the router instead.
    *
@@ -108,11 +126,43 @@ export class Tabs implements NavOutlet {
   @Method()
   async select(tab: string | HTMLIonTabElement): Promise<boolean> {
     const selectedTab = getTab(this.tabs, tab);
+    const router = this.useRouter ? document.querySelector('ion-router') : null;
+    // Reselecting the current tab cancels another tab's pending navigation. Once that one is past its guards,
+    // the router waits for it and this tab is selected again.
+    if (router && selectedTab !== undefined && selectedTab === this.selectedTab && this.navigatingTo !== undefined) {
+      this.navigatingTo = undefined;
+      if (await router.cancelNavigation(this.el)) {
+        return this.select(selectedTab);
+      }
+      return false;
+    }
     if (!this.shouldSwitch(selectedTab)) {
       return false;
     }
+
+    if (router) {
+      // Drop a repeated selection of the tab the router has not activated yet, such as a double click.
+      // Another tab starts its own navigation, which supersedes the pending one.
+      if (this.navigatingTo === selectedTab) {
+        return false;
+      }
+      this.navigatingTo = selectedTab;
+      try {
+        const params = this.routeParams.get(selectedTab);
+        return await router.navigateToRouteId(this.el, {
+          id: selectedTab.tab,
+          element: selectedTab,
+          ...(params && { params }),
+        });
+      } finally {
+        // A newer selection may have started its own navigation.
+        if (this.navigatingTo === selectedTab) {
+          this.navigatingTo = undefined;
+        }
+      }
+    }
+
     await this.setActive(selectedTab);
-    await this.notifyRouter();
     this.tabSwitch();
 
     return true;
@@ -142,12 +192,20 @@ export class Tabs implements NavOutlet {
 
   /** @internal */
   @Method()
-  async setRouteId(id: string): Promise<RouteWrite> {
-    const selectedTab = getTab(this.tabs, id);
+  async setRouteId(id: string, params?: ComponentProps): Promise<RouteWrite> {
+    // The router lowercases route ids, so match the tab name ignoring case.
+    const routedTab = this.tabs.find((t) => t.tab.toLowerCase() === id.toLowerCase());
+    const selectedTab = getTab(this.tabs, routedTab ?? id);
+    if (selectedTab) {
+      // Keep the params of the tab's route so selecting the tab again can rebuild its URL.
+      this.routeParams.set(selectedTab, params);
+    }
     if (!this.shouldSwitch(selectedTab)) {
       return { changed: false, element: this.selectedTab };
     }
 
+    // The router is switching tabs, so later selections start a new navigation.
+    this.navigatingTo = undefined;
     await this.setActive(selectedTab);
     return {
       changed: true,
@@ -160,7 +218,11 @@ export class Tabs implements NavOutlet {
   @Method()
   async getRouteId(): Promise<RouteID | undefined> {
     const tabId = this.selectedTab?.tab;
-    return tabId !== undefined ? { id: tabId, element: this.selectedTab } : undefined;
+    if (tabId === undefined) {
+      return undefined;
+    }
+    const params = this.routeParams.get(this.selectedTab!);
+    return { id: tabId, element: this.selectedTab, ...(params && { params }) };
   }
 
   private setActive(selectedTab: HTMLIonTabElement): Promise<void> {
@@ -193,16 +255,6 @@ export class Tabs implements NavOutlet {
       }
       this.ionTabsDidChange.emit({ tab: selectedTab.tab });
     }
-  }
-
-  private notifyRouter() {
-    if (this.useRouter) {
-      const router = document.querySelector('ion-router');
-      if (router) {
-        return router.navChanged('forward');
-      }
-    }
-    return Promise.resolve(false);
   }
 
   private shouldSwitch(selectedTab: HTMLIonTabElement | undefined): selectedTab is HTMLIonTabElement {

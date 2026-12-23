@@ -164,13 +164,13 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       expect(pageOneScrollTop).toBeLessThan(100);
     });
 
-    test('should drop a stale fragment when navChanged fires for a different path', async ({ page }, testInfo) => {
+    test('should drop a stale fragment when a tab switch navigates to a different path', async ({ page }, testInfo) => {
       testInfo.annotations.push({
         type: 'issue',
         description: 'https://github.com/ionic-team/ionic-framework/issues/19365',
       });
-      // Land on a URL with a fragment, then trigger a tab switch. The tab
-      // outlet emits `navChanged` for the new path; the fragment referred to
+      // Land on a URL with a fragment, then trigger a tab switch. The tabs
+      // navigate through the router to the new path; the fragment referred to
       // an anchor on the previous page and must not survive the rewrite.
       await page.goto(`/src/components/router/test/basic#/two/second-page#anchor`, config);
       await expect(page.locator('page-two')).toBeVisible();
@@ -282,6 +282,99 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
 
       await expect(tabTwo).toBeVisible();
       await expect(pageTwo).toBeVisible();
+    });
+
+    test('should update the URL before activating a tab selected programmatically', async ({ page }) => {
+      await page.goto('/src/components/router/test/basic', config);
+
+      const result = await page.evaluate(async () => {
+        const tabs = document.querySelector('ion-tabs')!;
+        let hashOnWillChange: string | undefined;
+        tabs.addEventListener('ionTabsWillChange', () => (hashOnWillChange = window.location.hash));
+        const selected = await tabs.select('tab-two');
+        return { selected, hashOnWillChange };
+      });
+
+      expect(result.selected).toBe(true);
+      expect(result.hashOnWillChange).toBe('#/two');
+      await expect(page.locator('tab-two')).toBeVisible();
+      await expect(page.locator('tab-one')).toBeHidden();
+      expect(page.url()).toContain('#/two');
+    });
+
+    test('should restore the nested page when switching back to a tab', async ({ page }) => {
+      await page.goto('/src/components/router/test/basic#/two', config);
+      await page.click('text=Go to page 2');
+      await expect(page.locator('page-two')).toBeVisible();
+
+      await page.click('#tab-button-tab-one');
+      await expect(page.locator('tab-one')).toBeVisible();
+
+      await page.click('#tab-button-tab-two');
+
+      await expect(page.locator('page-two')).toBeVisible();
+      expect(page.url()).toContain('#/two/second-page');
+    });
+
+    test('should show the root page of the selected tab when a guard redirects to it from a nested page', async ({
+      page,
+    }) => {
+      await page.goto('/src/components/router/test/basic#/two/second-page', config);
+      await expect(page.locator('page-two')).toBeVisible();
+      await page.evaluate(() => {
+        document.querySelector<HTMLIonRouteElement>('ion-route[url="/three"]')!.beforeEnter = () => ({
+          redirect: '/two',
+        });
+      });
+      // Browsers start a new page with a different history length, so compare against the length before selecting.
+      const historyLength = await page.evaluate(() => history.length);
+
+      const selected = await page.evaluate(() => document.querySelector('ion-tabs')!.select('tab-three'));
+
+      expect(selected).toBe(true);
+      await expect(page.locator('page-one')).toBeVisible();
+      await expect(page.locator('page-two')).toBeHidden();
+      await expect(page.locator('ion-tab[tab="tab-three"]')).toBeHidden();
+      expect(page.url()).toContain('#/two');
+      expect(page.url()).not.toContain('second-page');
+      expect(await page.evaluate(() => history.length)).toBe(historyLength + 1);
+    });
+
+    test('should go back to the previous tab with browser history', async ({ page }) => {
+      await page.goto('/src/components/router/test/basic', config);
+      await page.click('#tab-button-tab-two');
+      await expect(page.locator('tab-two')).toBeVisible();
+
+      await page.goBack();
+
+      await expect(page.locator('tab-one')).toBeVisible();
+      await expect(page.locator('tab-two')).toBeHidden();
+    });
+
+    test('should emit the tab events inside the route events', async ({ page }) => {
+      await page.goto('/src/components/router/test/basic', config);
+      await page.evaluate(() => {
+        const order: string[] = [];
+        (window as any).eventOrder = order;
+        const tabs = document.querySelector('ion-tabs')!;
+        const router = document.querySelector('ion-router')!;
+        tabs.addEventListener('ionTabsWillChange', () => order.push('ionTabsWillChange'));
+        tabs.addEventListener('ionTabsDidChange', () => order.push('ionTabsDidChange'));
+        router.addEventListener('ionRouteWillChange', () => order.push('ionRouteWillChange'));
+        router.addEventListener('ionRouteDidChange', () => order.push('ionRouteDidChange'));
+      });
+
+      const ionRouteDidChange = await page.spyOnEvent('ionRouteDidChange');
+
+      await page.click('#tab-button-tab-two');
+      await ionRouteDidChange.next();
+
+      expect(await page.evaluate(() => (window as any).eventOrder)).toEqual([
+        'ionRouteWillChange',
+        'ionTabsWillChange',
+        'ionTabsDidChange',
+        'ionRouteDidChange',
+      ]);
     });
   });
 });
