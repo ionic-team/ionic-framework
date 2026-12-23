@@ -62,12 +62,17 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
 
       const ionAlertDidPresent = await page.spyOnEvent('ionAlertDidPresent');
 
-      // Click the item's end padding, outside the select.
-      const box = (await item.boundingBox())!;
-      await page.mouse.click(box.x + box.width - 4, box.y + box.height / 2);
+      // Clicks the padded space within the item
+      await item.click({
+        position: {
+          x: 5,
+          y: 5,
+        },
+      });
 
       await ionAlertDidPresent.next();
-      await expect(page.locator('ion-alert')).toBeVisible();
+
+      expect(ionAlertDidPresent).toHaveReceivedEvent();
     });
   });
 });
