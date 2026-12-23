@@ -465,7 +465,7 @@ Any value of a boolean attribute on `ion-searchbar` now turns it on, including `
 + <ion-searchbar [disabled]="isDisabled"></ion-searchbar>
 ```
 
-The native `search` and `change` events of the `<input>` no longer reach `ion-searchbar` or its ancestors. Listen for `ionChange` instead of `change`. To respond to the keyboard's search key, listen for a `keydown` of Enter on the searchbar, which fires each time Enter is pressed, with or without a `<form>`:
+The native `search` and `change` events of the `<input>` no longer reach `ion-searchbar` or its ancestors. Listen for `ionChange` instead of `change`. To respond to the keyboard's search key, listen for a `keydown` of Enter on the searchbar, which fires with or without a `<form>`. Skip the Enter that confirms an IME composition, which Safari reports with `keyCode` 229 instead of `isComposing`:
 
 ```diff
 - ionSearchbar.addEventListener('change', onChange);
@@ -473,7 +473,7 @@ The native `search` and `change` events of the `<input>` no longer reach `ion-se
 
 - ionSearchbar.addEventListener('search', onSearch);
 + ionSearchbar.addEventListener('keydown', (ev) => {
-+   if (ev.key === 'Enter') {
++   if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229) {
 +     onSearch();
 +   }
 + });
