@@ -45,6 +45,26 @@ describe('breadcrumb: tabindex', () => {
     expect(nativeEl.getAttribute('tabindex')).toBe('0');
   });
 
+  it('should remove the native anchor of a collapsed breadcrumb from the tab order', async () => {
+    const page = await newSpecPage({
+      components: [Breadcrumb],
+      html: '<ion-breadcrumb href="#" tabindex="0">Home</ion-breadcrumb>',
+    });
+
+    const breadcrumb = page.body.querySelector('ion-breadcrumb')!;
+    const nativeEl = breadcrumb.shadowRoot!.querySelector('a')!;
+
+    breadcrumb.collapsed = true;
+    await page.waitForChanges();
+
+    expect(nativeEl.getAttribute('tabindex')).toBe('-1');
+
+    breadcrumb.collapsed = false;
+    await page.waitForChanges();
+
+    expect(nativeEl.getAttribute('tabindex')).toBe('0');
+  });
+
   it('should move tabindex back onto the host when the breadcrumb loses its href', async () => {
     const page = await newSpecPage({
       components: [Breadcrumb],

@@ -346,3 +346,151 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
     });
   });
 });
+
+/**
+ * This behavior does not vary across modes/directions
+ */
+configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('datetime-button: overlay focus trap'), () => {
+    const setup = async (page: E2EPage, buttonAttributes = '') => {
+      await page.setContent(
+        `
+        <ion-modal id="outer">
+          <button id="first">First</button>
+          <ion-datetime-button datetime="datetime" ${buttonAttributes}></ion-datetime-button>
+          <button id="last">Last</button>
+        </ion-modal>
+        <ion-popover keep-contents-mounted="true">
+          <ion-datetime id="datetime" presentation="date-time" value="2022-01-01T16:30:00"></ion-datetime>
+        </ion-popover>
+      `,
+        config
+      );
+
+      await page.locator('ion-datetime').waitFor({ state: 'attached' });
+
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      await page.locator('#outer').evaluate((el: HTMLIonModalElement) => el.present());
+      await ionModalDidPresent.next();
+    };
+
+    test('should tab through the date and time buttons inside an overlay focus trap', async ({
+      page,
+      pageUtils,
+    }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8186',
+      });
+
+      await setup(page);
+
+      const firstButton = page.locator('#first');
+      const lastButton = page.locator('#last');
+      const dateButton = page.locator('ion-datetime-button #date-button');
+      const timeButton = page.locator('ion-datetime-button #time-button');
+
+      await expect(timeButton).toBeVisible();
+      await firstButton.focus();
+
+      await pageUtils.pressKeys('Tab');
+      await expect(dateButton).toBeFocused();
+
+      await pageUtils.pressKeys('Tab');
+      await expect(timeButton).toBeFocused();
+
+      await pageUtils.pressKeys('Tab');
+      await expect(lastButton).toBeFocused();
+
+      await pageUtils.pressKeys('Shift+Tab');
+      await expect(timeButton).toBeFocused();
+
+      await pageUtils.pressKeys('Shift+Tab');
+      await expect(dateButton).toBeFocused();
+
+      await pageUtils.pressKeys('Shift+Tab');
+      await expect(firstButton).toBeFocused();
+    });
+
+    /**
+     * The buttons only render once the datetime is found and ready, so until
+     * then there is nothing to focus.
+     */
+    test('should not be a tab stop inside an overlay focus trap without buttons', async ({
+      page,
+      pageUtils,
+    }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8186',
+      });
+
+      await page.setContent(
+        `
+        <ion-modal>
+          <button id="first">First</button>
+          <ion-datetime-button datetime="missing"></ion-datetime-button>
+          <button id="last">Last</button>
+        </ion-modal>
+      `,
+        config
+      );
+
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      await page.locator('ion-modal').evaluate((el: HTMLIonModalElement) => el.present());
+      await ionModalDidPresent.next();
+
+      const firstButton = page.locator('#first');
+      const lastButton = page.locator('#last');
+
+      await firstButton.focus();
+
+      await pageUtils.pressKeys('Tab');
+      await expect(lastButton).toBeFocused();
+
+      await pageUtils.pressKeys('Shift+Tab');
+      await expect(firstButton).toBeFocused();
+    });
+
+    test('should not be a tab stop inside an overlay focus trap when disabled', async ({
+      page,
+      pageUtils,
+    }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8186',
+      });
+
+      await setup(page, 'disabled="true"');
+
+      const firstButton = page.locator('#first');
+      const lastButton = page.locator('#last');
+
+      await expect(page.locator('ion-datetime-button #time-button')).toBeVisible();
+      await firstButton.focus();
+
+      await pageUtils.pressKeys('Tab');
+      await expect(lastButton).toBeFocused();
+    });
+
+    test('should be a tab stop inside an overlay focus trap with disabled="false"', async ({
+      page,
+      pageUtils,
+    }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8186',
+      });
+
+      await setup(page, 'disabled="false"');
+
+      const dateButton = page.locator('ion-datetime-button #date-button');
+
+      await expect(page.locator('ion-datetime-button #time-button')).toBeVisible();
+      await page.locator('#first').focus();
+
+      await pageUtils.pressKeys('Tab');
+      await expect(dateButton).toBeFocused();
+    });
+  });
+});

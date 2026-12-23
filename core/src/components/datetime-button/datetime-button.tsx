@@ -460,6 +460,7 @@ export class DatetimeButton implements ComponentInterface {
 
     return (
       <Host
+        data-focus-expand
         class={createColorClasses(color, {
           [theme]: true,
           [`${selectedButton}-active`]: datetimeActive,

@@ -10,10 +10,88 @@ import { focusRedirectedElement } from '@utils/helpers';
  * 3. Element does not have `disabled` for non-Ionic components.
  * 4. Element does not have `disabled` or `disabled="true"` for Ionic components.
  * Note: We need this distinction because `disabled="false"` is
- * valid usage for the disabled property on Ionic components.
+ * valid usage for the disabled property on Ionic components. Form-associated
+ * components such as `ion-input-otp` treat any `disabled` attribute
+ * value as disabled, and components that reflect `disabled`, such as
+ * `ion-datetime-button`, remove the attribute when it is `false`, so
+ * neither needs a `disabled="false"` clause.
  */
 export const focusableQueryString =
-  '[tabindex]:not([tabindex^="-"]):not([hidden]):not([disabled]), input:not([type=hidden]):not([tabindex^="-"]):not([hidden]):not([disabled]), textarea:not([tabindex^="-"]):not([hidden]):not([disabled]), button:not([tabindex^="-"]):not([hidden]):not([disabled]), select:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-checkbox:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-radio:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-select:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-select[disabled="false"]:not([tabindex^="-"]):not([hidden]), ion-input:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-textarea:not([tabindex^="-"]):not([hidden]):not([disabled]), .ion-focusable:not([tabindex^="-"]):not([hidden]):not([disabled]), .ion-focusable[disabled="false"]:not([tabindex^="-"]):not([hidden])';
+  '[tabindex]:not([tabindex^="-"]):not([hidden]):not([disabled]), input:not([type=hidden]):not([tabindex^="-"]):not([hidden]):not([disabled]), textarea:not([tabindex^="-"]):not([hidden]):not([disabled]), button:not([tabindex^="-"]):not([hidden]):not([disabled]), select:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-checkbox:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-datetime-button:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-input-otp:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-radio:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-select:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-select[disabled="false"]:not([tabindex^="-"]):not([hidden]), ion-input:not([tabindex^="-"]):not([hidden]):not([disabled]), ion-textarea:not([tabindex^="-"]):not([hidden]):not([disabled]), .ion-focusable:not([tabindex^="-"]):not([hidden]):not([disabled]), .ion-focusable[disabled="false"]:not([tabindex^="-"]):not([hidden])';
+
+/**
+ * Selects a link inside a shadow root. A host that renders only a link
+ * (e.g. `ion-button` or `ion-item` with `href`) is focused through it.
+ */
+const innerLinkQueryString = 'a[href]:not([tabindex^="-"]):not([hidden])';
+
+/**
+ * Returns the element in a host's shadow root that takes focus for the
+ * host, or `null` if the host has no shadow root or nothing focusable in it.
+ * A link is only used when nothing matches `focusableQueryString`, since a
+ * host can render a hidden link before its real focus target (e.g. a
+ * collapsed `ion-breadcrumb` with `href` and its collapsed indicator).
+ */
+export const getInnerFocusable = (host: HTMLElement): HTMLElement | null => {
+  const shadowRoot = host.shadowRoot;
+  if (!shadowRoot) {
+    return null;
+  }
+
+  return (
+    shadowRoot.querySelector<HTMLElement>(focusableQueryString) ??
+    shadowRoot.querySelector<HTMLElement>(innerLinkQueryString)
+  );
+};
+
+/**
+ * Whether a shadow host takes focus itself: it has a non-negative `tabindex`
+ * (e.g. `ion-toggle`), or the component overrides `focus()` to move focus to
+ * an inner control (e.g. `ion-input`, `ion-input-otp`). A negative `tabindex`
+ * on a host such as `ion-button` makes the host focusable without making it
+ * the control.
+ */
+const hostTakesFocus = (host: HTMLElement): boolean => {
+  const tabindex = host.getAttribute('tabindex');
+  return (tabindex !== null && parseInt(tabindex, 10) >= 0) || Object.prototype.hasOwnProperty.call(host, 'focus');
+};
+
+/**
+ * Returns the element to focus for a host: the host itself when it takes
+ * focus, otherwise the element in its shadow root that takes focus for it
+ * (e.g. the inner button of `ion-segment-button`), or the host when there
+ * is none.
+ */
+export const getFocusTarget = (host: HTMLElement): HTMLElement => {
+  if (!host.shadowRoot || hostTakesFocus(host)) {
+    return host;
+  }
+
+  return getInnerFocusable(host) ?? host;
+};
+
+/**
+ * Whether an element matched by `focusableQueryString` can take focus.
+ * `.ion-focusable` only marks where the focus indicator is drawn: an
+ * `ion-item` wrapping a single control carries it on the control's behalf,
+ * but has no `tabindex` and nothing focusable in its shadow root, so it
+ * must not become a tab stop. Only shadow hosts without a `tabindex` are
+ * checked; every other match is kept.
+ */
+export const canReceiveFocus = (el: HTMLElement): boolean => {
+  if (!el.shadowRoot || el.hasAttribute('tabindex')) {
+    return true;
+  }
+
+  return getInnerFocusable(el) !== null;
+};
+
+/**
+ * Returns the descendants of `ref` that can receive focus, in document order.
+ */
+const getFocusableDescendants = (ref: Element): HTMLElement[] => {
+  return Array.from(ref.querySelectorAll<HTMLElement>(focusableQueryString)).filter(canReceiveFocus);
+};
 
 /**
  * Focuses the first descendant in a context
@@ -26,7 +104,7 @@ export const focusableQueryString =
  * If no fallback is specified then we focus the container itself.
  */
 export const focusFirstDescendant = <R extends HTMLElement, T extends HTMLElement>(ref: R, fallbackElement?: T) => {
-  const firstInput = ref.querySelector<HTMLElement>(focusableQueryString);
+  const firstInput = getFocusableDescendants(ref)[0] ?? null;
 
   focusElementInContext(firstInput, fallbackElement ?? ref);
 };
@@ -42,7 +120,7 @@ export const focusFirstDescendant = <R extends HTMLElement, T extends HTMLElemen
  * If no fallback is specified then we focus the container itself.
  */
 export const focusLastDescendant = <R extends HTMLElement, T extends HTMLElement>(ref: R, fallbackElement?: T) => {
-  const inputs = Array.from(ref.querySelectorAll<HTMLElement>(focusableQueryString));
+  const inputs = getFocusableDescendants(ref);
   const lastInput = inputs.length > 0 ? inputs[inputs.length - 1] : null;
 
   focusElementInContext(lastInput, fallbackElement ?? ref);
@@ -69,24 +147,7 @@ const focusElementInContext = <T extends HTMLElement>(
   hostToFocus: HTMLElement | null | undefined,
   fallbackElement: T
 ) => {
-  let elementToFocus = hostToFocus;
-
-  const shadowRoot = hostToFocus?.shadowRoot;
-  if (shadowRoot) {
-    // If there are no inner focusable elements, just focus the host element.
-    const innerFocusable = shadowRoot.querySelector<HTMLElement>(focusableQueryString);
-
-    // If the host has a setFocus() method, use it to delegate focus properly.
-    // This is needed for shadow DOM components like ion-input and ion-textarea that override
-    // focus() to delegate to their inner native elements.
-    const hasSetFocus = typeof (hostToFocus as any).setFocus === 'function';
-    if (innerFocusable && hasSetFocus) {
-      // Keep the host element so we can call setFocus() on it
-      elementToFocus = hostToFocus;
-    } else {
-      elementToFocus = innerFocusable || hostToFocus;
-    }
-  }
+  const elementToFocus = hostToFocus ? getFocusTarget(hostToFocus) : hostToFocus;
 
   if (elementToFocus) {
     const radioGroup = elementToFocus.closest('ion-radio-group');
@@ -103,14 +164,14 @@ const focusElementInContext = <T extends HTMLElement>(
 };
 
 /**
- * Marks a component that renders its native control, clear button, and
- * slots inside a shadow root. Its tab stops come from both the shadow root
- * and the slotted content, in the order they are rendered.
+ * Marks a component that renders several tab stops across its shadow root
+ * and slots (e.g. a native control and clear button, or the date and time
+ * buttons), in the order they are rendered.
  */
 const FOCUS_EXPAND_SELECTOR = '[data-focus-expand]';
 
 /**
- * Returns the focusable elements of a shadow form control in rendered order.
+ * Returns the focusable elements of a `data-focus-expand` host in rendered order.
  * The shadow root is walked from the top, and each slot is replaced by the
  * focusable elements assigned to it.
  */
@@ -141,9 +202,9 @@ const getRenderedFocusables = (host: HTMLElement): HTMLElement[] => {
 };
 
 /**
- * Replaces each shadow form control in a list of focusable elements with the
- * tab stops it renders, such as a slotted start button, the native input,
- * and the clear button. The control's slotted descendants are removed from
+ * Replaces each `data-focus-expand` host in a list of focusable elements with
+ * the tab stops it renders, such as a slotted start button, the native input,
+ * and the clear button. The host's slotted descendants are removed from
  * their document order position so each element is only listed once, in the
  * order it is rendered.
  *

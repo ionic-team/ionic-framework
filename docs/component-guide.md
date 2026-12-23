@@ -689,16 +689,18 @@ You can either wrap your `ion-accordion-group` in a form, or manually toggle Foc
 
 ## Overlay Focus Trap
 
-Overlays (`ion-alert`, `ion-action-sheet`, `ion-loading`, `ion-modal`, `ion-popover`) trap keyboard focus so that `Tab`/`Shift+Tab` cycle only through the controls inside the open overlay. This trap lives in [`core/src/utils/overlays.ts`](../core/src/utils/overlays.ts) and is intentionally generic. It does not reference any component's private class names or tag names.
+Overlays (`ion-alert`, `ion-action-sheet`, `ion-loading`, `ion-modal`, `ion-popover`) trap keyboard focus so that `Tab`/`Shift+Tab` cycle only through the controls inside the open overlay. This trap lives in [`core/src/utils/overlays.ts`](../core/src/utils/overlays.ts) and is intentionally generic. Apart from the component tags listed in `focusableQueryString`, it does not reference any component's private class names or tag names.
 
-Instead, components mark their elements with one of four `data-*` attributes that the trap reads. This keeps the contract explicit and decoupled. Restyling or restructuring a component cannot silently break Tab order, and the trap never needs to know which components are inside it.
+The trap drops matches that cannot take focus: an element matched by the focusable query (`focusableQueryString` in [`core/src/utils/focus-trap.ts`](../core/src/utils/focus-trap.ts)) is skipped when it is a shadow host with no `tabindex` and nothing focusable (or an `a[href]`) in its shadow root. Elements without a shadow root are always kept. An `ion-item` that carries `ion-focusable` only to draw the focus indicator for a slotted control is therefore skipped without any marker, and the control itself is the tab stop.
+
+Beyond that, components mark their elements with one of four `data-*` attributes that the trap reads. These markers keep the contract explicit, and the trap never needs to know which components are inside it. The shadow root check above is the one exception, since it reads what a component renders, so changing a component's shadow DOM can change whether the trap treats it as a tab stop.
 
 | Attribute | Applies to | Example components | Description |
 | --- | --- | --- | --- |
 | `data-roving-focus` | the **group container** | [`ion-radio-group`](https://github.com/ionic-team/ionic-framework/tree/main/core/src/components/radio-group), [`ion-action-sheet`](https://github.com/ionic-team/ionic-framework/tree/main/core/src/components/action-sheet) | Marks a group whose focusable descendants share a single roving `tabindex`. The trap treats the whole group as one tab stop and resolves focus to its active member, so `Tab` moves on to the next control instead of cycling within the group. |
 | `data-focus-order="N"` | an **individual item** whose visual order differs from DOM order | [`ion-modal`](https://github.com/ionic-team/ionic-framework/tree/main/core/src/components/modal) (drag handle), [`ion-select-modal`](https://github.com/ionic-team/ionic-framework/tree/main/core/src/components/select-modal) (Cancel button) | Gives the element an explicit position in the tab sequence. Elements without the attribute keep their visual order and are visited first; elements with it follow, sorted by ascending numeric value. |
-| `data-focus-ignore` | a **focusable wrapper** that is not a real tab stop | [`ion-select-modal`](https://github.com/ionic-team/ionic-framework/tree/main/core/src/components/select-modal) (option wrappers) | Removes the element from the tab sequence. The real control inside it (the radio or checkbox) remains the tab stop. |
-| `data-focus-expand` | the **host** of a form control that renders its native control in a shadow root | [`ion-input`](https://github.com/ionic-team/ionic-framework/tree/main/core/src/components/input), [`ion-textarea`](https://github.com/ionic-team/ionic-framework/tree/main/core/src/components/textarea) | Replaces the host with the tab stops it renders, such as a slotted button, the native control, and the clear button, in the order they are rendered. |
+| `data-focus-ignore` | a **wrapper** that is not a real tab stop | [`ion-select-modal`](https://github.com/ionic-team/ionic-framework/tree/main/core/src/components/select-modal) (option wrappers) | Removes the element from the tab sequence. The real control inside it (the radio or checkbox) remains the tab stop. |
+| `data-focus-expand` | the **host** of a component that renders its tab stops in a shadow root | [`ion-input`](https://github.com/ionic-team/ionic-framework/tree/main/core/src/components/input), [`ion-textarea`](https://github.com/ionic-team/ionic-framework/tree/main/core/src/components/textarea), [`ion-datetime-button`](https://github.com/ionic-team/ionic-framework/tree/main/core/src/components/datetime-button) | Replaces the host with the tab stops it renders, such as a slotted button, the native control, and the clear button, or the date and time buttons, in the order they are rendered. |
 
 _The `data-roving-focus`, `data-focus-ignore` and `data-focus-expand` attributes are booleans that take no value, so the bare attribute is enough. Only `data-focus-order` takes a value, which is its numeric position._
 
@@ -706,12 +708,16 @@ _The `data-roving-focus`, `data-focus-ignore` and `data-focus-expand` attributes
 
 - Set `data-roving-focus` on the container that manages the roving tabindex (e.g. the radio group), not on each member. In a roving group only one member is tabbable at a time (`tabIndex="0"`) while the rest are `tabIndex="-1"` and skipped by the focusable query. The marker tells the trap to treat the whole group as a single Tab stop, represented by whichever member currently holds `tabIndex="0"`.
 - `data-focus-order` values only need to be relative (e.g. Modal sheet handle `1`, Cancel button `2`). They are numeric so the trap stays component-agnostic.
-- Use `data-focus-ignore` instead of removing `ion-focusable`/`tabindex` when an element must keep its focus styling (e.g. an `ion-item` carrying `ion-focusable` on behalf of an inner control) but should not be an independent tab stop.
+- Use `data-focus-ignore` instead of removing `ion-focusable`/`tabindex` when an element the trap would keep (one without a shadow root, one with a `tabindex`, or a shadow host with a focusable element inside, such as a clickable `ion-item`) must keep its focus styling but should not be an independent tab stop. A shadow host that cannot take focus needs no marker; the trap skips it. The select modal's option wrappers are such hosts and keep the marker only as an explicit opt-out.
 - These attributes have no associated CSS, so adding them does not affect rendering.
+- A component whose focusable control lives in its Shadow DOM is only found through `focusableQueryString` in [`core/src/utils/focus-trap.ts`](../core/src/utils/focus-trap.ts), which matches a `tabindex`, the `.ion-focusable` class, or the component's tag (e.g. `ion-textarea`, `ion-input-otp`, `ion-datetime-button`). A component that matches none of them is skipped by `Tab`.
+- The trap and the other focus helpers focus the host itself when it takes focus: it has a non-negative `tabindex`, or the component overrides `focus()`. Otherwise they focus the element in its shadow root that takes focus for it, such as the inner button of `ion-segment-button`. A component whose host has no `tabindex` but should be focused as a whole, such as `ion-input-otp`, overrides `focus()` to move focus, with any `FocusOptions`, to the right inner control.
+- When the host renders more than one tab stop in its shadow root, such as the date and time buttons of `ion-datetime-button`, set `data-focus-expand` on the host so the trap steps through them in order. Until they render, the host has nothing focusable in its shadow root, so the trap skips it.
 
 ### References
 
 - [Focus-trap implementation](../core/src/utils/overlays.ts)
+- [Focusable query and `canReceiveFocus`](../core/src/utils/focus-trap.ts)
 - [WAI-ARIA APG roving tabindex pattern](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_roving_tabindex)
 
 

@@ -4460,6 +4460,7 @@ export namespace Components {
           * @default false
          */
         "required": boolean;
+        "setFocus": () => Promise<void>;
         /**
           * The theme determines the visual appearance of the component.
          */
