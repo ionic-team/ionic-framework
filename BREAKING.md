@@ -293,10 +293,10 @@ The native `<input>` is no longer reachable with DOM queries such as `querySelec
 
 `form.elements` finds `ion-input` only through its `name` attribute. A `name` set as a property, such as Angular's `[name]` or Vue's `:name` binding, is still used for the form data, but `form.elements.namedItem()` does not return the element.
 
-Any `disabled` attribute on `ion-input` now disables it, whatever its value. `disabled="false"` disables the input and leaves its value out of the form data. To keep it enabled, remove the attribute or set the `disabled` property instead:
+Any value of a boolean attribute on `ion-input` now turns it on, including `"false"`. This applies to `autocorrect`, `autofocus`, `clear-input`, `clear-on-edit`, `counter`, `disabled`, `multiple`, `readonly`, `required` and `spellcheck`. For example, `disabled="false"` disables the input and leaves its value out of the form data, and `spellcheck="false"` turns spell checking on. To turn one off, remove the attribute or set the property instead:
 
 ```diff
-- <ion-input disabled="false"></ion-input>
+- <ion-input disabled="false" spellcheck="false"></ion-input>
 + <ion-input></ion-input>
 
 - <ion-input [attr.disabled]="isDisabled"></ion-input>
@@ -455,28 +455,31 @@ The native `<input>` is no longer reachable with DOM queries such as `querySelec
 
 `form.elements` finds `ion-searchbar` only through its `name` attribute. A `name` set as a property, such as Angular's `[name]` or Vue's `:name` binding, is still used for the form data, but `form.elements.namedItem()` does not return the element.
 
-Any `disabled` attribute on `ion-searchbar` now disables it, whatever its value. `disabled="false"` disables the searchbar and leaves its value out of the form data. To keep it enabled, remove the attribute or set the `disabled` property instead:
+Any value of a boolean attribute on `ion-searchbar` now turns it on, including `"false"`. This applies to `animated`, `autocorrect`, `disabled` and `spellcheck`. For example, `disabled="false"` disables the searchbar and leaves its value out of the form data, and `spellcheck="false"` turns spell checking on. To turn one off, remove the attribute or set the property instead:
 
 ```diff
-- <ion-searchbar disabled="false"></ion-searchbar>
+- <ion-searchbar disabled="false" spellcheck="false"></ion-searchbar>
 + <ion-searchbar></ion-searchbar>
 
 - <ion-searchbar [attr.disabled]="isDisabled"></ion-searchbar>
 + <ion-searchbar [disabled]="isDisabled"></ion-searchbar>
 ```
 
-The native `search` and `change` events of the `<input>` no longer reach `ion-searchbar` or its ancestors. Listen for `ionChange` instead of `change`. To respond to the keyboard's search key, place the searchbar in a `<form>` and listen for its `submit` event, which fires each time Enter is pressed:
+The native `search` and `change` events of the `<input>` no longer reach `ion-searchbar` or its ancestors. Listen for `ionChange` instead of `change`. To respond to the keyboard's search key, listen for a `keydown` of Enter on the searchbar, which fires each time Enter is pressed, with or without a `<form>`:
 
 ```diff
 - ionSearchbar.addEventListener('change', onChange);
 + ionSearchbar.addEventListener('ionChange', onChange);
 
 - ionSearchbar.addEventListener('search', onSearch);
-+ form.addEventListener('submit', (ev) => {
-+   ev.preventDefault();
-+   onSearch();
++ ionSearchbar.addEventListener('keydown', (ev) => {
++   if (ev.key === 'Enter') {
++     onSearch();
++   }
 + });
 ```
+
+A searchbar inside a `<form>` also submits the form when Enter is pressed, following the native implicit submission rules. The form's `submit` event does not fire when the form's submit button is disabled, when the form has no submit button and another text field such as an `ion-input`, or when a field fails a constraint such as `minlength`.
 
 Placing `ion-searchbar` in a `<form>` with an `action` no longer shows the search key on the iOS keyboard, because the native input inside the shadow root has no form of its own. Set `enterkeyhint="search"` on the searchbar instead:
 
@@ -523,10 +526,10 @@ The internal wrappers that Ionic 9 introduced are no longer reachable as descend
 
 To style the wrappers themselves rather than the slotted content, use `ion-textarea::part(start)` and `ion-textarea::part(end)`.
 
-Any `disabled` attribute on `ion-textarea` now disables it, whatever its value. `disabled="false"` disables the textarea and leaves its value out of the form data. To keep it enabled, remove the attribute or set the `disabled` property instead:
+Any value of a boolean attribute on `ion-textarea` now turns it on, including `"false"`. This applies to `auto-grow`, `autofocus`, `clear-on-edit`, `counter`, `disabled`, `readonly`, `required` and `spellcheck`. For example, `disabled="false"` disables the textarea and leaves its value out of the form data, and `spellcheck="false"` turns spell checking on. To turn one off, remove the attribute or set the property instead:
 
 ```diff
-- <ion-textarea disabled="false"></ion-textarea>
+- <ion-textarea disabled="false" spellcheck="false"></ion-textarea>
 + <ion-textarea></ion-textarea>
 
 - <ion-textarea [attr.disabled]="isDisabled"></ion-textarea>
