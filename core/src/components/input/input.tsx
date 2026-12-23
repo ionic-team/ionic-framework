@@ -25,7 +25,7 @@ import {
   getSlottedClickContent,
   getVisibleText,
   resetNativeControls,
-  submitFormImplicitly,
+  submitFormOnEnter,
   syncFormInternals,
   syncValueOnPageRestore,
 } from '@utils/forms';
@@ -929,20 +929,7 @@ export class Input implements ComponentInterface {
   private onKeydown = (ev: KeyboardEvent) => {
     this.checkClearOnEdit(ev);
 
-    /**
-     * The native input has no form owner in the shadow root, so Enter
-     * submits the form here. The submission waits until the keydown finishes
-     * dispatching so any listener can cancel it with `preventDefault()`. An
-     * Enter that confirms an IME candidate is skipped. Safari reports it with
-     * `isComposing` false but `keyCode` 229.
-     */
-    if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229) {
-      setTimeout(() => {
-        if (!ev.defaultPrevented) {
-          submitFormImplicitly(this.internals);
-        }
-      });
-    }
+    submitFormOnEnter(ev, this.internals);
   };
 
   private checkClearOnEdit(ev: KeyboardEvent) {

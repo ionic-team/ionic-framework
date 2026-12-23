@@ -163,3 +163,23 @@ export const submitFormImplicitly = (internals: ElementInternals): void => {
     form.requestSubmit();
   }
 };
+
+/**
+ * Submits the parent form when Enter is pressed in a component whose native
+ * text field is inside its shadow root. The submission waits until the
+ * keydown finishes dispatching so any listener can cancel it with
+ * `preventDefault()`. An Enter that confirms an IME candidate is skipped.
+ * Safari reports it with `isComposing` false but `keyCode` 229.
+ *
+ * @param ev The keydown event from the native text field.
+ * @param internals The component's ElementInternals.
+ */
+export const submitFormOnEnter = (ev: KeyboardEvent, internals: ElementInternals): void => {
+  if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229) {
+    setTimeout(() => {
+      if (!ev.defaultPrevented) {
+        submitFormImplicitly(internals);
+      }
+    });
+  }
+};
