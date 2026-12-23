@@ -376,10 +376,20 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
   }
 
   private getFirstInteractive() {
-    const controls = this.el.querySelectorAll<HTMLElement>(
-      'ion-toggle:not([disabled]), ion-checkbox:not([disabled]), ion-radio:not([disabled]), ion-select:not([disabled]), ion-input:not([disabled]), ion-textarea:not([disabled])'
+    const controls = this.el.querySelectorAll<HTMLElement & { disabled?: boolean }>(
+      'ion-toggle, ion-checkbox, ion-radio, ion-select, ion-input, ion-textarea'
     );
-    return controls[0];
+    /**
+     * A select emits ionStyle, and re-renders this item, before it reflects
+     * `disabled`, so read its property. The other controls don't re-render
+     * this item when `disabled` changes, so a property read would go stale.
+     */
+    return Array.from(controls).find((control) => {
+      if (control.tagName === 'ION-SELECT') {
+        return !(control.disabled ?? control.hasAttribute('disabled'));
+      }
+      return !control.hasAttribute('disabled');
+    });
   }
 
   render() {

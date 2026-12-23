@@ -56,6 +56,7 @@ describe('Inputs', () => {
       cy.get('ion-input').should('have.attr', 'disabled');
       cy.get('ion-input-otp').should('have.attr', 'disabled');
       cy.get('ion-textarea').should('have.attr', 'disabled');
+      cy.get('ion-select').should('have.attr', 'disabled');
 
       // Reset disabled state and set readonly state
       cy.get('ion-button#disable').click();
