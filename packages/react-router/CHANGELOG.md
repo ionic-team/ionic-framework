@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [9.1.2](https://github.com/ionic-team/ionic-framework/compare/v9.1.1...v9.1.2) (2026-12-23)
+
+### Bug Fixes
+
+* **react-router:** show pages swapped into one view ([#31526](https://github.com/ionic-team/ionic-framework/issues/31526)) ([d02fdf5](https://github.com/ionic-team/ionic-framework/commit/d02fdf5944f2aabda05b40a075e6d2f3bd8aebc5)), closes [#31525](https://github.com/ionic-team/ionic-framework/issues/31525)
+
+
 ## [9.1.1](https://github.com/ionic-team/ionic-framework/compare/v9.1.0...v9.1.1) (2026-12-16)
 
 ### Bug Fixes
