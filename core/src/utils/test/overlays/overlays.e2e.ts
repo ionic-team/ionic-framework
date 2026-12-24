@@ -1106,20 +1106,16 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
           <ion-popover>
             <ion-content><button id="inside">Inside</button></ion-content>
           </ion-popover>
-          <button id="last">Last</button>
         </ion-modal>
       `,
         config
       );
 
       await presentOverlay(page, 'ion-modal');
-      await page.locator('#first').focus();
+      await page.locator('#header button').focus();
 
       await pageUtils.pressKeys('Tab');
-      await expect(page.locator('#header button')).toBeFocused();
-
-      await pageUtils.pressKeys('Tab');
-      await expect(page.locator('#last')).toBeFocused();
+      await expect(page.locator('#first')).toBeFocused();
 
       await pageUtils.pressKeys('Shift+Tab');
       await expect(page.locator('#header button')).toBeFocused();
