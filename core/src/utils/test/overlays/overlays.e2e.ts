@@ -1121,6 +1121,46 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await expect(page.locator('#header button')).toBeFocused();
     });
 
+    ['ion-input', 'ion-textarea'].forEach((tagName) => {
+      test(`should skip slotted buttons that are not rendered in ${tagName}`, async ({ page, pageUtils }, testInfo) => {
+        testInfo.annotations.push({
+          type: 'issue',
+          description: 'FW-8187',
+        });
+
+        await page.setContent(
+          `
+          <ion-modal>
+            <button id="first">First</button>
+            <${tagName} label="Field" id="field">
+              <ion-button slot="start" style="display: none">Start</ion-button>
+              <ion-button slot="end" style="display: none">End</ion-button>
+            </${tagName}>
+            <button id="last">Last</button>
+          </ion-modal>
+        `,
+          config
+        );
+
+        const nativeField = page.locator(`#field ${tagName === 'ion-input' ? 'input' : 'textarea'}`);
+
+        await presentOverlay(page, 'ion-modal');
+        await page.locator('#first').focus();
+
+        await pageUtils.pressKeys('Tab');
+        await expect(nativeField).toBeFocused();
+
+        await pageUtils.pressKeys('Tab');
+        await expect(page.locator('#last')).toBeFocused();
+
+        await pageUtils.pressKeys('Shift+Tab');
+        await expect(nativeField).toBeFocused();
+
+        await pageUtils.pressKeys('Shift+Tab');
+        await expect(page.locator('#first')).toBeFocused();
+      });
+    });
+
     test('should keep a light DOM link that carries ion-focusable as a tab stop', async ({ page, pageUtils }) => {
       await page.setContent(
         `

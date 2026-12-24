@@ -555,14 +555,6 @@ const connectListeners = (doc: Document) => {
         ];
 
         /**
-         * Drop elements that match the query but cannot take focus, such
-         * as an `ion-item` that carries `ion-focusable` on behalf of its
-         * control or a button inside a collapsed accordion. Focusing one
-         * would leave focus where it is.
-         */
-        allFocusable = allFocusable.filter(isFocusableAndRendered);
-
-        /**
          * Some elements can take focus but are not intended tab stops.
          * Components opt these out with `data-focus-ignore` so Tab can
          * move between the real controls.
@@ -578,9 +570,11 @@ const connectListeners = (doc: Document) => {
         allFocusable = expandShadowFormControls(allFocusable);
 
         /**
-         * The expansion above re-lists a control's shadow and slotted tab
-         * stops without the rendered check, so drop the ones that are not
-         * rendered, such as a slotted button with `display: none`.
+         * Drop elements that cannot take focus or are not rendered, such
+         * as an `ion-item` that carries `ion-focusable` on behalf of its
+         * control, a button inside a collapsed accordion, or a slotted
+         * button with `display: none`. This runs after the expansion
+         * above, which re-lists a control's shadow and slotted tab stops.
          */
         allFocusable = allFocusable.filter(isFocusableAndRendered);
 
