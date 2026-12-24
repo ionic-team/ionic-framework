@@ -114,6 +114,56 @@ describe('overlay focus boundary', () => {
     });
   });
 
+  /**
+   * An element that only draws the focus indicator for a control, such as an
+   * `ion-item` wrapping a checkbox, matches the focusable query but cannot
+   * take focus, so the boundary must move past it.
+   */
+  describe('element that cannot take focus', () => {
+    const setup = async (content: string) => {
+      const page = await newSpecPage({
+        components: [Modal],
+        html: `
+          <button id="outside">Outside</button>
+          <ion-modal>${content}</ion-modal>
+        `,
+      });
+      const modal = page.body.querySelector('ion-modal')!;
+      const [start, end] = Array.from(modal.shadowRoot!.querySelectorAll('.ion-overlay-focus-boundary'));
+      const outside = page.body.querySelector<HTMLElement>('#outside')!;
+      const button = page.body.querySelector<HTMLElement>('#button')!;
+      const indicator = page.body.querySelector<HTMLElement>('#indicator')!;
+      // A shadow root with nothing focusable inside, like an ion-item wrapping a control.
+      indicator.attachShadow({ mode: 'open' });
+      const focusButton = jest.spyOn(button, 'focus');
+      const focusIndicator = jest.spyOn(indicator, 'focus');
+
+      return { start, end, outside, focusButton, focusIndicator };
+    };
+
+    it('should skip it when entering at the first element', async () => {
+      const { start, outside, focusButton, focusIndicator } = await setup(
+        `<div class="ion-focusable" id="indicator"></div><button id="button">Button</button>`
+      );
+
+      focusBoundary(start, outside);
+
+      expect(focusButton).toHaveBeenCalled();
+      expect(focusIndicator).not.toHaveBeenCalled();
+    });
+
+    it('should skip it when entering at the last element', async () => {
+      const { end, outside, focusButton, focusIndicator } = await setup(
+        `<button id="button">Button</button><div class="ion-focusable" id="indicator"></div>`
+      );
+
+      focusBoundary(end, outside);
+
+      expect(focusButton).toHaveBeenCalled();
+      expect(focusIndicator).not.toHaveBeenCalled();
+    });
+  });
+
   describe('scoped overlay', () => {
     const setup = async (buttons: string[]) => {
       const page = await newSpecPage({

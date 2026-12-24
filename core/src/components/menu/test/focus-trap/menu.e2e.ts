@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import type { E2EPage } from '@utils/test/playwright';
 import { configs, test } from '@utils/test/playwright';
 
 /**
@@ -88,6 +89,218 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await page.waitForChanges();
 
       await expect(menu).toHaveClass(/show-menu/);
+    });
+  });
+
+  test.describe(title('menu: focus trap wrapping'), () => {
+    test.beforeEach(({ skip }) => {
+      skip.browser('firefox', 'Firefox incorrectly allows keyboard focus to move to ion-content');
+    });
+
+    const openMenu = async (page: E2EPage, content: string, { withBefore = true } = {}) => {
+      // Focusable elements around the menu (the one before it is optional), so Tab and Shift+Tab leave it and trigger the trap.
+      await page.setContent(
+        `
+        <ion-app>
+          ${withBefore ? '<button id="before">Before</button>' : ''}
+          <ion-menu content-id="main">
+            <ion-content>${content}</ion-content>
+          </ion-menu>
+          <div class="ion-page" id="main">
+            <ion-content>
+              <button id="outside">Outside</button>
+            </ion-content>
+          </div>
+        </ion-app>
+      `,
+        config
+      );
+
+      const ionDidOpen = await page.spyOnEvent('ionDidOpen');
+      await page.locator('ion-menu').evaluate((el: HTMLIonMenuElement) => el.open());
+      await ionDidOpen.next();
+    };
+
+    test('should wrap Tab from the last element to the first', async ({ page, pageUtils }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8187',
+      });
+
+      await openMenu(page, '<button id="first">First</button><button id="last">Last</button>');
+
+      await page.locator('#last').focus();
+      await pageUtils.pressKeys('Tab');
+
+      await expect(page.locator('#first')).toBeFocused();
+    });
+
+    test('should wrap Shift+Tab from the start of the menu to the last element', async ({ page, pageUtils }) => {
+      await openMenu(page, '<button id="first">First</button><button id="last">Last</button>');
+
+      await page.locator('#first').focus();
+      // The menu itself is a tab stop before its first element.
+      await pageUtils.pressKeys('Shift+Tab');
+      await expect(page.locator('ion-menu')).toBeFocused();
+
+      await pageUtils.pressKeys('Shift+Tab');
+      await expect(page.locator('#last')).toBeFocused();
+    });
+
+    test('should wrap Shift+Tab to the last element when nothing comes before the menu', async ({
+      page,
+      pageUtils,
+    }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8187',
+      });
+
+      await openMenu(page, '<button id="first">First</button><button id="last">Last</button>', { withBefore: false });
+      await expect(page.locator('ion-menu')).toBeFocused();
+
+      await pageUtils.pressKeys('Shift+Tab');
+
+      await expect(page.locator('#last')).toBeFocused();
+    });
+
+    test('should wrap Shift+Tab to a link item that is the last element', async ({ page, pageUtils }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8188',
+      });
+
+      await openMenu(page, '<button id="first">First</button><ion-item href="#b" id="link">B</ion-item>');
+      await expect(page.locator('ion-menu')).toBeFocused();
+
+      await pageUtils.pressKeys('Shift+Tab');
+
+      await expect(page.locator('#link a')).toBeFocused();
+    });
+
+    test('should wrap Shift+Tab to a radio group that is the last element', async ({ page, pageUtils }) => {
+      await openMenu(
+        page,
+        `
+        <button id="first">First</button>
+        <ion-radio-group value="a">
+          <ion-radio value="a">A</ion-radio>
+        </ion-radio-group>
+      `
+      );
+      await expect(page.locator('ion-menu')).toBeFocused();
+
+      await pageUtils.pressKeys('Shift+Tab');
+
+      await expect(page.locator('ion-radio')).toBeFocused();
+    });
+
+    test('should skip a last item that cannot take focus when Shift+Tab wraps', async ({
+      page,
+      pageUtils,
+    }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8187',
+      });
+
+      // Neither the item nor the chip can take focus, so both are skipped.
+      await openMenu(
+        page,
+        `
+        <button id="first">First</button>
+        <button id="last">Last</button>
+        <ion-item>
+          <ion-chip>Chip</ion-chip>
+        </ion-item>
+      `
+      );
+      await expect(page.locator('ion-menu')).toBeFocused();
+
+      await pageUtils.pressKeys('Shift+Tab');
+
+      await expect(page.locator('#last')).toBeFocused();
+    });
+
+    test('should skip content that is not rendered when Shift+Tab wraps', async ({ page, pageUtils }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8187',
+      });
+
+      // The closed inline modal and the collapsed accordion content are not rendered, so their buttons are skipped.
+      await openMenu(
+        page,
+        `
+        <button id="first">First</button>
+        <ion-accordion-group>
+          <ion-accordion>
+            <ion-item slot="header" id="header">Header</ion-item>
+            <div slot="content"><button id="collapsed">Collapsed</button></div>
+          </ion-accordion>
+        </ion-accordion-group>
+        <ion-modal>
+          <ion-content><button id="inside">Inside</button></ion-content>
+        </ion-modal>
+      `
+      );
+      await expect(page.locator('ion-menu')).toBeFocused();
+
+      await pageUtils.pressKeys('Shift+Tab');
+
+      await expect(page.locator('#header button')).toBeFocused();
+    });
+
+    test('should skip an item wrapping a checkbox and wrap Tab to the checkbox', async ({
+      page,
+      pageUtils,
+    }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8187',
+      });
+
+      await openMenu(
+        page,
+        `
+        <ion-item>
+          <ion-checkbox>Agree</ion-checkbox>
+        </ion-item>
+        <button id="last">Last</button>
+      `
+      );
+
+      await page.locator('#last').focus();
+      await pageUtils.pressKeys('Tab');
+
+      await expect(page.locator('ion-checkbox')).toBeFocused();
+    });
+
+    test('should wrap Shift+Tab to a segment button that is the last element', async ({
+      page,
+      pageUtils,
+    }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8228',
+      });
+
+      await openMenu(
+        page,
+        `
+        <button id="first">First</button>
+        <ion-segment value="a">
+          <ion-segment-button value="a" id="a">
+            <ion-label>A</ion-label>
+          </ion-segment-button>
+        </ion-segment>
+      `
+      );
+      await expect(page.locator('ion-menu')).toBeFocused();
+
+      await pageUtils.pressKeys('Shift+Tab');
+
+      await expect(page.locator('#a button')).toBeFocused();
     });
   });
 });
