@@ -1167,6 +1167,12 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
           target: 'ion-select button',
           issue: 'FW-8187',
         },
+        {
+          name: 'toggle',
+          content: `<ion-item><ion-toggle>Notify</ion-toggle></ion-item>`,
+          target: 'ion-toggle',
+          issue: 'FW-8187',
+        },
       ].forEach(({ name, content, target, issue }) => {
         (['ion-modal', 'ion-popover'] as const).forEach((tagName) => {
           test(`should skip the item and reach the ${name} with Tab in ${tagName}`, async ({
