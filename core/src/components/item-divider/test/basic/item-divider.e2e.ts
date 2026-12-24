@@ -1,6 +1,30 @@
 import { expect } from '@playwright/test';
 import { configs, test } from '@utils/test/playwright';
 
+configs({ modes: ['ionic-md', 'md', 'ios'] }).forEach(({ title, screenshot, config }) => {
+  test.describe(title('item-divider: avatar'), () => {
+    test('should size and space avatars in the start and end slots', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-item-divider>
+          <ion-avatar slot="start">
+            <img src="/src/components/avatar/test/avatar.svg" />
+          </ion-avatar>
+          <ion-label>Item Divider</ion-label>
+          <ion-avatar slot="end">
+            <img src="/src/components/avatar/test/avatar.svg" />
+          </ion-avatar>
+        </ion-item-divider>
+      `,
+        config
+      );
+
+      const divider = page.locator('ion-item-divider');
+      await expect(divider).toHaveScreenshot(screenshot(`item-divider-avatar`));
+    });
+  });
+});
+
 configs().forEach(({ title, screenshot, config }) => {
   test.describe(title('item-divider: basic'), () => {
     test('should display an item divider with text', async ({ page }) => {

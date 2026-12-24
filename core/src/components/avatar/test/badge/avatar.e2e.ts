@@ -69,3 +69,44 @@ configs({ modes: ['md', 'ios', 'ionic-md'] }).forEach(({ config, screenshot, tit
     });
   });
 });
+
+/**
+ * This behavior does not vary across directions.
+ */
+configs({ modes: ['md', 'ios', 'ionic-md'], directions: ['ltr'] }).forEach(({ config, screenshot, title }) => {
+  test.describe(title('avatar: badge without vertical position'), () => {
+    test('should not change the avatar size', async ({ page }) => {
+      const avatars = ['xxsmall', 'xsmall', 'small', 'medium', 'large', 'xlarge']
+        .map(
+          (avatarSize) => `
+            <ion-avatar size="${avatarSize}">
+              <img src="/src/components/avatar/test/avatar.svg" />
+              <ion-badge hue="bold" color="danger" shape="round">1</ion-badge>
+            </ion-avatar>
+          `
+        )
+        .join('');
+
+      await page.setContent(
+        `
+          <style>
+            #container {
+              display: flex;
+              align-items: flex-start;
+              gap: 10px;
+
+              width: max-content;
+            }
+          </style>
+
+          <div id="container">${avatars}</div>
+        `,
+        config
+      );
+
+      const container = page.locator('#container');
+
+      await expect(container).toHaveScreenshot(screenshot(`avatar-badge-no-vertical`));
+    });
+  });
+});
