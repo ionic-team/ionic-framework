@@ -22,6 +22,14 @@
   display: block;
 }
 
+// Card Colors
+// ---------------------------------------------
+
+:host(.ion-color) {
+  background: globals.current-color(base);
+  color: globals.current-color(contrast);
+}
+
 // Card Shapes
 // ---------------------------------------------
 
