@@ -3,6 +3,23 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [9.1.2](https://github.com/ionic-team/ionic-framework/compare/v9.1.1...v9.1.2) (2026-12-23)
+
+### Bug Fixes
+
+* **vue:** guard late swipe cancellation ([#31515](https://github.com/ionic-team/ionic-framework/issues/31515)) ([1c74176](https://github.com/ionic-team/ionic-framework/commit/1c7417613eee7cceb2e06541637863eb41901e6a)), closes [#31514](https://github.com/ionic-team/ionic-framework/issues/31514)
+* **vue:** handle pages that render late ([#31963](https://github.com/ionic-team/ionic-framework/issues/31963)) ([758061d](https://github.com/ionic-team/ionic-framework/commit/758061d1cf15e056086bcaced72f0d2e2250ce5e)), closes [#31569](https://github.com/ionic-team/ionic-framework/issues/31569) [#30164](https://github.com/ionic-team/ionic-framework/issues/30164)
+* **vue:** honour v-model.lazy on input components ([#31804](https://github.com/ionic-team/ionic-framework/issues/31804)) ([0a014cb](https://github.com/ionic-team/ionic-framework/commit/0a014cb92ee5007144fe7301b4d69acf3778efd5)), closes [#31761](https://github.com/ionic-team/ionic-framework/issues/31761)
+
+
+## [9.1.1](https://github.com/ionic-team/ionic-framework/compare/v9.1.0...v9.1.1) (2026-12-16)
+
+**Note:** Version bump only for package @ionic/vue
+
+
+
+
+
 # [9.1.0](https://github.com/ionic-team/ionic-framework/compare/v9.0.16...v9.1.0) (2026-12-09)
 
 ### Features

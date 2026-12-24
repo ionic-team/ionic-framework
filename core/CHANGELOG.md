@@ -3,6 +3,32 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [9.1.2](https://github.com/ionic-team/ionic-framework/compare/v9.1.1...v9.1.2) (2026-12-23)
+
+### Bug Fixes
+
+* **datetime:** keep month when calendar is hidden ([#31711](https://github.com/ionic-team/ionic-framework/issues/31711)) ([0c529d6](https://github.com/ionic-team/ionic-framework/commit/0c529d670de5f9fc804acb7d05e8d1dc2b6bf045)), closes [#31416](https://github.com/ionic-team/ionic-framework/issues/31416)
+* **deps:** update @stencil/core to v4.45.7 ([#31973](https://github.com/ionic-team/ionic-framework/issues/31973)) ([71c9648](https://github.com/ionic-team/ionic-framework/commit/71c96484f4bb3782942324f2369a8c09b33d7bb7))
+* **deps:** update @stencil/core to v4.45.8 ([#31986](https://github.com/ionic-team/ionic-framework/issues/31986)) ([fa753cc](https://github.com/ionic-team/ionic-framework/commit/fa753cca9fa2b109eb1f4ac90cdb07bb8a4a66e5))
+* **footer:** add home indicator padding when the tab bar is hidden ([#31941](https://github.com/ionic-team/ionic-framework/issues/31941)) ([25b7b33](https://github.com/ionic-team/ionic-framework/commit/25b7b335415494655ceb9e80668692e338649710))
+* **input-otp:** keep values filled out of order ([#31957](https://github.com/ionic-team/ionic-framework/issues/31957)) ([9f9af65](https://github.com/ionic-team/ionic-framework/commit/9f9af658cbaddf5a2b895146b05549aa9a448683)), closes [#31956](https://github.com/ionic-team/ionic-framework/issues/31956)
+* **modal:** only the topmost sheet modal redirects focus to its handle ([#31805](https://github.com/ionic-team/ionic-framework/issues/31805)) ([d6a97e9](https://github.com/ionic-team/ionic-framework/commit/d6a97e9625e45e3fc1926998e5a4e2e024ee015a)), closes [#31757](https://github.com/ionic-team/ionic-framework/issues/31757) [#31293](https://github.com/ionic-team/ionic-framework/issues/31293)
+* **refresher:** show tick marks while pulling on ios ([#31968](https://github.com/ionic-team/ionic-framework/issues/31968)) ([20684f5](https://github.com/ionic-team/ionic-framework/commit/20684f5d1fa38e2910bc12cdb2c2303e77f3aa1e)), closes [#29041](https://github.com/ionic-team/ionic-framework/issues/29041) [#28620](https://github.com/ionic-team/ionic-framework/issues/28620)
+* **rtl:** ion-fab, ion-item-divider, ion-list-header support for safari < 16.4 ([#31960](https://github.com/ionic-team/ionic-framework/issues/31960)) ([d43bf55](https://github.com/ionic-team/ionic-framework/commit/d43bf5553104941744fa4a91997b70e1100d9925))
+* **tab-bar:** stay visible when the keyboard shows with nothing focused ([#31942](https://github.com/ionic-team/ionic-framework/issues/31942)) ([7c76d49](https://github.com/ionic-team/ionic-framework/commit/7c76d499179f4a2dc77d6423ac9342c703a472da))
+
+
+## [9.1.1](https://github.com/ionic-team/ionic-framework/compare/v9.1.0...v9.1.1) (2026-12-16)
+
+### Bug Fixes
+
+* **alert:** render the cancel button last when buttons stack ([#31872](https://github.com/ionic-team/ionic-framework/issues/31872)) ([b146646](https://github.com/ionic-team/ionic-framework/commit/b14664680e06c12ceb55c5bd980f120146933400)), closes [#26367](https://github.com/ionic-team/ionic-framework/issues/26367) [#31130](https://github.com/ionic-team/ionic-framework/issues/31130)
+* **gesture:** only start gestures on the primary mouse button ([#31561](https://github.com/ionic-team/ionic-framework/issues/31561)) ([65524bc](https://github.com/ionic-team/ionic-framework/commit/65524bc193faeb709ecb771e945b8cc3765467b9)), closes [#29872](https://github.com/ionic-team/ionic-framework/issues/29872)
+* **modal:** keep side safe-area on sheet and card modals that span the viewport ([#31926](https://github.com/ionic-team/ionic-framework/issues/31926)) ([5442dff](https://github.com/ionic-team/ionic-framework/commit/5442dffe60220da982984bc5c3765ff48f87a42b)), closes [#31818](https://github.com/ionic-team/ionic-framework/issues/31818) [#31835](https://github.com/ionic-team/ionic-framework/issues/31835)
+* **overlays:** keep action sheet and toast out of side insets ([#31908](https://github.com/ionic-team/ionic-framework/issues/31908)) ([fbfb63e](https://github.com/ionic-team/ionic-framework/commit/fbfb63e4ed84f8a1e73b6004e2f4604055688aa5))
+* **reorder-group:** swap items at the correct position with fractional heights ([#31710](https://github.com/ionic-team/ionic-framework/issues/31710)) ([01cbbff](https://github.com/ionic-team/ionic-framework/commit/01cbbffe4365008609f334b9725ab5586ccc8ee4)), closes [#31670](https://github.com/ionic-team/ionic-framework/issues/31670)
+
+
 # [9.1.0](https://github.com/ionic-team/ionic-framework/compare/v9.0.16...v9.1.0) (2026-12-09)
 
 ### Features
