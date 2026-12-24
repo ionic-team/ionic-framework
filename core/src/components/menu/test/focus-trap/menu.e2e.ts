@@ -157,6 +157,18 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       });
     });
 
+    test('should wrap Shift+Tab from the start of the menu to the last element', async ({ page, pageUtils }) => {
+      await openMenu(page, '<button id="first">First</button><button id="last">Last</button>');
+
+      await page.locator('#first').focus();
+      // The menu itself is a tab stop before its first element.
+      await pageUtils.pressKeys('Shift+Tab');
+      await expect(page.locator('ion-menu')).toBeFocused();
+
+      await pageUtils.pressKeys('Shift+Tab');
+      await expect(page.locator('#last')).toBeFocused();
+    });
+
     test('should wrap Shift+Tab to a link item that is the last element', async ({ page, pageUtils }, testInfo) => {
       testInfo.annotations.push({
         type: 'issue',

@@ -801,6 +801,58 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       });
     });
 
+    [
+      {
+        name: 'a collapsed accordion',
+        content: `
+          <ion-accordion-group>
+            <ion-accordion>
+              <ion-item slot="header" id="last">Header</ion-item>
+              <div slot="content"><button>Hidden</button></div>
+            </ion-accordion>
+          </ion-accordion-group>
+        `,
+      },
+      {
+        name: 'a closed inline modal',
+        content: `
+          <button id="last">Last</button>
+          <ion-modal><button>Hidden</button></ion-modal>
+        `,
+      },
+    ].forEach(({ name, content }) => {
+      test(`should skip the content of ${name} when wrapping focus`, async ({ page, pageUtils }, testInfo) => {
+        testInfo.annotations.push({
+          type: 'issue',
+          description: 'FW-8187',
+        });
+
+        await page.setContent(
+          `
+          <ion-modal id="modal">
+            <button id="first">First</button>
+            ${content}
+          </ion-modal>
+        `,
+          config
+        );
+
+        const firstButton = page.locator('#first');
+        const lastButton = page.locator('#last button, button#last');
+
+        const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+        await page.locator('#modal').evaluate((el: HTMLIonModalElement) => el.present());
+        await ionModalDidPresent.next();
+        await firstButton.focus();
+
+        await pageUtils.pressKeys('Shift+Tab');
+        await expect(lastButton).toBeFocused();
+
+        await pageUtils.pressKeys('Tab');
+        await expect(firstButton).toBeFocused();
+      });
+    });
+
     test('should restore focus to a link button that opened the modal', async ({ page }, testInfo) => {
       testInfo.annotations.push({
         type: 'issue',
