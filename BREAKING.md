@@ -619,6 +619,7 @@ Remove any instances that target the mode classes: `ion-content.md`, `ion-conten
 <h4 id="version-10x-datetime">Datetime</h4>
 
 - The `ion-buttons` component has been removed from the internal implementation of `ion-datetime` and is no longer required when passing custom buttons to the `slot="buttons"`. When providing custom buttons, use a `div` element instead of `ion-buttons`. While existing code using `ion-buttons` may continue to work visually, future updates to the `ion-buttons` component may cause any styles you rely on to break.
+- An `ion-button` inside `ion-datetime` without a `fill` now uses a `clear` fill. Previously it used a `solid` fill unless it was inside `ion-buttons`, so this affects custom buttons wrapped in a `div`. To keep a `solid` fill, wrap the buttons in a `div` and set `fill="solid"` on each one.
 
 <h4 id="version-10x-grid">Grid</h4>
 
