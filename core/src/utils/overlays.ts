@@ -1,5 +1,5 @@
 import { doc } from '@utils/browser';
-import { focusFirstDescendant, focusLastDescendant, focusableQueryString } from '@utils/focus-trap';
+import { focusFirstDescendant, focusLastDescendant, getElementToFocus } from '@utils/focus-trap';
 import type { BackButtonEvent } from '@utils/hardware-back-button';
 import { addCloseWatcherCondition, shouldUseCloseWatcher, updateCloseWatcher } from '@utils/hardware-back-button';
 import { printIonError, printIonWarning } from '@utils/logging';
@@ -169,13 +169,7 @@ const isOverlayHidden = (overlay: Element) => overlay.classList.contains('overla
  * the host element itself.
  */
 const focusElementInOverlay = (hostToFocus: HTMLElement | null | undefined, overlay: HTMLIonOverlayElement) => {
-  let elementToFocus = hostToFocus;
-
-  const shadowRoot = hostToFocus?.shadowRoot;
-  if (shadowRoot) {
-    // If there are no inner focusable elements, just focus the host element.
-    elementToFocus = shadowRoot.querySelector<HTMLElement>(focusableQueryString) || hostToFocus;
-  }
+  const elementToFocus = hostToFocus ? getElementToFocus(hostToFocus) : null;
 
   if (elementToFocus) {
     focusVisibleElement(elementToFocus);
@@ -693,11 +687,7 @@ const restoreElementFocus = async (overlayEl: any, keyboardClose?: boolean) => {
     previousElement.blur();
   }
 
-  const shadowRoot = previousElement?.shadowRoot;
-  if (shadowRoot) {
-    // If there are no inner focusable elements, just focus the host element.
-    previousElement = shadowRoot.querySelector(focusableQueryString) || previousElement;
-  }
+  previousElement = getElementToFocus(previousElement);
 
   await overlayEl.onDidDismiss();
 
