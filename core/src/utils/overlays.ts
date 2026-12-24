@@ -578,6 +578,13 @@ const connectListeners = (doc: Document) => {
         allFocusable = expandShadowFormControls(allFocusable);
 
         /**
+         * The expansion above re-lists a control's shadow and slotted tab
+         * stops without the rendered check, so drop the ones that are not
+         * rendered, such as a slotted button with `display: none`.
+         */
+        allFocusable = allFocusable.filter(isFocusableAndRendered);
+
+        /**
          * A roving-focus group is a single tab stop: only its currently
          * tabbable member (`tabIndex >= 0`) participates. Other
          * matches inside the group are not independent tab stops. Drop
