@@ -98,7 +98,8 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
     });
 
     const openMenu = async (page: E2EPage, content: string, { withBefore = true } = {}) => {
-      // #outside lets Tab leave the menu and run the trap. #before is optional, so Shift+Tab is tested with and without an element before the menu.
+      // #outside lets Tab leave the menu and run the trap.
+      // #before is optional, so Shift+Tab is tested with and without an element before the menu.
       await page.setContent(
         `
         <ion-app>
