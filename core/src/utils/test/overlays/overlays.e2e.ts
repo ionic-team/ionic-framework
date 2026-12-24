@@ -1053,7 +1053,7 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
     test('should tab through the buttons of a segment', async ({ page, pageUtils }, testInfo) => {
       testInfo.annotations.push({
         type: 'issue',
-        description: 'FW-8187',
+        description: 'FW-8228',
       });
 
       await page.setContent(
