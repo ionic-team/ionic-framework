@@ -13,31 +13,31 @@ export const withIonLifeCycle = (WrappedComponent: React.ComponentType<any>) => 
       super(props);
     }
 
+    ionViewWillEnter = () => this.componentRef.current?.ionViewWillEnter?.();
+    ionViewDidEnter = () => this.componentRef.current?.ionViewDidEnter?.();
+    ionViewWillLeave = () => this.componentRef.current?.ionViewWillLeave?.();
+    ionViewDidLeave = () => this.componentRef.current?.ionViewDidLeave?.();
+    /** The context the callbacks were registered with, so unmount cleans up the same one. */
+    registeredContext?: React.ContextType<typeof IonLifeCycleContext>;
+
     componentDidMount() {
-      const element = this.componentRef.current;
-      this.context.onIonViewWillEnter(() => {
-        if (element && element.ionViewWillEnter) {
-          element.ionViewWillEnter();
-        }
-      });
+      const context = this.context;
+      this.registeredContext = context;
+      context.onIonViewWillEnter(this.ionViewWillEnter);
+      context.onIonViewDidEnter(this.ionViewDidEnter);
+      context.onIonViewWillLeave(this.ionViewWillLeave);
+      context.onIonViewDidLeave(this.ionViewDidLeave);
+    }
 
-      this.context.onIonViewDidEnter(() => {
-        if (element && element.ionViewDidEnter) {
-          element.ionViewDidEnter();
-        }
-      });
-
-      this.context.onIonViewWillLeave(() => {
-        if (element && element.ionViewWillLeave) {
-          element.ionViewWillLeave();
-        }
-      });
-
-      this.context.onIonViewDidLeave(() => {
-        if (element && element.ionViewDidLeave) {
-          element.ionViewDidLeave();
-        }
-      });
+    componentWillUnmount() {
+      const context = this.registeredContext;
+      if (!context) {
+        return;
+      }
+      context.cleanupIonViewWillEnter(this.ionViewWillEnter);
+      context.cleanupIonViewDidEnter(this.ionViewDidEnter);
+      context.cleanupIonViewWillLeave(this.ionViewWillLeave);
+      context.cleanupIonViewDidLeave(this.ionViewDidLeave);
     }
 
     render() {

@@ -1238,8 +1238,20 @@ export class Modal implements ComponentInterface, OverlayInterface {
      * true when a shadow child (the dialog wrapper present() focuses) is focused.
      * shadowRoot's activeElement is null only when the host was focused directly,
      * so redirect to the handle only then and leave present()'s wrapper focus intact.
+     *
+     * Only redirect while the host still holds focus. When another overlay
+     * covers this modal, the focus trap moves focus into it before this
+     * handler runs; redirecting to the handle then would pull focus back
+     * under that overlay, and the trap and this handler would ping-pong
+     * until the call stack overflows.
      */
-    if (ev.target === el && el.shadowRoot?.activeElement == null && dragHandleEl && dragHandleEl.tabIndex !== -1) {
+    if (
+      ev.target === el &&
+      el.shadowRoot?.activeElement == null &&
+      dragHandleEl &&
+      dragHandleEl.tabIndex !== -1 &&
+      document.activeElement === el
+    ) {
       dragHandleEl.focus();
     }
   };

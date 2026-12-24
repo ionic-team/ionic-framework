@@ -16,14 +16,19 @@ set -e
 
 # Vercel places core/ at /vercel/path1 (bind mount). The full repo clone
 # lives at /vercel/path0. We can't rely on `..` to reach it, so we search.
-CORE_DIR=$(pwd)
+#
+# Both paths are resolved with `pwd -P` so they can be compared as strings.
+# The core/ symlink step below relies on this to tell whether REPO_ROOT/core
+# is already CORE_DIR. An unresolved path such as core/../core would not match
+# and the step would delete core/ itself.
+CORE_DIR=$(pwd -P)
 OUTPUT_DIR="${CORE_DIR}/../_vercel_output"
 
 # Find the actual repo root (the directory containing packages/)
 REPO_ROOT=""
 for candidate in /vercel/path0 /vercel/path1 "${CORE_DIR}/.."; do
   if [ -d "${candidate}/packages" ]; then
-    REPO_ROOT="${candidate}"
+    REPO_ROOT=$(cd "${candidate}" && pwd -P)
     break
   fi
 done
@@ -128,6 +133,14 @@ if [ -z "${REPO_ROOT}" ]; then
   echo ""
   echo "WARNING: Could not find repo root (no directory with packages/ found)"
   echo "Only core tests will be deployed (framework test apps require the full repo)."
+
+  # List what Vercel placed around core/ so the build log shows where the
+  # repo clone is, or that it is missing.
+  echo ""
+  echo "Contents of /vercel:"
+  ls -la /vercel 2>/dev/null || echo "(not found)"
+  echo "Contents of ${CORE_DIR}/..:"
+  ls -la "${CORE_DIR}/.." 2>/dev/null || echo "(not found)"
 
   # Generate landing page and exit -- core tests are still useful
   cat > "${OUTPUT_DIR}/index.html" << 'LANDING_EOF'

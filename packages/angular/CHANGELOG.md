@@ -3,6 +3,21 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [9.1.2](https://github.com/ionic-team/ionic-framework/compare/v9.1.1...v9.1.2) (2026-12-23)
+
+### Bug Fixes
+
+* **angular:** run overlay handlers in the Angular zone in standalone apps ([#31878](https://github.com/ionic-team/ionic-framework/issues/31878)) ([4cbeccf](https://github.com/ionic-team/ionic-framework/commit/4cbeccfc9235137a1c35c651ade94c3da9efc3ef)), closes [#29071](https://github.com/ionic-team/ionic-framework/issues/29071)
+
+
+## [9.1.1](https://github.com/ionic-team/ionic-framework/compare/v9.1.0...v9.1.1) (2026-12-16)
+
+**Note:** Version bump only for package @ionic/angular
+
+
+
+
+
 # [9.1.0](https://github.com/ionic-team/ionic-framework/compare/v9.0.16...v9.1.0) (2026-12-09)
 
 ### Features

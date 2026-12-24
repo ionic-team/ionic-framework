@@ -3,6 +3,21 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [9.1.2](https://github.com/ionic-team/ionic-framework/compare/v9.1.1...v9.1.2) (2026-12-23)
+
+### Bug Fixes
+
+* **vue:** handle pages that render late ([#31963](https://github.com/ionic-team/ionic-framework/issues/31963)) ([758061d](https://github.com/ionic-team/ionic-framework/commit/758061d1cf15e056086bcaced72f0d2e2250ce5e)), closes [#31569](https://github.com/ionic-team/ionic-framework/issues/31569) [#30164](https://github.com/ionic-team/ionic-framework/issues/30164)
+
+
+## [9.1.1](https://github.com/ionic-team/ionic-framework/compare/v9.1.0...v9.1.1) (2026-12-16)
+
+**Note:** Version bump only for package @ionic/vue-router
+
+
+
+
+
 # [9.1.0](https://github.com/ionic-team/ionic-framework/compare/v9.0.16...v9.1.0) (2026-12-09)
 
 **Note:** Version bump only for package @ionic/vue-router

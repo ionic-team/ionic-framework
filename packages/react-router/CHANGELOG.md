@@ -3,6 +3,22 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [9.1.2](https://github.com/ionic-team/ionic-framework/compare/v9.1.1...v9.1.2) (2026-12-23)
+
+### Bug Fixes
+
+* **react-router:** show pages swapped into one view ([#31526](https://github.com/ionic-team/ionic-framework/issues/31526)) ([d02fdf5](https://github.com/ionic-team/ionic-framework/commit/d02fdf5944f2aabda05b40a075e6d2f3bd8aebc5)), closes [#31525](https://github.com/ionic-team/ionic-framework/issues/31525)
+
+
+## [9.1.1](https://github.com/ionic-team/ionic-framework/compare/v9.1.0...v9.1.1) (2026-12-16)
+
+### Bug Fixes
+
+* **react-router:** hide preserved page when re-entering an ionPage outlet at a different page ([#31806](https://github.com/ionic-team/ionic-framework/issues/31806)) ([402ba8f](https://github.com/ionic-team/ionic-framework/commit/402ba8fe97141079427a3a1ee7c91b8d369d331d)), closes [#31708](https://github.com/ionic-team/ionic-framework/issues/31708) [#31709](https://github.com/ionic-team/ionic-framework/issues/31709)
+* **react-router:** hide stale pages after a redirect from a pushed tab route ([#31807](https://github.com/ionic-team/ionic-framework/issues/31807)) ([d5f5be6](https://github.com/ionic-team/ionic-framework/commit/d5f5be6c4db48dca69f631d3cea89b7656c8b153)), closes [#31709](https://github.com/ionic-team/ionic-framework/issues/31709) [#31708](https://github.com/ionic-team/ionic-framework/issues/31708) [#31806](https://github.com/ionic-team/ionic-framework/issues/31806) [#31708](https://github.com/ionic-team/ionic-framework/issues/31708) [#31708](https://github.com/ionic-team/ionic-framework/issues/31708)
+* **react-router:** remove same-view clone without the outlet ref ([#31932](https://github.com/ionic-team/ionic-framework/issues/31932)) ([598d880](https://github.com/ionic-team/ionic-framework/commit/598d88073d1ff5d00bd092324dd011d6727b9a0e)), closes [#31928](https://github.com/ionic-team/ionic-framework/issues/31928)
+
+
 # [9.1.0](https://github.com/ionic-team/ionic-framework/compare/v9.0.16...v9.1.0) (2026-12-09)
 
 ### Features
