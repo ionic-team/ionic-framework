@@ -275,5 +275,32 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
 
       await expect(page.locator('ion-checkbox')).toBeFocused();
     });
+
+    test('should wrap Shift+Tab to a segment button that is the last element', async ({
+      page,
+      pageUtils,
+    }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8228',
+      });
+
+      await openMenu(
+        page,
+        `
+        <button id="first">First</button>
+        <ion-segment value="a">
+          <ion-segment-button value="a" id="a">
+            <ion-label>A</ion-label>
+          </ion-segment-button>
+        </ion-segment>
+      `
+      );
+      await expect(page.locator('ion-menu')).toBeFocused();
+
+      await pageUtils.pressKeys('Shift+Tab');
+
+      await expect(page.locator('#a button')).toBeFocused();
+    });
   });
 });
