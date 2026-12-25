@@ -143,6 +143,85 @@ configs({ directions: ['ltr'] }).forEach(({ title, screenshot, config }) => {
       expect(backgroundColor).toBe('rgb(0, 128, 0)');
     });
 
+    test('should be able to customize the active time wheel item', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/30837',
+      });
+
+      await page.setContent(
+        `
+          <style>
+            ion-datetime::part(wheel-item active) {
+              color: red !important;
+            }
+          </style>
+          <ion-modal id="time-picker-modal">
+            <ion-datetime
+              value="2020-03-14T14:23:00.000Z"
+              presentation="date-time"
+            ></ion-datetime>
+          </ion-modal>
+        `,
+        config
+      );
+
+      const datetime = page.locator('ion-datetime');
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      await page.locator('#time-picker-modal').evaluate((el) => (el as HTMLIonModalElement).present());
+      await ionModalDidPresent.next();
+      await page.locator('.datetime-ready').waitFor();
+
+      const ionPopoverDidPresent = await page.spyOnEvent('ionPopoverDidPresent');
+      const ionPopoverDidDismiss = await page.spyOnEvent('ionPopoverDidDismiss');
+      await datetime.locator('.time-body').click();
+      await ionPopoverDidPresent.next();
+
+      const timePopover = datetime.locator('ion-popover');
+      const hourColumn = timePopover.locator('ion-picker-column').first();
+      const activeOption = hourColumn.locator('ion-picker-column-option[part~="active"]');
+      const getOptionTextColor = (option: typeof activeOption) =>
+        option.evaluate((el) => {
+          const optionText = el.shadowRoot!.querySelector('.picker-column-option-button')!;
+          return window.getComputedStyle(optionText).color;
+        });
+
+      await expect(activeOption).toBeVisible();
+      expect(await getOptionTextColor(activeOption)).toBe('rgb(255, 0, 0)');
+
+      const previousValue = await activeOption.evaluate((el) => (el as HTMLIonPickerColumnOptionElement).value);
+      let nextOption = hourColumn.locator('ion-picker-column-option[part~="active"] + ion-picker-column-option');
+      if ((await nextOption.count()) === 0) {
+        nextOption = hourColumn
+          .locator('ion-picker-column-option[part~="active"]')
+          .locator('xpath=preceding-sibling::ion-picker-column-option[1]');
+      }
+      const nextValue = await nextOption.evaluate((el) => (el as HTMLIonPickerColumnOptionElement).value);
+      if (previousValue === undefined || nextValue === undefined) {
+        throw new Error('Expected the time picker to contain a selected and an unselected hour');
+      }
+
+      await nextOption.click();
+      await expect(activeOption).toHaveJSProperty('value', nextValue);
+
+      const optionColors = await hourColumn.locator('ion-picker-column-option').evaluateAll((options) =>
+        options.map((el) => ({
+          value: (el as HTMLIonPickerColumnOptionElement).value,
+          color: window.getComputedStyle(el.shadowRoot!.querySelector('.picker-column-option-button')!).color,
+        }))
+      );
+      expect(optionColors.find((option) => option.value === nextValue)?.color).toBe('rgb(255, 0, 0)');
+      expect(optionColors.find((option) => option.value === previousValue)?.color).not.toBe('rgb(255, 0, 0)');
+
+      await page.keyboard.press('Escape');
+      await ionPopoverDidDismiss.next();
+
+      await datetime.locator('.time-body').click();
+      await ionPopoverDidPresent.next();
+      await expect(activeOption).toBeVisible();
+      expect(await getOptionTextColor(activeOption)).toBe('rgb(255, 0, 0)');
+    });
+
     test('should be able to customize wheel part when focused', async ({ page }, testInfo) => {
       testInfo.annotations.push({
         type: 'issue',

@@ -414,13 +414,26 @@ export const dismissOverlay = (
 };
 
 /**
- * Returns a list of all overlays in the DOM even if they are not presented.
+ * Returns a list of all overlays in the DOM, including open shadow roots,
+ * even if they are not presented.
  */
 export const getOverlays = (doc: Document, selector?: string): HTMLIonOverlayElement[] => {
   if (selector === undefined) {
     selector = 'ion-alert,ion-action-sheet,ion-loading,ion-modal,ion-popover,ion-toast';
   }
-  return (Array.from(doc.querySelectorAll(selector)) as HTMLIonOverlayElement[]).filter((c) => c.overlayIndex > 0);
+  return getOverlaysInRoot(doc, selector)
+    .filter((overlay) => overlay.overlayIndex > 0)
+    .sort((a, b) => a.overlayIndex - b.overlayIndex);
+};
+
+const getOverlaysInRoot = (root: Document | ShadowRoot, selector: string): HTMLIonOverlayElement[] => {
+  const overlays = Array.from(root.querySelectorAll(selector)) as HTMLIonOverlayElement[];
+  for (const element of Array.from(root.querySelectorAll('*'))) {
+    if (element.shadowRoot) {
+      overlays.push(...getOverlaysInRoot(element.shadowRoot, selector));
+    }
+  }
+  return overlays;
 };
 
 /**
