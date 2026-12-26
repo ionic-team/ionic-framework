@@ -153,10 +153,10 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
   /** Whether this outlet was previously in scope. */
   private wasInScope = true;
   /**
-   * Track the last transition's entering and leaving view IDs to prevent
-   * duplicate transitions during rapid navigation (e.g., Navigate redirects)
+   * Track the last transition's entering and leaving view IDs, plus the entering IonPage, to
+   * prevent duplicate transitions during rapid navigation (e.g., Navigate redirects)
    */
-  private lastTransition?: { enteringId: string; leavingId?: string };
+  private lastTransition?: { enteringId: string; leavingId?: string; enteringEl?: HTMLElement };
   /**
    * Views that have been explicitly kept alive by the pop-preserve logic
    * (shouldPreserveLeavingView) so a future forward-pop can restore their React
@@ -184,6 +184,12 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
    * by a stale animated commit that raced with a newer non-animated transition.
    */
   private transitionEnteringElement?: HTMLElement;
+  /** A swapped-in page waiting for its deferred enter events. */
+  private pendingSwappedInPage?: { element: HTMLElement; timeout: ReturnType<typeof setTimeout> };
+  /** The page whose `commit()` is running. */
+  private committingElement?: HTMLElement;
+  /** A back button state that arrived for the committing page while its commit was running. */
+  private pendingCanGoBack?: { element: HTMLElement; canGoBack: boolean };
 
   constructor(props: StackManagerProps) {
     super(props);
@@ -487,6 +493,28 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
   }
 
   /**
+   * Fires the enter events for a page swapped into a view without a transition.
+   * Deferred because the page registers before it attaches its listeners, and
+   * `useIonViewWillEnter` callbacks register in an effect after that.
+   */
+  private fireSwappedInPageEnterEvents(enteringEl: HTMLElement): void {
+    if (this.pendingSwappedInPage) {
+      clearTimeout(this.pendingSwappedInPage.timeout);
+    }
+    const timeout = setTimeout(() => {
+      if (this.pendingSwappedInPage?.timeout === timeout) {
+        this.pendingSwappedInPage = undefined;
+      }
+      if (!enteringEl.isConnected) {
+        return;
+      }
+      dispatchLifecycleEvent(enteringEl, LIFECYCLE_WILL_ENTER);
+      dispatchLifecycleEvent(enteringEl, LIFECYCLE_DID_ENTER);
+    });
+    this.pendingSwappedInPage = { element: enteringEl, timeout };
+  }
+
+  /**
    * Handles transition when entering view has ion-page element ready.
    */
   private handleReadyEnteringView(
@@ -498,11 +526,13 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
     const routePath = enteringViewItem.reactElement?.props?.path as string | undefined;
     const isParameterizedRoute = routePath ? routePath.includes(':') : false;
     const isWildcardContainerRoute = routePath ? routePath.endsWith('/*') : false;
+    const isBareSplatRoute = routePath === '*';
 
-    // Handle same-view transitions (parameterized routes like /user/:id or container routes like /tabs/*)
-    // When entering === leaving, the view is already visible - skip transition to prevent flash
+    // Handle same-view transitions (parameterized routes like /user/:id, container routes like /tabs/*,
+    // or a bare * catch-all). When entering === leaving, skip the transition to prevent a flash, and
+    // reveal the page directly in case it was just swapped into the view.
     if (enteringViewItem === leavingViewItem) {
-      if (isParameterizedRoute || isWildcardContainerRoute) {
+      if (isParameterizedRoute || isWildcardContainerRoute || isBareSplatRoute) {
         const updatedMatch = matchComponent(
           enteringViewItem.reactElement,
           routeInfo.pathname,
@@ -515,8 +545,20 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
 
         const enteringEl = enteringViewItem.ionPageElement;
         if (enteringEl) {
+          /**
+           * A page that is still invisible was just swapped into this view (e.g. a splat route
+           * rendering <Routes>), so it has not had its enter events. Skip it if a transitionPage
+           * call already owns it, since that commit fires them.
+           */
+          const isSwappedInPage =
+            enteringEl.classList.contains('ion-page-invisible') && enteringEl !== this.transitionEnteringElement;
+
           showIonPageElement(enteringEl);
           enteringEl.classList.remove('ion-page-invisible');
+
+          if (isSwappedInPage) {
+            this.fireSwappedInPageEnterEvents(enteringEl);
+          }
 
           // Maintain can-go-back state since we skip transitionPage/commit.
           // Without this, the back button disappears on re-navigation to a
@@ -525,6 +567,12 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
             enteringEl.classList.add('can-go-back');
           } else {
             enteringEl.classList.remove('can-go-back');
+          }
+
+          // A commit still running for this page was started with older route info, and its
+          // transition may set the back button after this, so re-apply this one once it resolves.
+          if (enteringEl === this.committingElement) {
+            this.pendingCanGoBack = { element: enteringEl, canGoBack: !!routeInfo.pushedByRoute };
           }
         }
 
@@ -582,14 +630,18 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
     const currentTransition = {
       enteringId: enteringViewItem.id,
       leavingId: leavingViewItem?.id,
+      enteringEl: enteringViewItem.ionPageElement,
     };
 
+    // A view can swap in a new IonPage while keeping its id (e.g. a splat route rendering
+    // <Routes>), so compare the element too or the new page is skipped and stays invisible.
     const isDuplicateTransition =
       leavingViewItem &&
       this.lastTransition &&
       this.lastTransition.leavingId &&
       this.lastTransition.enteringId === currentTransition.enteringId &&
-      this.lastTransition.leavingId === currentTransition.leavingId;
+      this.lastTransition.leavingId === currentTransition.leavingId &&
+      this.lastTransition.enteringEl === currentTransition.enteringEl;
 
     // Skip if transition already performed (e.g., via swipe gesture)
     if (enteringWasVisible && leavingIsHidden && isDuplicateTransition) {
@@ -629,9 +681,21 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
 
     this.lastTransition = currentTransition;
 
-    const shouldSkipAnimation = this.applySkipAnimationIfNeeded(enteringViewItem, leavingViewItem);
+    // A page-less leaving view (e.g. a redirect) has nothing to animate out,
+    // so transition the page shown before it instead. Look it up once and reuse
+    // it for cleanup: applySkipAnimationIfNeeded may hide it, and the fallback
+    // lookup only matches visible pages.
+    const pageBehindPagelessView = this.findPageBehindPagelessView(routeInfo, enteringViewItem, leavingViewItem);
+    const pageBehindIsVisible =
+      pageBehindPagelessView?.ionPageElement && isViewVisible(pageBehindPagelessView.ionPageElement);
+    const transitionLeavingViewItem = pageBehindIsVisible ? pageBehindPagelessView : leavingViewItem;
 
-    this.transitionPage(routeInfo, enteringViewItem, leavingViewItem, undefined, false, shouldSkipAnimation);
+    const shouldSkipAnimation = this.applySkipAnimationIfNeeded(enteringViewItem, transitionLeavingViewItem);
+
+    // Pass the page that will animate out so the page behind a page-less view isn't hidden.
+    this.hideOtherVisibleViews(enteringViewItem, transitionLeavingViewItem);
+
+    this.transitionPage(routeInfo, enteringViewItem, transitionLeavingViewItem, undefined, false, shouldSkipAnimation);
 
     if (shouldUnmountLeavingViewItem && leavingViewItem && enteringViewItem !== leavingViewItem) {
       // For replace actions, skip setting mount=false here. handleLeavingViewUnmount
@@ -654,7 +718,9 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
       this.handleLeavingViewUnmount(routeInfo, enteringViewItem, leavingViewItem);
     }
 
-    // Clean up orphaned sibling views after replace actions (redirects)
+    this.cleanupPageBehindPagelessView(routeInfo, pageBehindPagelessView);
+
+    // Clean up orphaned sibling views after replace actions or push-to-container navigations
     this.cleanupOrphanedSiblingViews(routeInfo, enteringViewItem, leavingViewItem);
 
     // On a fresh push, browser forward history is invalidated. Any views we
@@ -691,17 +757,8 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
         this.preservedViewItems.delete(viewItem);
         continue;
       }
-      viewItem.mount = false;
       this.preservedViewItems.delete(viewItem);
-      const viewToUnmount = viewItem;
-      setTimeout(() => {
-        // Skip if a follow-up transition re-entered the view (mount flipped back to true).
-        if (viewToUnmount.mount) {
-          return;
-        }
-        this.context.unMountViewItem(viewToUnmount);
-        this.forceUpdate();
-      }, VIEW_UNMOUNT_DELAY_MS);
+      this.scheduleViewUnmount(viewItem);
     }
   }
 
@@ -715,16 +772,7 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
     }
 
     if (!leavingViewItem.ionPageElement) {
-      leavingViewItem.mount = false;
-      const viewToUnmount = leavingViewItem;
-      setTimeout(() => {
-        // Skip if a follow-up transition re-entered the view (mount flipped back to true).
-        if (viewToUnmount.mount) {
-          return;
-        }
-        this.context.unMountViewItem(viewToUnmount);
-        this.forceUpdate();
-      }, VIEW_UNMOUNT_DELAY_MS);
+      this.scheduleViewUnmount(leavingViewItem);
       return;
     }
 
@@ -744,21 +792,111 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
       return;
     }
 
-    leavingViewItem.mount = false;
+    this.scheduleViewUnmount(leavingViewItem);
+  }
 
-    const viewToUnmount = leavingViewItem;
+  /**
+   * Marks a view unmounted and removes it after VIEW_UNMOUNT_DELAY_MS, unless a
+   * follow-up transition re-enters it first (mount flips back to true).
+   */
+  private scheduleViewUnmount(viewItem: ViewItem): void {
+    viewItem.mount = false;
     setTimeout(() => {
-      // Skip if a follow-up transition re-entered the view (mount flipped back to true).
-      if (viewToUnmount.mount) {
+      if (viewItem.mount) {
         return;
       }
-      this.context.unMountViewItem(viewToUnmount);
+      this.context.unMountViewItem(viewItem);
       this.forceUpdate();
     }, VIEW_UNMOUNT_DELAY_MS);
   }
 
   /**
-   * Cleans up orphaned sibling views after replace actions or push-to-container navigations.
+   * Returns the ids of this outlet's views that a location history entry still
+   * resolves to. Those views are reachable with back.
+   */
+  private getViewIdsInHistory(): Set<string> {
+    const viewIds = new Set<string>();
+    for (const pathname of this.context.getLocationHistoryPathnames()) {
+      const viewItem = this.context.findViewItemByPathname(pathname, this.id);
+      if (viewItem) {
+        viewIds.add(viewItem.id);
+      }
+    }
+    return viewIds;
+  }
+
+  /**
+   * When the leaving view renders no IonPage (a redirect, or a component that
+   * navigates on mount), returns the page shown before it.
+   */
+  private findPageBehindPagelessView(
+    routeInfo: RouteInfo,
+    enteringViewItem: ViewItem,
+    leavingViewItem: ViewItem | undefined
+  ): ViewItem | undefined {
+    if (
+      !leavingViewItem ||
+      leavingViewItem.ionPageElement ||
+      !routeInfo.prevRouteLastPathname ||
+      (routeInfo.routeAction !== 'push' && routeInfo.routeAction !== 'replace')
+    ) {
+      return undefined;
+    }
+
+    const isCandidate = (viewItem: ViewItem | undefined): viewItem is ViewItem =>
+      !!viewItem &&
+      viewItem !== enteringViewItem &&
+      viewItem !== leavingViewItem &&
+      viewItem.mount &&
+      !!viewItem.ionPageElement;
+
+    const pageBehind = this.context.findViewItemByPathname(routeInfo.prevRouteLastPathname, this.id);
+    if (isCandidate(pageBehind)) {
+      return pageBehind;
+    }
+
+    // In a chain of page-less redirects the previous pathname is another hop,
+    // often already unmounted. The page the user was on is the one still
+    // showing in this outlet.
+    return this.context
+      .getViewItemsForOutlet(this.id)
+      .find(
+        (viewItem) =>
+          isCandidate(viewItem) &&
+          isViewVisible(viewItem.ionPageElement!) &&
+          !(viewItem.reactElement?.props?.path as string | undefined)?.endsWith('/*')
+      );
+  }
+
+  /**
+   * Unmounts the page shown before a page-less view (a redirect, or a component
+   * that navigates on mount) unless back can still reach it, since the replace
+   * only unmounts the page-less view itself.
+   */
+  private cleanupPageBehindPagelessView(routeInfo: RouteInfo, pageBehindPagelessView: ViewItem | undefined): void {
+    if (routeInfo.routeAction !== 'replace') {
+      return;
+    }
+
+    if (!pageBehindPagelessView || this.getViewIdsInHistory().has(pageBehindPagelessView.id)) {
+      return;
+    }
+
+    // Container views (e.g. /tabs/*) host their own nested outlets; leave them alone.
+    const pageBehindPagelessViewPath = pageBehindPagelessView.reactElement?.props?.path as string | undefined;
+    if (pageBehindPagelessViewPath?.endsWith('/*')) {
+      return;
+    }
+
+    // No explicit hide: the transition already animates this page out, and
+    // hiding it now would cut that animation short.
+    this.scheduleViewUnmount(pageBehindPagelessView);
+  }
+
+  /**
+   * Cleans up orphaned sibling views after replace actions or push-to-container
+   * navigations. A view that the location history still resolves to is
+   * reachable with back, so it is kept.
    */
   private cleanupOrphanedSiblingViews(
     routeInfo: RouteInfo,
@@ -770,20 +908,19 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
       return;
     }
 
-    const leavingRoutePath = leavingViewItem?.reactElement?.props?.path as string | undefined;
-    const isContainerRoute = (path: string | undefined) => path?.endsWith('/*');
-
-    const isReplaceAction = routeInfo.routeAction === 'replace';
+    // A push into a container (e.g. a menu link to /tabs/*) can leave behind
+    // siblings that an earlier pop already took out of history
     const isPushToContainer =
-      routeInfo.routeAction === 'push' && routeInfo.routeDirection === 'none' && isContainerRoute(enteringRoutePath);
-
-    if (!isReplaceAction && !isPushToContainer) {
+      routeInfo.routeAction === 'push' && routeInfo.routeDirection === 'none' && enteringRoutePath.endsWith('/*');
+    if (routeInfo.routeAction !== 'replace' && !isPushToContainer) {
       return;
     }
 
+    const leavingRoutePath = leavingViewItem?.reactElement?.props?.path as string | undefined;
+
     // Skip cleanup for tab switches
     const isSameView = enteringViewItem === leavingViewItem;
-    const isSameContainerRoute = isContainerRoute(enteringRoutePath) && leavingRoutePath === enteringRoutePath;
+    const isSameContainerRoute = enteringRoutePath.endsWith('/*') && leavingRoutePath === enteringRoutePath;
     const isNavigatingWithinContainer =
       isPushToContainer &&
       !leavingViewItem &&
@@ -794,6 +931,11 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
     }
 
     const allViewsInOutlet = this.context.getViewItemsForOutlet(this.id);
+
+    // Views still in history are reachable with back, so they are not orphaned
+    // even when they are siblings of the entering route.
+    const viewIdsInHistory = this.getViewIdsInHistory();
+
     const areSiblingRoutes = (path1: string, path2: string): boolean => {
       const path1IsRelative = !path1.startsWith('/');
       const path2IsRelative = !path2.startsWith('/');
@@ -835,6 +977,7 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
         (leavingViewItem && viewItem.id === leavingViewItem.id) ||
         !viewItem.mount ||
         !viewRoutePath ||
+        viewIdsInHistory.has(viewItem.id) ||
         // Don't clean up container routes when entering a container route
         // (e.g., /tabs/* and /settings/* coexist for tab switching)
         (viewRoutePath.endsWith('/*') && enteringRoutePath.endsWith('/*'));
@@ -843,28 +986,41 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
         continue;
       }
 
-      const isOrphanedSpecificRoute = !viewRoutePath.endsWith('/*');
-
       // Clean up sibling non-container routes that are no longer reachable.
-      let shouldCleanup = false;
-      if ((isReplaceAction || isPushToContainer) && isOrphanedSpecificRoute) {
-        shouldCleanup = areSiblingRoutes(enteringRoutePath, viewRoutePath);
-      }
-
-      if (shouldCleanup) {
+      const isSpecificRoute = !viewRoutePath.endsWith('/*');
+      if (isSpecificRoute && areSiblingRoutes(enteringRoutePath, viewRoutePath)) {
         hideIonPageElement(viewItem.ionPageElement);
-        viewItem.mount = false;
-
-        const viewToRemove = viewItem;
-        setTimeout(() => {
-          // Skip if a follow-up transition re-entered the view (mount flipped back to true).
-          if (viewToRemove.mount) {
-            return;
-          }
-          this.context.unMountViewItem(viewToRemove);
-          this.forceUpdate();
-        }, VIEW_UNMOUNT_DELAY_MS);
+        this.scheduleViewUnmount(viewItem);
       }
+    }
+  }
+
+  /**
+   * When the transition has no leaving page to animate out, hides any other
+   * visible page in this outlet so a stale or preserved page doesn't stay on
+   * screen. Container routes stay visible when entering a container route.
+   */
+  private hideOtherVisibleViews(enteringViewItem: ViewItem, leavingViewItem: ViewItem | undefined): void {
+    if (leavingViewItem?.ionPageElement) {
+      return;
+    }
+
+    const enteringRoutePath = enteringViewItem.reactElement?.props?.path as string | undefined;
+    const allViewsInOutlet = this.context.getViewItemsForOutlet(this.id);
+    for (const viewItem of allViewsInOutlet) {
+      if (viewItem === enteringViewItem) {
+        continue;
+      }
+      if (!viewItem.mount || !viewItem.ionPageElement || !isViewVisible(viewItem.ionPageElement)) {
+        continue;
+      }
+      // Don't hide container routes when entering a container route
+      // (e.g., /tabs/* and /settings/* coexist for tab switching).
+      const viewRoutePath = viewItem.reactElement?.props?.path as string | undefined;
+      if (viewRoutePath?.endsWith('/*') && enteringRoutePath?.endsWith('/*')) {
+        continue;
+      }
+      hideIonPageElement(viewItem.ionPageElement);
     }
   }
 
@@ -1106,6 +1262,10 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
       clearTimeout(this.outOfScopeUnmountTimeout);
       this.outOfScopeUnmountTimeout = undefined;
     }
+    if (this.pendingSwappedInPage) {
+      clearTimeout(this.pendingSwappedInPage.timeout);
+      this.pendingSwappedInPage = undefined;
+    }
     this.waitingForIonPage = false;
     this.preservedViewItems.clear();
     this.clearSwipeRevealedView();
@@ -1270,8 +1430,9 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
    *
    * @param page The element of the rendered `<IonPage>`.
    * @param routeInfo The route information that associates with `<IonPage>`.
+   * @param ownerViewItem The view item that rendered `<IonPage>`, if known.
    */
-  registerIonPage(page: HTMLElement, routeInfo: RouteInfo) {
+  registerIonPage(page: HTMLElement, routeInfo: RouteInfo, ownerViewItem?: ViewItem) {
     /**
      * DO NOT remove ion-page-invisible here.
      *
@@ -1291,7 +1452,13 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
     }
     this.pendingPageTransition = false;
 
-    const foundView = this.context.findViewItemByRouteInfo(routeInfo, this.id);
+    const pathView = this.context.findViewItemByRouteInfo(routeInfo, this.id);
+    /**
+     * The lookup can use a stale pathname (see `ViewStackContextProvider`), so
+     * prefer the view that rendered the page when the two disagree.
+     */
+    const foundView =
+      pathView && ownerViewItem?.outletId === this.id && pathView !== ownerViewItem ? ownerViewItem : pathView;
 
     if (foundView) {
       const oldPageElement = foundView.ionPageElement;
@@ -1647,7 +1814,15 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
 
       const timeoutMs = 5000;
       const timeoutPromise = new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), timeoutMs));
+      this.committingElement = enteringEl;
       const result = await Promise.race([commitPromise.then(() => 'done' as const), timeoutPromise]);
+      if (this.committingElement === enteringEl) {
+        this.committingElement = undefined;
+      }
+      if (this.pendingCanGoBack?.element === enteringEl) {
+        enteringEl.classList.toggle('can-go-back', this.pendingCanGoBack.canGoBack);
+        this.pendingCanGoBack = undefined;
+      }
 
       // Bail out if the component unmounted during the commit animation
       if (!this._isMounted) return;
@@ -1667,6 +1842,15 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
         showIonPageElement(leavingEl);
       }
 
+      /**
+       * Same idea for enteringEl: if a newer transition showed a different
+       * page, the core commit just made this stale page visible again. A
+       * redirect mid-transition would otherwise leave it on top.
+       */
+      if (myGeneration !== this.transitionGeneration && enteringEl !== this.transitionEnteringElement) {
+        hideIonPageElement(enteringEl);
+      }
+
       if (!progressAnimation) {
         enteringEl.classList.remove('ion-page-invisible');
       }
@@ -1674,6 +1858,12 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
 
     if (enteringViewItem && enteringViewItem.ionPageElement && this.routerOutletElement) {
       this.transitionEnteringElement = enteringViewItem.ionPageElement;
+
+      // This commit fires the enter events, so a deferred dispatch for the same page would repeat them.
+      if (this.pendingSwappedInPage?.element === enteringViewItem.ionPageElement) {
+        clearTimeout(this.pendingSwappedInPage.timeout);
+        this.pendingSwappedInPage = undefined;
+      }
 
       if (leavingViewItem && leavingViewItem.ionPageElement && enteringViewItem === leavingViewItem) {
         // Clone page for same-view transitions (e.g., /user/1 → /user/2)
@@ -1683,7 +1873,11 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
           if (newLeavingElement) {
             this.routerOutletElement.appendChild(newLeavingElement);
             await runCommit(enteringViewItem.ionPageElement, newLeavingElement);
-            this.routerOutletElement.removeChild(newLeavingElement);
+            /**
+             * The outlet ref can be null here if the outlet unmounted or a
+             * Suspense fallback hid it during the animation.
+             */
+            newLeavingElement.remove();
           }
         } else {
           /**

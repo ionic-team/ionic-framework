@@ -10,7 +10,7 @@ import {
   forwardRef,
 } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
-import { ValueAccessor, setIonicClasses } from '@ionic/angular/common';
+import { ValueAccessor } from '@ionic/angular/common';
 import type { ToggleChangeEventDetail, Components } from '@ionic/core/components';
 import { defineCustomElement } from '@ionic/core/components/ion-toggle.js';
 
@@ -18,6 +18,7 @@ import { ProxyCmp, proxyOutputs } from './angular-component-lib/utils';
 
 const TOGGLE_INPUTS = [
   'checked',
+  'checkedIcon',
   'color',
   'disabled',
   'enableOnOffLabels',
@@ -27,6 +28,7 @@ const TOGGLE_INPUTS = [
   'labelPlacement',
   'mode',
   'name',
+  'uncheckedIcon',
   'value',
 ];
 
@@ -60,7 +62,7 @@ export class IonToggle extends ValueAccessor {
 
   writeValue(value: boolean): void {
     this.elementRef.nativeElement.checked = this.lastValue = value;
-    setIonicClasses(this.elementRef);
+    this.updateIonicClasses();
   }
 
   @HostListener('ionChange', ['$event.target'])
