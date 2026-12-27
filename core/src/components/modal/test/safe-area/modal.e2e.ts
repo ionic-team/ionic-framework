@@ -17,8 +17,41 @@ import { configs, detachAndReattach, test, Viewports } from '@utils/test/playwri
  */
 const TEST_SAFE_AREA_TOP = 47;
 const TEST_SAFE_AREA_BOTTOM = 34;
+/** Side inset applied by setSideSafeArea(); index.html zeroes the sides. */
+const TEST_SAFE_AREA_SIDE = 47;
 /** Default value of --ion-padding (16px), applied via the .ion-padding class on ion-content in the test modal. */
 const TEST_ION_PADDING = 16;
+
+/**
+ * A phone in each orientation. In landscape the notch or Dynamic Island
+ * sits on one of the sides of the viewport.
+ */
+const LANDSCAPE_PHONE = { width: 844, height: 390 };
+const PORTRAIT_PHONE = { width: 390, height: 844 };
+
+const setSideSafeArea = (page: E2EPage) => {
+  return page.evaluate((side) => {
+    document.documentElement.style.setProperty('--ion-safe-area-left', `${side}px`);
+    document.documentElement.style.setProperty('--ion-safe-area-right', `${side}px`);
+  }, TEST_SAFE_AREA_SIDE);
+};
+
+/** The computed side padding of the modal's header toolbar. */
+const getHeaderPadding = (page: E2EPage) => {
+  return page.locator('ion-modal ion-header ion-toolbar').evaluate((el: HTMLElement) => {
+    const styles = getComputedStyle(el);
+    return { left: parseFloat(styles.paddingLeft), right: parseFloat(styles.paddingRight) };
+  });
+};
+
+/**
+ * The header toolbar pads itself by the side safe-area the modal passes
+ * down. iOS toolbars in a modal add 8px on top of it.
+ */
+const getExpectedHeaderPadding = (mode: string, safeAreaSide: number) => {
+  const padding = safeAreaSide + (mode === 'ios' ? 8 : 0);
+  return { left: padding, right: padding };
+};
 
 configs({ modes: ['ios', 'md'], directions: ['ltr'] }).forEach(({ title, config }) => {
   test.describe(title('modal: safe-area handling'), () => {
@@ -136,7 +169,7 @@ configs({ modes: ['ios', 'md'], directions: ['ltr'] }).forEach(({ title, config 
       expect(safeAreaBottom).toBe('0px');
     });
 
-    test('sheet modal should only use bottom safe-area', async ({ page }, testInfo) => {
+    test('sheet modal should zero the top safe-area and inherit the bottom', async ({ page }, testInfo) => {
       testInfo.annotations.push({
         type: 'issue',
         description: 'https://github.com/ionic-team/ionic-framework/issues/30900',
@@ -160,6 +193,72 @@ configs({ modes: ['ios', 'md'], directions: ['ltr'] }).forEach(({ title, config 
 
       expect(safeAreaTop).toBe('0px');
       expect(safeAreaBottom).toBe('inherit');
+    });
+
+    test.describe('side safe-area', () => {
+      test.beforeEach(async ({ page }) => {
+        await setSideSafeArea(page);
+      });
+
+      test('sheet modal should zero the side safe-area when max-width keeps it clear of the edges', async ({
+        page,
+      }, testInfo) => {
+        testInfo.annotations.push({
+          type: 'issue',
+          description: 'https://github.com/ionic-team/ionic-framework/issues/31818',
+        });
+
+        await page.setViewportSize(LANDSCAPE_PHONE);
+        await page.addStyleTag({
+          content: 'ion-modal.modal-sheet { --width: 100%; --height: 100%; --max-width: 480px; }',
+        });
+
+        expect(await getPredictedSafeArea(page, '#sheet-modal')).toMatchObject({ left: '0px', right: '0px' });
+        expect(await getHeaderPadding(page)).toEqual(getExpectedHeaderPadding(config.mode, 0));
+      });
+
+      test('sheet modal should pick up the side safe-area after resizing to a landscape phone', async ({
+        page,
+      }, testInfo) => {
+        testInfo.annotations.push({
+          type: 'issue',
+          description: 'https://github.com/ionic-team/ionic-framework/issues/31818',
+        });
+
+        await page.setViewportSize(Viewports.tablet.portrait);
+
+        const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+        await page.click('#sheet-modal');
+        await ionModalDidPresent.next();
+
+        // On a tablet the sheet is inset from the sides.
+        expect(await getHeaderPadding(page)).toEqual(getExpectedHeaderPadding(config.mode, 0));
+
+        await page.setViewportSize(LANDSCAPE_PHONE);
+
+        await expect
+          .poll(() => getHeaderPadding(page))
+          .toEqual(getExpectedHeaderPadding(config.mode, TEST_SAFE_AREA_SIDE));
+      });
+
+      test('sheet modal should drop the side safe-area after resizing to a tablet', async ({ page }, testInfo) => {
+        testInfo.annotations.push({
+          type: 'issue',
+          description: 'https://github.com/ionic-team/ionic-framework/issues/31818',
+        });
+
+        await page.setViewportSize(LANDSCAPE_PHONE);
+
+        const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+        await page.click('#sheet-modal');
+        await ionModalDidPresent.next();
+
+        expect(await getHeaderPadding(page)).toEqual(getExpectedHeaderPadding(config.mode, TEST_SAFE_AREA_SIDE));
+
+        await page.setViewportSize(Viewports.tablet.portrait);
+
+        await expect.poll(() => getHeaderPadding(page)).toEqual(getExpectedHeaderPadding(config.mode, 0));
+      });
     });
 
     test('fullscreen modal without footer should set safe-area scroll padding on ion-content', async ({
@@ -770,7 +869,7 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await page.goto('/src/components/modal/test/safe-area', config);
     });
 
-    test('card modal should inherit top and bottom safe-area', async ({ page }, testInfo) => {
+    test('card modal should inherit all safe-area values on phone', async ({ page }, testInfo) => {
       testInfo.annotations.push({
         type: 'issue',
         description: 'https://github.com/ionic-team/ionic-framework/issues/30900',
@@ -783,7 +882,8 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
 
       const modal = page.locator('ion-modal');
 
-      // Card modals need top safe-area for height calculation
+      // Card modals need top safe-area for height calculation, and a card that
+      // spans the viewport width needs the side safe-area
       const safeAreaTop = await modal.evaluate((el: HTMLIonModalElement) => {
         return el.style.getPropertyValue('--ion-safe-area-top');
       });
@@ -799,8 +899,101 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
 
       expect(safeAreaTop).toBe('inherit');
       expect(safeAreaBottom).toBe('inherit');
-      expect(safeAreaLeft).toBe('0px');
-      expect(safeAreaRight).toBe('0px');
+      expect(safeAreaLeft).toBe('inherit');
+      expect(safeAreaRight).toBe('inherit');
+    });
+
+    test('card modal should pick up the side safe-area after rotating to portrait', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8007',
+      });
+
+      await setSideSafeArea(page);
+      await page.setViewportSize(LANDSCAPE_PHONE);
+
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      await page.click('#card-modal');
+      await ionModalDidPresent.next();
+
+      // In landscape the card is inset from the sides.
+      expect(await getHeaderPadding(page)).toEqual(getExpectedHeaderPadding(config.mode, 0));
+
+      await page.setViewportSize(PORTRAIT_PHONE);
+
+      await expect
+        .poll(() => getHeaderPadding(page))
+        .toEqual(getExpectedHeaderPadding(config.mode, TEST_SAFE_AREA_SIDE));
+    });
+
+    test('card modal should drop the side safe-area when a resize leaves it clear of the edges', async ({
+      page,
+    }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8007',
+      });
+
+      await setSideSafeArea(page);
+      await page.setViewportSize(PORTRAIT_PHONE);
+      await page.addStyleTag({ content: 'ion-modal.modal-card { --max-width: 500px; }' });
+
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      await page.click('#card-modal');
+      await ionModalDidPresent.next();
+
+      expect(await getHeaderPadding(page)).toEqual(getExpectedHeaderPadding(config.mode, TEST_SAFE_AREA_SIDE));
+
+      // Still below the tablet breakpoint, but wide enough that max-width insets the card.
+      await page.setViewportSize({ width: 700, height: PORTRAIT_PHONE.height });
+
+      await expect.poll(() => getHeaderPadding(page)).toEqual(getExpectedHeaderPadding(config.mode, 0));
+    });
+
+    test('card modal should drop the side safe-area after rotating to landscape', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8007',
+      });
+
+      await setSideSafeArea(page);
+      await page.setViewportSize(PORTRAIT_PHONE);
+
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      await page.click('#card-modal');
+      await ionModalDidPresent.next();
+
+      expect(await getHeaderPadding(page)).toEqual(getExpectedHeaderPadding(config.mode, TEST_SAFE_AREA_SIDE));
+
+      await page.setViewportSize(LANDSCAPE_PHONE);
+
+      await expect.poll(() => getHeaderPadding(page)).toEqual(getExpectedHeaderPadding(config.mode, 0));
+    });
+
+    test('card modal with a custom animation should pick up the side safe-area after rotating to portrait', async ({
+      page,
+    }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8007',
+      });
+
+      await setSideSafeArea(page);
+      await page.setViewportSize(LANDSCAPE_PHONE);
+
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      await page.click('#card-modal-custom-animation');
+      await ionModalDidPresent.next();
+
+      await expect(page.locator('ion-modal .modal-wrapper')).toBeInViewport({ ratio: 1 });
+
+      expect(await getHeaderPadding(page)).toEqual(getExpectedHeaderPadding(config.mode, 0));
+
+      await page.setViewportSize(PORTRAIT_PHONE);
+
+      await expect
+        .poll(() => getHeaderPadding(page))
+        .toEqual(getExpectedHeaderPadding(config.mode, TEST_SAFE_AREA_SIDE));
     });
 
     test('card modal on tablet should still inherit safe-area values', async ({ page }, testInfo) => {

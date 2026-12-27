@@ -1,6 +1,6 @@
 import { Component } from "@angular/core";
-import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from "@angular/forms";
-import { IonRadioGroup, IonRadio } from "@ionic/angular";
+import { FormBuilder, FormControl, FormsModule, ReactiveFormsModule, Validators } from "@angular/forms";
+import { IonInput, IonRadioGroup, IonRadio } from "@ionic/angular";
 import { ValueAccessorTestComponent } from "../value-accessor-test/value-accessor-test.component";
 
 @Component({
@@ -8,6 +8,7 @@ import { ValueAccessorTestComponent } from "../value-accessor-test/value-accesso
   templateUrl: 'radio-group.component.html',
   standalone: true,
   imports: [
+    IonInput,
     IonRadioGroup,
     IonRadio,
     ReactiveFormsModule,
@@ -20,6 +21,8 @@ export class RadioGroupComponent {
   form = this.fb.group({
     radioGroup: ['1', Validators.required],
   });
+
+  otherControl = new FormControl('', Validators.required);
 
   constructor(private fb: FormBuilder) { }
 

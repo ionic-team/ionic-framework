@@ -102,11 +102,14 @@ export const IonAccordionGroup: StencilVueComponent<JSX.IonAccordionGroup, JSX.I
   'disabled',
   'readonly',
   'expand',
+  'headingLevel',
   'ionChange',
-  'ionValueChange'
+  'ionValueChange',
+  'ionHeadingLevelChange'
 ], [
   'ionChange',
-  'ionValueChange'
+  'ionValueChange',
+  'ionHeadingLevelChange'
 ],
 'value', 'ionChange', undefined);
 
@@ -373,6 +376,7 @@ export const IonFab: StencilVueComponent<JSX.IonFab> = /*@__PURE__*/ defineConta
 export const IonFabButton: StencilVueComponent<JSX.IonFabButton> = /*@__PURE__*/ defineContainer<JSX.IonFabButton>('ion-fab-button', defineIonFabButton, [
   'color',
   'activated',
+  'animated',
   'disabled',
   'download',
   'href',
@@ -396,7 +400,8 @@ export const IonFabButton: StencilVueComponent<JSX.IonFabButton> = /*@__PURE__*/
 
 export const IonFabList: StencilVueComponent<JSX.IonFabList> = /*@__PURE__*/ defineContainer<JSX.IonFabList>('ion-fab-list', defineIonFabList, [
   'activated',
-  'side'
+  'side',
+  'animated'
 ]);
 
 
@@ -498,7 +503,10 @@ export const IonInputOtp: StencilVueComponent<JSX.IonInputOtp, JSX.IonInputOtp["
   'autocapitalize',
   'color',
   'disabled',
+  'errorText',
   'fill',
+  'helperText',
+  'inputLabelFormatter',
   'inputmode',
   'length',
   'pattern',
@@ -1071,6 +1079,8 @@ export const IonToggle: StencilVueComponent<JSX.IonToggle, JSX.IonToggle["checke
   'helperText',
   'value',
   'enableOnOffLabels',
+  'checkedIcon',
+  'uncheckedIcon',
   'labelPlacement',
   'justify',
   'alignment',

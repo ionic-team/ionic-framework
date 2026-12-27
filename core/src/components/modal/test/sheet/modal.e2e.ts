@@ -640,3 +640,88 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
     });
   });
 });
+
+configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('sheet modal: focus'), () => {
+    test('should not overflow the call stack when two cycle sheets are presented back to back', async ({ page }) => {
+      const pageErrors: string[] = [];
+      page.on('pageerror', (err) => pageErrors.push(err.message));
+
+      await page.setContent(
+        `
+        <ion-modal id="first" initial-breakpoint="0.5">
+          <ion-content>First Sheet</ion-content>
+        </ion-modal>
+        <ion-modal id="second" initial-breakpoint="0.5">
+          <ion-content>Second Sheet</ion-content>
+        </ion-modal>
+      `,
+        config
+      );
+
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+
+      await page.evaluate(() => {
+        const first = document.querySelector('#first') as HTMLIonModalElement;
+        const second = document.querySelector('#second') as HTMLIonModalElement;
+        first.breakpoints = [0, 0.5, 1];
+        first.handleBehavior = 'cycle';
+        second.breakpoints = [0, 0.5, 1];
+        second.handleBehavior = 'cycle';
+
+        // Present both sheets without awaiting the first
+        void first.present();
+        void second.present();
+      });
+
+      await ionModalDidPresent.next();
+      await ionModalDidPresent.next();
+
+      // Flush any pending errors from the focus trap
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      expect(pageErrors).toEqual([]);
+    });
+
+    test('should not overflow the call stack when focusing a sheet covered by a popover', async ({ page }) => {
+      const pageErrors: string[] = [];
+      page.on('pageerror', (err) => pageErrors.push(err.message));
+
+      await page.setContent(
+        `
+        <ion-modal id="sheet" initial-breakpoint="0.5">
+          <ion-content>Sheet</ion-content>
+        </ion-modal>
+        <ion-popover id="popover">
+          <ion-content>Popover</ion-content>
+        </ion-popover>
+      `,
+        config
+      );
+
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      const ionPopoverDidPresent = await page.spyOnEvent('ionPopoverDidPresent');
+
+      await page.evaluate(async () => {
+        const sheet = document.querySelector('#sheet') as HTMLIonModalElement;
+        sheet.breakpoints = [0, 0.5, 1];
+        sheet.handleBehavior = 'cycle';
+        await sheet.present();
+
+        const popover = document.querySelector('#popover') as HTMLIonPopoverElement;
+        await popover.present();
+      });
+
+      await ionModalDidPresent.next();
+      await ionPopoverDidPresent.next();
+
+      await page.evaluate(() => {
+        const sheet = document.querySelector('#sheet') as HTMLIonModalElement;
+        sheet.focus();
+      });
+
+      // Flush any pending errors from the focus trap
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      expect(pageErrors).toEqual([]);
+    });
+  });
+});

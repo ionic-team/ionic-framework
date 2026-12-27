@@ -83,3 +83,45 @@ configs().forEach(({ title, config }) => {
     });
   });
 });
+
+/**
+ * This behavior does not vary across directions.
+ */
+configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('segment: accessibility tree'), () => {
+    test('should expose the tabs and the selected tab', async ({ page }) => {
+      await page.setContent(
+        `
+        <main>
+          <ion-segment aria-label="Tab options" value="bookmarks">
+            <ion-segment-button value="bookmarks">
+              <ion-label>Bookmarks</ion-label>
+            </ion-segment-button>
+            <ion-segment-button value="reading">
+              <ion-icon name="book"></ion-icon>
+              <ion-label>Reading list</ion-label>
+            </ion-segment-button>
+            <ion-segment-button value="shared" disabled="true">
+              <ion-label>Shared links</ion-label>
+            </ion-segment-button>
+          </ion-segment>
+        </main>
+      `,
+        config
+      );
+
+      /**
+       * A tab's content is presentational, so screen readers only read its
+       * name. The icon inside it is left out of the snapshot.
+       */
+      await expect(page.locator('main')).toMatchAriaSnapshot(`
+        - main:
+          - tablist "Tab options":
+            - /children: equal
+            - tab "Bookmarks" [selected]
+            - tab "Reading list" [selected=false]
+            - tab "Shared links" [disabled] [selected=false]
+      `);
+    });
+  });
+});

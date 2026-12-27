@@ -189,3 +189,43 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
     });
   });
 });
+
+/**
+ * This behavior does not vary across directions.
+ */
+configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('action-sheet: accessibility tree'), () => {
+    test('should expose the dialog with its title and buttons', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-action-sheet header="Albums" sub-header="Choose an action"></ion-action-sheet>
+
+        <script>
+          const actionSheet = document.querySelector('ion-action-sheet');
+          actionSheet.buttons = [
+            { text: 'Delete', role: 'destructive', icon: 'trash' },
+            { text: 'Share', icon: 'share' },
+            { text: 'Cancel', role: 'cancel' },
+          ];
+        </script>
+      `,
+        config
+      );
+
+      const ionActionSheetDidPresent = await page.spyOnEvent('ionActionSheetDidPresent');
+      const actionSheet = page.locator('ion-action-sheet');
+
+      await actionSheet.evaluate((el: HTMLIonActionSheetElement) => el.present());
+      await ionActionSheetDidPresent.next();
+
+      await expect(actionSheet).toMatchAriaSnapshot(`
+        - dialog "Albums Choose an action":
+          - /children: deep-equal
+          - text: Albums Choose an action
+          - button "Delete"
+          - button "Share"
+          - button "Cancel"
+      `);
+    });
+  });
+});

@@ -161,7 +161,12 @@ export class ReorderGroup implements ComponentInterface {
     let sum = 0;
     for (let i = 0; i < children.length; i++) {
       const child = children[i];
-      sum += child.offsetHeight;
+      /**
+       * offsetHeight is rounded to a whole number. Summing it would add
+       * an error for every item with a fractional height, moving the swap
+       * point further from the item boundary further down the list.
+       */
+      sum += child.getBoundingClientRect().height;
       heights.push(sum);
       child.$ionIndex = i;
     }
@@ -182,12 +187,18 @@ export class ReorderGroup implements ComponentInterface {
     }
 
     this.lastToIndex = indexForItem(item);
-    this.selectedItemHeight = item.offsetHeight;
+    /**
+     * The swap boundaries are compared against the pointer, so they stay in
+     * viewport pixels. The displaced items are moved with translateY, which
+     * uses the item's own pixels, so undo any scale on an ancestor.
+     */
+    const scale = box.height > 0 && el.offsetHeight > 0 ? box.height / el.offsetHeight : 1;
+    this.selectedItemHeight = item.getBoundingClientRect().height / scale;
     this.state = ReorderGroupState.Active;
 
     item.classList.add(ITEM_REORDER_SELECTED);
 
-    hapticSelectionStart();
+    hapticSelectionStart(this.el);
 
     this.ionReorderStart.emit();
   }
@@ -212,7 +223,7 @@ export class ReorderGroup implements ComponentInterface {
       const fromIndex = indexForItem(selectedItem);
       this.lastToIndex = toIndex;
 
-      hapticSelectionChanged();
+      hapticSelectionChanged(this.el);
       this.reorderMove(fromIndex, toIndex);
     }
 
@@ -247,7 +258,7 @@ export class ReorderGroup implements ComponentInterface {
       });
     }
 
-    hapticSelectionEnd();
+    hapticSelectionEnd(this.el);
 
     this.ionReorderEnd.emit({
       from: fromIndex,

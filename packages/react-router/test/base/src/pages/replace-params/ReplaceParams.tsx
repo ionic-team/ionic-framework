@@ -7,6 +7,7 @@ import {
   IonButton,
   IonButtons,
   IonBackButton,
+  useIonRouter,
 } from '@ionic/react';
 import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -47,7 +48,7 @@ const Step1: React.FC = () => {
         >
           Replace to Step 2 (second)
         </IonButton>
-        <TestDescription>Tap "Replace to Step 2 (first)" -&gt; "Replace to Step 3" -&gt; "Push to Step 4" -&gt; go back to Step 1. Then repeat with "second". On the second visit to Step 3, it should show the "second" param and a different mount ID, confirming the old view was cleaned up from the DOM (issue #25640).</TestDescription>
+        <TestDescription>Tap "Replace to Step 2 (first)" -&gt; "Replace to Step 3" -&gt; "Push to Step 4" -&gt; go back to Step 1. Then repeat with "second". On the second visit to Step 3, it should show the "second" param and a different mount ID, confirming the old view was cleaned up from the DOM (issue #25640). With "Push to Step 1" instead, the first Step 3 stays in history, so it should stay hidden while the new one shows "second".</TestDescription>
       </IonContent>
     </IonPage>
   );
@@ -104,6 +105,7 @@ const Step3: React.FC = () => {
 };
 
 const Step4: React.FC = () => {
+  const router = useIonRouter();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
 
@@ -121,9 +123,13 @@ const Step4: React.FC = () => {
         <p data-testid="step4-param">{id}</p>
         <IonButton
           id="go-to-step1"
-          onClick={() => navigate('/replace-params/step1')}
+          // Pop back to step1, as the header's flow describes
+          onClick={() => router.push('/replace-params/step1', 'back', 'pop')}
         >
           Go to Step 1
+        </IonButton>
+        <IonButton id="push-to-step1" onClick={() => navigate('/replace-params/step1')}>
+          Push to Step 1
         </IonButton>
       </IonContent>
     </IonPage>

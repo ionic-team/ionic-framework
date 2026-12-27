@@ -1,12 +1,13 @@
-import { getModalCoveredAxes } from './safe-area-utils';
+import { getModalCoveredAxes, getSheetOrCardCoveredAxes } from './safe-area-utils';
 
 /**
- * Tests `getModalCoveredAxes()` across fullscreen, fixed-size, and
- * content-sized modals. The helper uses computed CSS sizes when both
- * dimensions are fullscreen and measures the rendered wrapper otherwise,
- * so the tests mock both sources of size information as needed.
+ * Tests `getModalCoveredAxes()` and `getSheetOrCardCoveredAxes()` across
+ * fullscreen, fixed-size, and content-sized modals. `getModalCoveredAxes()`
+ * uses computed CSS sizes when both dimensions are fullscreen and measures
+ * the rendered wrapper otherwise, so the tests mock both sources of size
+ * information as needed.
  */
-describe('modal: getModalCoveredAxes', () => {
+describe('modal: covered axes', () => {
   const VIEWPORT_WIDTH = window.innerWidth;
   const VIEWPORT_HEIGHT = window.innerHeight;
 
@@ -20,11 +21,18 @@ describe('modal: getModalCoveredAxes', () => {
     sizes = { '--width': width, '--height': height };
   };
 
-  const setWrapperBox = (width: number, height: number) => {
-    wrapper.getBoundingClientRect = () => {
+  /**
+   * Stubs the wrapper's layout size and its transformed box, which is
+   * `scale` times the layout size.
+   */
+  const setWrapperBox = (width: number, height: number, scale = 1) => {
+    const measure = <T>(value: T) => {
       hiddenDuringMeasurement = host.classList.contains('overlay-hidden');
-      return { width, height } as DOMRect;
+      return value;
     };
+    Object.defineProperty(wrapper, 'offsetWidth', { get: () => measure(width), configurable: true });
+    Object.defineProperty(wrapper, 'offsetHeight', { get: () => measure(height), configurable: true });
+    wrapper.getBoundingClientRect = () => measure({ width: width * scale, height: height * scale } as DOMRect);
   };
 
   beforeEach(() => {
@@ -126,5 +134,26 @@ describe('modal: getModalCoveredAxes', () => {
 
     expect(getModalCoveredAxes(host)).toEqual({ vertical: true, horizontal: true });
     expect(hiddenDuringMeasurement).toBe(true);
+  });
+
+  it('should measure the transformed box', () => {
+    setSize('100%', 'fit-content');
+    setWrapperBox(VIEWPORT_WIDTH, 244, 0.9);
+
+    expect(getModalCoveredAxes(host)).toEqual({ vertical: false, horizontal: false });
+  });
+
+  it('should measure a sheet or card by its layout size, ignoring a scaled ancestor', () => {
+    setSize('100%', 'fit-content');
+    setWrapperBox(VIEWPORT_WIDTH, 244, 0.9);
+
+    expect(getSheetOrCardCoveredAxes(host).horizontal).toBe(true);
+  });
+
+  it('should measure a sheet or card even when the sizes span the viewport', () => {
+    setSize('100%', '100%');
+    setWrapperBox(480, 244);
+
+    expect(getSheetOrCardCoveredAxes(host).horizontal).toBe(false);
   });
 });

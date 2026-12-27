@@ -37,3 +37,13 @@ export const ionSwipeToGoBack = async (page: Page, shouldGoBack = false) => {
   await page.mouse.move(endX, y);
   await page.mouse.up();
 }
+
+// Start a swipe to go back and hold it halfway across the screen
+export const holdSwipeBackHalfway = async (page: Page) => {
+  const viewport = page.viewportSize()!;
+  const y = viewport.height / 2;
+
+  await page.mouse.move(5, y);
+  await page.mouse.down();
+  await page.mouse.move(viewport.width / 2, y, { steps: 10 });
+};

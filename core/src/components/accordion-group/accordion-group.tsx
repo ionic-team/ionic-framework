@@ -5,6 +5,7 @@ import { printIonWarning } from '@utils/logging';
 import { getIonMode } from '../../global/ionic-global';
 
 import type { AccordionGroupChangeEventDetail } from './accordion-group-interface';
+import { isValidHeadingLevel } from './utils';
 
 /**
  * @virtualProp {"ios" | "md"} mode - The mode determines which platform styles to use.
@@ -59,6 +60,16 @@ export class AccordionGroup implements ComponentInterface {
   @Prop() expand: 'compact' | 'inset' = 'compact';
 
   /**
+   * The heading level of each accordion header in the group.
+   * When set, each header is exposed to assistive technology as a
+   * heading. When the header is an `ion-item`, the heading contains
+   * the button used to expand or collapse the accordion. This lets
+   * screen reader users navigate between accordions using heading
+   * navigation.
+   */
+  @Prop() headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
+
+  /**
    * Emitted when the value property has changed as a result of a user action such as a click.
    *
    * This event will not emit when programmatically setting the `value` property.
@@ -72,6 +83,16 @@ export class AccordionGroup implements ComponentInterface {
    * @internal
    */
   @Event() ionValueChange!: EventEmitter<AccordionGroupChangeEventDetail>;
+
+  /**
+   * Emitted when the heading level property has changed.
+   * This is used to ensure that ion-accordion re-renders its
+   * header with the new heading level. It does not bubble so
+   * that accordions in an outer group do not respond to a
+   * change in a nested group.
+   * @internal
+   */
+  @Event({ bubbles: false }) ionHeadingLevelChange!: EventEmitter<void>;
 
   @Watch('value')
   valueChanged() {
@@ -172,12 +193,42 @@ export class AccordionGroup implements ComponentInterface {
     }
   }
 
+  @Watch('headingLevel')
+  headingLevelChanged() {
+    const { headingLevel } = this;
+
+    /**
+     * Accordions do not expose their headers as headings when the level
+     * is invalid. The group logs the warning so it appears once per change.
+     */
+    if (headingLevel != null && !isValidHeadingLevel(headingLevel)) {
+      printIonWarning(
+        `[ion-accordion-group] - The heading level must be a whole number from 1 to 6. The accordion headers will not be exposed as headings.
+
+  Heading Level Passed: ${headingLevel}
+`,
+        this.el
+      );
+    }
+
+    this.ionHeadingLevelChange.emit();
+  }
+
   async componentDidLoad() {
     if (this.disabled) {
       this.disabledChanged();
     }
     if (this.readonly) {
       this.readonlyChanged();
+    }
+    /**
+     * An accordion can render before this group is defined, such as
+     * when the components are registered individually. Notifying
+     * the accordions once the group has loaded ensures they pick up
+     * the heading level.
+     */
+    if (this.headingLevel != null) {
+      this.headingLevelChanged();
     }
     /**
      * When binding values in frameworks such as Angular

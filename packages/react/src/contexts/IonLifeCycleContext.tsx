@@ -64,6 +64,14 @@ export interface LifeCycleDestructor {
   destructor: ReturnType<LifeCycleCallback>;
 }
 
+const removeInPlace = <T,>(items: T[], shouldRemove: (item: T) => boolean) => {
+  for (let i = items.length - 1; i >= 0; i--) {
+    if (shouldRemove(items[i])) {
+      items.splice(i, 1);
+    }
+  }
+};
+
 export const DefaultIonLifeCycleContext = class implements IonLifeCycleContextInterface {
   ionViewWillEnterCallbacks: LifeCycleCallback[] = [];
   ionViewDidEnterCallbacks: LifeCycleCallback[] = [];
@@ -88,19 +96,25 @@ export const DefaultIonLifeCycleContext = class implements IonLifeCycleContextIn
     }
   }
 
-  teardownCallback(callback: LifeCycleCallback, callbacks: any[]) {
-    // Find any destructors that have been registered for the callback
-    const matches = callbacks.filter((x) => x.id === callback.id);
-    if (matches.length !== 0) {
-      // Execute the destructor for each matching item
-      matches.forEach((match) => {
-        if (match && typeof match.destructor === 'function') {
-          match.destructor();
-        }
-      });
-      // Remove all matching items from the array
-      callbacks = callbacks.filter((x) => x.id !== callback.id);
-    }
+  /**
+   * Runs the destructors registered for the callback, then unregisters the
+   * callback so an unmounted component's hook no longer fires. The arrays are
+   * changed in place because the class fields hold the only references.
+   */
+  teardownCallback(
+    callback: LifeCycleCallback,
+    callbacks: LifeCycleCallback[],
+    destructorCallbacks: LifeCycleDestructor[]
+  ) {
+    const matchesCallback = (x: { id?: number }) => (callback.id ? x.id === callback.id : x === callback);
+
+    destructorCallbacks.filter(matchesCallback).forEach((match) => {
+      if (typeof match.destructor === 'function') {
+        match.destructor();
+      }
+    });
+    removeInPlace(destructorCallbacks, matchesCallback);
+    removeInPlace(callbacks, matchesCallback);
   }
 
   /**
@@ -109,7 +123,7 @@ export const DefaultIonLifeCycleContext = class implements IonLifeCycleContextIn
    * is invoked when the component is unmounted.
    */
   cleanupIonViewWillEnter(callback: LifeCycleCallback) {
-    this.teardownCallback(callback, this.ionViewWillEnterDestructorCallbacks);
+    this.teardownCallback(callback, this.ionViewWillEnterCallbacks, this.ionViewWillEnterDestructorCallbacks);
   }
 
   /**
@@ -118,7 +132,7 @@ export const DefaultIonLifeCycleContext = class implements IonLifeCycleContextIn
    * is invoked when the component is unmounted.
    */
   cleanupIonViewDidEnter(callback: LifeCycleCallback) {
-    this.teardownCallback(callback, this.ionViewDidEnterDestructorCallbacks);
+    this.teardownCallback(callback, this.ionViewDidEnterCallbacks, this.ionViewDidEnterDestructorCallbacks);
   }
 
   /**
@@ -127,7 +141,7 @@ export const DefaultIonLifeCycleContext = class implements IonLifeCycleContextIn
    * is invoked when the component is unmounted.
    */
   cleanupIonViewWillLeave(callback: LifeCycleCallback) {
-    this.teardownCallback(callback, this.ionViewWillLeaveDestructorCallbacks);
+    this.teardownCallback(callback, this.ionViewWillLeaveCallbacks, this.ionViewWillLeaveDestructorCallbacks);
   }
 
   /**
@@ -136,7 +150,7 @@ export const DefaultIonLifeCycleContext = class implements IonLifeCycleContextIn
    * is invoked when the component is unmounted.
    */
   cleanupIonViewDidLeave(callback: LifeCycleCallback) {
-    this.teardownCallback(callback, this.ionViewDidLeaveDestructorCallbacks);
+    this.teardownCallback(callback, this.ionViewDidLeaveCallbacks, this.ionViewDidLeaveDestructorCallbacks);
   }
 
   ionViewWillEnter() {
