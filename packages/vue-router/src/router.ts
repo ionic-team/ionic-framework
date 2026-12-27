@@ -759,7 +759,16 @@ export const createIonRouter = (
        */
       const isReplacing =
         historySize === historyDiff && historySize > 0 && action === "replace";
-      if (historySize > historyDiff || isReplacing) {
+      if (historyDiff < 0) {
+        /**
+         * Navigating back before the initial history entry (for example,
+         * pressing browser back after a page refresh) leaves the existing
+         * entries ahead of the new history position. Clear them so
+         * `locationHistory` and `initialHistoryPosition` stay aligned.
+         */
+        locationHistory.clearHistory();
+        locationHistory.add(routeInfo);
+      } else if (historySize > historyDiff || isReplacing) {
         /**
          * When navigating back through the history,
          * if users then push a new route the future

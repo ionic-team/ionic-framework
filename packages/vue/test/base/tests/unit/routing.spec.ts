@@ -2323,4 +2323,138 @@ describe('Routing', () => {
       { id: 'list', hidden: false }
     ]);
   });
+
+  // Verifies fix for https://github.com/ionic-team/ionic-framework/issues/31999
+  const mountAfterRefresh = async (paths: string[]) => {
+    let navManager: any;
+    const routes = paths.map((path, index) => {
+      const id = path.slice(1);
+      const base = createPage(id);
+      const component =
+        index === paths.length - 1
+          ? {
+              ...base,
+              setup() {
+                navManager = inject('navManager');
+              }
+            }
+          : base;
+
+      return { path, component };
+    });
+
+    /*
+     * Seed browser history so vue-router initializes at the last route with a
+     * non-zero history position, matching a page refresh after navigating forward.
+     */
+    paths.forEach((path, index) => {
+      const state = {
+        back: paths[index - 1] ?? null,
+        current: path,
+        forward: paths[index + 1] ?? null,
+        position: index,
+        replaced: index === 0
+      };
+      if (index === 0) {
+        window.history.replaceState(state, '', path);
+      } else {
+        window.history.pushState(state, '', path);
+      }
+    });
+
+    const router = createRouter({
+      history: createWebHistory(process.env.BASE_URL),
+      routes
+    });
+
+    const wrapper = mount(IonRouterOutlet, {
+      global: {
+        plugins: [router, IonicVue]
+      }
+    });
+    await router.isReady();
+    await waitForRouter();
+
+    return { router, navManager, wrapper };
+  };
+
+  // Verifies fix for https://github.com/ionic-team/ionic-framework/issues/31999
+  it('should navigate to a route after a refresh and browser back', async () => {
+    const { router, navManager, wrapper } = await mountAfterRefresh(['/home', '/second']);
+
+    expect(viewStack(wrapper)).toEqual([{ id: 'second', hidden: false }]);
+
+    await navigateTo(router, '/home', () => router.back());
+    await navigateTo(router, '/second', () =>
+      navManager.handleNavigate('/second', 'push', 'forward')
+    );
+
+    expect(currentRoute(navManager)).toEqual({
+      pathname: '/second',
+      routerAction: 'push',
+      routerDirection: 'forward'
+    });
+    expect(navManager.getCurrentRouteInfo().lastPathname).toBe('/home');
+    expect(navManager.canGoBack()).toBe(true);
+    expect(viewStack(wrapper)).toEqual([
+      { id: 'second', hidden: false },
+      { id: 'home', hidden: true }
+    ]);
+  });
+
+  // Verifies fix for https://github.com/ionic-team/ionic-framework/issues/31999
+  it('should keep location history aligned after refresh and multi-step back', async () => {
+    const { router, navManager, wrapper } = await mountAfterRefresh(['/home', '/second', '/third']);
+
+    await navigateTo(router, '/home', () => router.go(-2));
+    await navigateTo(router, '/third', () =>
+      navManager.handleNavigate('/third', 'push', 'forward')
+    );
+
+    expect(currentRoute(navManager)).toEqual({
+      pathname: '/third',
+      routerAction: 'push',
+      routerDirection: 'forward'
+    });
+    expect(navManager.getCurrentRouteInfo().lastPathname).toBe('/home');
+    expect(navManager.canGoBack()).toBe(true);
+    expect(viewStack(wrapper)).toEqual([
+      { id: 'third', hidden: false },
+      { id: 'home', hidden: true }
+    ]);
+
+    await navigateTo(router, '/home', () => router.back());
+    expect(currentRoute(navManager)).toEqual({
+      pathname: '/home',
+      routerAction: 'pop',
+      routerDirection: 'back'
+    });
+    expect(navManager.canGoBack()).toBe(false);
+  });
+
+  // Verifies fix for https://github.com/ionic-team/ionic-framework/issues/31999
+  it('should keep location history aligned when forwarding or replacing after refresh and back', async () => {
+    const { router, navManager, wrapper } = await mountAfterRefresh(['/home', '/second']);
+
+    await navigateTo(router, '/home', () => router.back());
+    await navigateTo(router, '/second', () => router.forward());
+    expect(navManager.canGoBack()).toBe(true);
+
+    await navigateTo(router, '/home', () => router.back());
+    expect(currentRoute(navManager)).toEqual({
+      pathname: '/home',
+      routerAction: 'pop',
+      routerDirection: 'back'
+    });
+
+    await navigateTo(router, '/second', () =>
+      navManager.handleNavigate('/second', 'replace', 'none')
+    );
+    expect(currentRoute(navManager)).toEqual({
+      pathname: '/second',
+      routerAction: 'replace',
+      routerDirection: 'none'
+    });
+    expect(viewStack(wrapper)).toEqual([{ id: 'second', hidden: false }]);
+  });
 });
