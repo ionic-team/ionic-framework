@@ -18,6 +18,11 @@ export interface NavContextState {
     tab?: string
   ) => void;
   hasIonicRouter: () => boolean;
+  /**
+   * Converts an app path to the URL to render in `href`, such as by adding the
+   * router's `basename`. Undefined when there is no Ionic router.
+   */
+  createHref?: (path: string) => string;
   routeInfo?: RouteInfo;
   setCurrentTab: (tab: string, routeInfo: RouteInfo) => void;
   changeTab: (tab: string, path: string, routeOptions?: any) => void;

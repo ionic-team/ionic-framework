@@ -30,6 +30,7 @@ interface NavManagerProps {
   onSetCurrentTab: (tab: string, routeInfo: RouteInfo) => void;
   onChangeTab: (tab: string, path: string, routeOptions?: any) => void;
   onResetTab: (tab: string, path: string, routeOptions?: any) => void;
+  createHref?: (path: string) => string;
   ionRoute: any;
   stackManager: any;
   locationHistory: LocationHistory;
@@ -70,6 +71,7 @@ export class NavManager extends React.PureComponent<NavManagerProps, NavContextS
       setCurrentTab: this.props.onSetCurrentTab,
       changeTab: this.props.onChangeTab,
       resetTab: this.props.onResetTab,
+      createHref: this.props.createHref,
     };
   }
 
