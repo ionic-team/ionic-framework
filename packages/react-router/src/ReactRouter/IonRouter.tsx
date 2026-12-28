@@ -18,7 +18,7 @@ import { LocationHistory, NavManager, RouteManagerContext, generateId, getConfig
 import type { PropsWithChildren } from 'react';
 import React, { useEffect, useRef, useState } from 'react';
 import type { Location as HistoryLocation, NavigationType as HistoryAction } from 'react-router-dom';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useHref, useLocation, useNavigate } from 'react-router-dom';
 
 import { IonRouteInner } from './IonRouteInner';
 import { ReactRouterViewStack } from './ReactRouterViewStack';
@@ -681,6 +681,15 @@ export const IonRouter = ({ children, registerHistoryListener }: PropsWithChildr
     navigate(pathname, { replace: true });
   };
 
+  // The root href carries the `basename`, and the `#` for a hash router.
+  const rootHref = useHref('/').replace(/\/$/, '');
+
+  /**
+   * Converts an app path to the URL to render in `href`. Relative paths and
+   * external URLs are returned unchanged.
+   */
+  const createHref = (path: string) => (/^\/(?!\/)/.test(path) ? rootHref + path : path);
+
   const routeMangerContextValue: RouteManagerContextState = {
     canGoBack: () => locationHistory.current.canGoBack(),
     clearOutlet: viewStack.current.clear,
@@ -709,6 +718,7 @@ export const IonRouter = ({ children, registerHistoryListener }: PropsWithChildr
         onSetCurrentTab={handleSetCurrentTab}
         onChangeTab={handleChangeTab}
         onResetTab={handleResetTab}
+        createHref={createHref}
         locationHistory={locationHistory.current}
       >
         {children}

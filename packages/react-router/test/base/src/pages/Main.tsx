@@ -10,6 +10,7 @@ import {
   IonLabel,
 } from '@ionic/react';
 import React from 'react';
+import { HASH_ROUTER_PATH } from '../hash-router/path';
 import { ROOT_SINGLE_VIEW_BASENAME } from '../root-single-view/basename';
 import { ROOT_SPLAT_SIBLING_BASENAME } from '../root-splat-sibling/basename';
 
@@ -191,6 +192,9 @@ const Main: React.FC = () => {
           </IonItem>
           <IonItem href={`${ROOT_SINGLE_VIEW_BASENAME}/a`}>
             <IonLabel>Root Single View</IonLabel>
+          </IonItem>
+          <IonItem href={HASH_ROUTER_PATH}>
+            <IonLabel>Hash Router</IonLabel>
           </IonItem>
         </IonList>
 

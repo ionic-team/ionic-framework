@@ -7,7 +7,10 @@ jest.mock('@ionic/core/components', () => ({
 }));
 
 import { act, render } from '@testing-library/react';
+import type { ReactElement } from 'react';
 
+import { NavContext } from '../../contexts/NavContext';
+import type { NavContextState } from '../../contexts/NavContext';
 import { createRoutingComponent } from '../createRoutingComponent';
 
 /**
@@ -100,5 +103,36 @@ describe('createRoutingComponent boolean attributes', () => {
     });
 
     expect(el.hasAttribute('disabled')).toBe(false);
+  });
+});
+
+describe('createRoutingComponent href', () => {
+  const renderHref = (element: ReactElement, createHref?: NavContextState['createHref']) => {
+    const { container } = render(
+      <NavContext.Consumer>
+        {(context) => <NavContext.Provider value={{ ...context, createHref }}>{element}</NavContext.Provider>}
+      </NavContext.Consumer>
+    );
+    return container.querySelector('fake-routing-el')!.getAttribute('href');
+  };
+  const createHref = (path: string) => `/base${path}`;
+
+  it('should convert routerLink with createHref', () => {
+    expect(renderHref(<RoutingEl routerLink="/page">x</RoutingEl>, createHref)).toBe('/base/page');
+  });
+
+  it('should not convert an explicit href', () => {
+    expect(
+      renderHref(
+        <RoutingEl routerLink="/page" href="/other">
+          x
+        </RoutingEl>,
+        createHref
+      )
+    ).toBe('/other');
+  });
+
+  it('should use routerLink unchanged when there is no createHref', () => {
+    expect(renderHref(<RoutingEl routerLink="/page">x</RoutingEl>)).toBe('/page');
   });
 });
