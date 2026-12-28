@@ -203,8 +203,12 @@ configs({ directions: ['ltr'] }).forEach(({ config, title }) => {
       await expect(alertCheckbox).toHaveAttribute('aria-checked', ariaChecked!);
     });
 
-    // The focused wrapper must not show a focus ring when opened via keyboard.
-    test('should not render a focus ring on the wrapper when presented via keyboard', async ({ page }) => {
+    test('should not render a focus ring on the wrapper when presented via keyboard', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/31679',
+      });
+
       const didPresent = await page.spyOnEvent('ionAlertDidPresent');
 
       // An alert with inputs focuses the wrapper on present.
