@@ -134,16 +134,19 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
     // Update the focusable option when the button option is changed
     this.focusable = this.isFocusable();
     this.ariaController?.refresh();
+    this.restoreAriaExpanded();
     this.tabindexController?.refresh();
   }
 
   /**
-   * Adding or removing `href` adds or removes the native element, so `tabindex` and a label
-   * written after load have to move with it. The same goes for `button` in `buttonChanged`.
+   * Adding or removing `href` adds or removes the native element, so `tabindex`,
+   * `aria-expanded` and a label written after load have to move with it. The same goes
+   * for `button` in `buttonChanged`.
    */
   @Watch('href')
   hrefChanged() {
     this.ariaController?.refresh();
+    this.restoreAriaExpanded();
     this.tabindexController?.refresh();
   }
 
@@ -209,15 +212,20 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
      * `aria-label` written after load also stays on the Host, which is a `listitem`
      * when the item is in an `ion-list`, unless it's the item of an `ion-item-sliding`,
      * which takes the role instead.
+     *
+     * `aria-expanded` has to be on the native button or link, since that's the element
+     * assistive technology reads the state from.
      */
     this.ariaController = createAttributeController(
       this.el,
-      ['aria-label'],
+      ['aria-label', 'aria-expanded'],
       () => forceUpdate(this),
       [],
       undefined,
       () => !this.isClickable()
     );
+
+    this.restoreAriaExpanded();
 
     // An item that isn't clickable has no native button or link, so `tabindex` stays on the host.
     this.tabindexController = createTabindexController(
@@ -247,6 +255,19 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
 
     this.ariaController?.destroy();
     this.tabindexController?.destroy();
+  }
+
+  /**
+   * The controller's initial copy takes `aria-expanded` off the Host, so put it back
+   * when there is no native button or link to carry it.
+   */
+  private restoreAriaExpanded() {
+    const { el } = this;
+    const value = this.ariaController?.attributes['aria-expanded'];
+
+    if (value != null && !this.isClickable() && !el.hasAttribute('aria-expanded')) {
+      el.setAttribute('aria-expanded', value);
+    }
   }
 
   private totalNestedInputs() {
@@ -440,13 +461,18 @@ export class Item implements ComponentInterface, AnchorInterface, ButtonInterfac
       multipleInputs,
       el,
     } = this;
-    const inheritedAriaAttributes = this.ariaController?.attributes ?? {};
+    const inheritedAriaAttributes = { ...this.ariaController?.attributes };
     const childStyles = {} as StyleEventDetail;
     const theme = getIonTheme(this);
     const clickable = this.isClickable();
     const canActivate = this.canActivate();
     const TagType = clickable ? (href === undefined ? 'button' : 'a') : ('div' as any);
     const tabindexAttributes = this.tabindexController?.attributes ?? {};
+
+    // ARIA doesn't allow `aria-expanded` on a `div` without a role.
+    if (!clickable) {
+      delete inheritedAriaAttributes['aria-expanded'];
+    }
 
     const attrs =
       TagType === 'button'
