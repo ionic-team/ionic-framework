@@ -55,6 +55,41 @@ configs({ directions: ['ltr'] }).forEach(({ config, screenshot, title }) => {
       expect(await item1.getAttribute('aria-label')).toEqual('test');
       expect(await item2.getAttribute('aria-label')).toEqual('test');
     });
+
+    test('should reflect aria-expanded on a clickable item', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-item id="item-1" aria-expanded="false" button="true">Item</ion-item>
+        <ion-item id="item-2" aria-expanded="true" href="#">Item</ion-item>
+      `,
+        config
+      );
+
+      await expect(page.locator('#item-1 button.item-native')).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.locator('#item-2 a.item-native')).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    test('should keep aria-expanded on the host of a non-clickable item', async ({ page }) => {
+      await page.setContent(
+        `
+        <main>
+          <ion-item id="item-1" aria-expanded="false">Item</ion-item>
+          <ion-list>
+            <ion-item id="item-2" aria-expanded="false">Item</ion-item>
+          </ion-list>
+        </main>
+      `,
+        config
+      );
+
+      await expect(page.locator('#item-1')).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.locator('#item-2')).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.locator('#item-1 .item-native')).not.toHaveAttribute('aria-expanded');
+      await expect(page.locator('#item-2 .item-native')).not.toHaveAttribute('aria-expanded');
+
+      const results = await new AxeBuilder({ page }).include('main').withRules('aria-allowed-attr').analyze();
+      expect(results.violations).toEqual([]);
+    });
   });
 
   test.describe(title('item: font scaling'), () => {
@@ -287,16 +322,62 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       await expect(host.locator('a')).toHaveAttribute('aria-label', 'updated');
     });
 
-    test('should not sync ARIA attributes other than aria-label', async ({ page }) => {
+    test('should reflect aria-expanded written after load on a clickable item', async ({ page }) => {
+      test.info().annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/30558',
+      });
+
+      await page.setContent(`<ion-item aria-expanded="false" button="true">Item</ion-item>`, config);
+
+      const item = page.locator('ion-item');
+      const native = page.locator('button.item-native');
+
+      await item.evaluate((el) => el.setAttribute('aria-expanded', 'true'));
+      await expect(native).toHaveAttribute('aria-expanded', 'true');
+
+      await item.evaluate((el) => el.setAttribute('aria-expanded', 'false'));
+      await expect(native).toHaveAttribute('aria-expanded', 'false');
+
+      await item.evaluate((el) => el.removeAttribute('aria-expanded'));
+      await expect(native).not.toHaveAttribute('aria-expanded');
+    });
+
+    test('should move aria-expanded to the host when a clickable item stops being clickable', async ({ page }) => {
+      await page.setContent(`<ion-item aria-expanded="true" button="true">Item</ion-item>`, config);
+
+      const item = page.locator('ion-item');
+      await expect(page.locator('button.item-native')).toHaveAttribute('aria-expanded', 'true');
+
+      await item.evaluate((el: HTMLIonItemElement) => (el.button = false));
+      await expect(page.locator('div.item-native')).not.toHaveAttribute('aria-expanded');
+      await expect(item).toHaveAttribute('aria-expanded', 'true');
+
+      await item.evaluate((el: HTMLIonItemElement) => (el.button = true));
+      await expect(page.locator('button.item-native')).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    test('should move aria-expanded to the host when the item loses its href', async ({ page }) => {
+      await page.setContent(`<ion-item aria-expanded="true" href="#">Item</ion-item>`, config);
+
+      const item = page.locator('ion-item');
+      await expect(page.locator('a.item-native')).toHaveAttribute('aria-expanded', 'true');
+
+      await item.evaluate((el: HTMLIonItemElement) => (el.href = undefined));
+      await expect(page.locator('div.item-native')).not.toHaveAttribute('aria-expanded');
+      await expect(item).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    test('should not sync ARIA attributes other than aria-label and aria-expanded', async ({ page }) => {
       await page.setContent(`<ion-item button="true" aria-label="label">Item</ion-item>`, config);
 
       const host = page.locator('ion-item');
       const nativeItem = host.locator('[part="native"]');
 
       /**
-       * Only `aria-label` should reach the native element. An `ion-item` in a list renders
-       * `role="listitem"` on its own Host, so watching `role` would copy that onto the
-       * native button.
+       * Only `aria-label` and `aria-expanded` should reach the native element. An `ion-item`
+       * in a list renders `role="listitem"` on its own Host, so watching `role` would copy
+       * that onto the native button.
        */
       await host.evaluate((el) => {
         el.setAttribute('role', 'presentation');
