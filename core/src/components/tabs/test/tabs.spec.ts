@@ -194,6 +194,21 @@ describe('tabs: select', () => {
     expect(router.navigateToRouteId).toHaveBeenCalledTimes(1);
   });
 
+  it('should not wait for the router when the tab it is showing is selected again', async () => {
+    const { router, tabs } = await setup(tabsWithRouter);
+    // Without markVisible() the router is still showing the tab.
+    await tabs.setRouteId('two');
+    router.cancelNavigation = jest.fn().mockReturnValue(new Promise<boolean>(() => {}));
+
+    const selected = await Promise.race([
+      tabs.select('two'),
+      new Promise((resolve) => setTimeout(() => resolve('pending'), 50)),
+    ]);
+
+    expect(selected).toBe(false);
+    expect(router.cancelNavigation).toHaveBeenCalledWith(tabs);
+  });
+
   it('should pass the route params of a tab to the router when it is selected again', async () => {
     const { router, tabs, tabTwo } = await setup(tabsWithRouter);
     const toTwo = await tabs.setRouteId('two', { uid: '5' });

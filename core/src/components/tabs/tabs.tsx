@@ -113,8 +113,10 @@ export class Tabs implements NavOutlet {
    * Selecting the same tab again while its navigation is pending resolves to `false`.
    * Selecting the tab that is already selected while another tab's navigation is still waiting on its
    * guards cancels that navigation, and both calls resolve to `false`. When that navigation is already
-   * past its guards, it finishes, the tab that was already selected is selected again, and both calls
-   * resolve to `true`, unless a newer navigation starts first.
+   * past its guards, it finishes and the tab that was already selected is then selected again, unless a
+   * newer navigation starts first. Selecting it again is a new navigation that runs the guards, so it can
+   * be blocked or redirected too. Both calls resolve to `true` when neither navigation is blocked,
+   * redirected or superseded.
    * A newer navigation that starts before the guards of this one finish, such as selecting another tab,
    * `push()` or going back in the browser history, supersedes it, and this one then resolves to `false`.
    *
@@ -129,12 +131,17 @@ export class Tabs implements NavOutlet {
     const router = this.useRouter ? document.querySelector('ion-router') : null;
     // Reselecting the current tab cancels another tab's pending navigation. Once that one is past its guards,
     // the router waits for it and this tab is selected again.
-    if (router && selectedTab !== undefined && selectedTab === this.selectedTab && this.navigatingTo !== undefined) {
+    if (router && selectedTab !== undefined && selectedTab === this.selectedTab) {
       this.navigatingTo = undefined;
-      if (await router.cancelNavigation(this.el)) {
-        return this.select(selectedTab);
+      const reselected = router
+        .cancelNavigation(this.el)
+        .then((replaced) => replaced && this.selectedTab !== selectedTab && this.select(selectedTab));
+      // While the router is still showing this tab, a page that awaits this call would block the update it waits for.
+      if (this.transitioning) {
+        reselected.catch(() => undefined);
+        return false;
       }
-      return false;
+      return reselected;
     }
     if (!this.shouldSwitch(selectedTab)) {
       return false;
@@ -204,7 +211,7 @@ export class Tabs implements NavOutlet {
       return { changed: false, element: this.selectedTab };
     }
 
-    // The router is switching tabs, so later selections start a new navigation.
+    // The router may show another tab than the one selected, such as after a redirect, so that one can be selected again.
     this.navigatingTo = undefined;
     await this.setActive(selectedTab);
     return {

@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { configs, test } from '@utils/test/playwright';
 
-import { parkTabSelection, releaseTabSelection } from '../guards/test.utils';
+import { holdTabSelectionWrite, parkTabSelection, releaseTabSelection } from '../guards/test.utils';
 
 /**
  * This behavior does not vary across modes/directions.
@@ -80,6 +80,51 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await expect(page.locator('ion-tab[tab="tab-three"]')).toBeVisible();
       await expect(page.locator('ion-tab[tab="tab-two"]')).toBeHidden();
       expect(page.url()).toContain('#/three');
+    });
+
+    test('should select the newer tab when it reads its route while the selected tab waits to be selected again', async ({
+      page,
+    }) => {
+      await page.goto('/src/components/router/test/tabs#/two', config);
+      await expect(page.locator('page-one')).toBeVisible();
+      await page.click('#tab-button-tab-three');
+      await expect(page.locator('ion-tab[tab="tab-three"]')).toBeVisible();
+      await holdTabSelectionWrite(page, 'tab-one');
+
+      const results = await page.evaluate(async () => {
+        const win = window as any;
+        const tabs = document.querySelector('ion-tabs')!;
+        // Tab three waits for the tab one selection to update the view before it is selected again.
+        const reselection = tabs.select('tab-three');
+
+        // Hold tab two's nested outlet so the selection is still reading its route when tab one has updated the view.
+        const outlet = document.querySelector<HTMLIonRouterOutletElement>('ion-tab[tab="tab-two"] ion-router-outlet')!;
+        const getRouteId = outlet.getRouteId.bind(outlet);
+        let release!: () => void;
+        const released = new Promise<void>((resolve) => (release = resolve));
+        let reading!: () => void;
+        const read = new Promise<void>((resolve) => (reading = resolve));
+        Object.defineProperty(outlet, 'getRouteId', {
+          configurable: true,
+          value: async () => {
+            reading();
+            await released;
+            return getRouteId();
+          },
+        });
+
+        const selection = tabs.select('tab-two');
+        await read;
+        win.releaseWrite();
+        const reselected = await reselection;
+        release();
+        return [await win.heldSelection, reselected, await selection];
+      });
+
+      expect(results).toEqual([true, false, true]);
+      await expect(page.locator('page-one')).toBeVisible();
+      await expect(page.locator('ion-tab[tab="tab-three"]')).toBeHidden();
+      expect(page.url()).toContain('#/two');
     });
 
     test('should cancel a selection that reads its route when the selected tab is selected again', async ({ page }) => {

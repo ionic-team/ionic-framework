@@ -46,13 +46,33 @@ export const releaseTabSelection = (page: Page): Promise<boolean> =>
   });
 
 /**
- * Starts selecting `tab` and holds the selection once it is past its guards,
- * before `ion-tabs` shows the tab, so the test can start another navigation
- * while the view is updating. The selection is stored in `window.heldSelection`.
- * Call `window.releaseWrite()` to let the view update.
+ * Parks a selection of `tab`, cancels it by selecting `selectedTab` again, and
+ * parks a second selection of `tab`. The guard of the first one then finishes,
+ * so only the second one is still pending. Call `releaseTabSelection` to let
+ * it continue.
  */
-export const holdTabSelectionWrite = async (page: Page, tab: string) => {
-  await page.evaluate((tabName) => {
+export const cancelAndParkTabSelection = async (page: Page, component: string, tab: string, selectedTab: string) => {
+  await parkTabSelection(page, component, tab);
+  await page.evaluate(async (tabName) => {
+    const win = window as any;
+    await document.querySelector('ion-tabs')!.select(tabName);
+    win.cancelled = { release: win.releaseGuard, selection: win.parkedSelection };
+    win.releaseGuard = undefined;
+  }, selectedTab);
+  await parkTabSelection(page, component, tab);
+  await page.evaluate(() => {
+    const { cancelled } = window as any;
+    cancelled.release(true);
+    return cancelled.selection;
+  });
+};
+
+/**
+ * Holds the next view update of `ion-tabs` until `window.releaseWrite()` is
+ * called.
+ */
+const holdNextWrite = async (page: Page) => {
+  await page.evaluate(() => {
     const win = window as any;
     const tabs = document.querySelector('ion-tabs')!;
     const setRouteId = tabs.setRouteId.bind(tabs);
@@ -64,8 +84,33 @@ export const holdTabSelectionWrite = async (page: Page, tab: string) => {
         return setRouteId(...args);
       },
     });
-    win.heldSelection = tabs.select(tabName);
+  });
+};
+
+/**
+ * Starts selecting `tab` and holds the selection once it is past its guards,
+ * before `ion-tabs` shows the tab, so the test can start another navigation
+ * while the view is updating. The selection is stored in `window.heldSelection`.
+ * Call `window.releaseWrite()` to let the view update.
+ */
+export const holdTabSelectionWrite = async (page: Page, tab: string) => {
+  await holdNextWrite(page);
+  await page.evaluate((tabName) => {
+    (window as any).heldSelection = document.querySelector('ion-tabs')!.select(tabName);
   }, tab);
+  await page.waitForFunction(() => (window as any).releaseWrite !== undefined);
+};
+
+/**
+ * Starts `router.push(path)` and holds it once it is past its guards, before
+ * `ion-tabs` shows the tab. The push is stored in `window.pushed`. Call
+ * `window.releaseWrite()` to let the view update.
+ */
+export const holdPushWrite = async (page: Page, path: string) => {
+  await holdNextWrite(page);
+  await page.evaluate((routePath) => {
+    (window as any).pushed = document.querySelector('ion-router')!.push(routePath);
+  }, path);
   await page.waitForFunction(() => (window as any).releaseWrite !== undefined);
 };
 

@@ -2,6 +2,8 @@ import { expect } from '@playwright/test';
 import { configs, test } from '@utils/test/playwright';
 
 import {
+  cancelAndParkTabSelection,
+  holdPushWrite,
   holdTabSelectionWrite,
   parkPush,
   parkTabSelection,
@@ -162,6 +164,39 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       expect(page.url()).toContain('#/two');
     });
 
+    test('should select the last tab when switching back and forth while another tab is updating the view', async ({
+      page,
+    }) => {
+      await page.goto('/src/components/router/test/guards/tabs', config);
+      await page.locator('ion-tab-button[tab="tab-two"]').click();
+      await expect(page.locator('ion-tab[tab="tab-two"]')).toBeVisible();
+      await holdTabSelectionWrite(page, 'tab-one');
+
+      const historyLength = await page.evaluate(() => {
+        const win = window as any;
+        const tabs = document.querySelector('ion-tabs')!;
+        const length = history.length;
+        win.firstTwo = tabs.select('tab-two');
+        win.secondOne = tabs.select('tab-one');
+        return length;
+      });
+      // Wait until the second tab one selection is past its guards, so both of them update the view.
+      await page.waitForFunction((length) => history.length > length, historyLength);
+
+      const results = await page.evaluate(async () => {
+        const win = window as any;
+        const lastTwo = document.querySelector('ion-tabs')!.select('tab-two');
+        win.releaseWrite();
+        return Promise.all([win.heldSelection, win.firstTwo, win.secondOne, lastTwo]);
+      });
+
+      // The second tab one selection finds that tab already showing, so it resolves to false.
+      expect(results).toEqual([true, false, false, true]);
+      await expect(page.locator('ion-tab[tab="tab-two"]')).toBeVisible();
+      await expect(page.locator('ion-tab[tab="tab-one"]')).toBeHidden();
+      expect(page.url()).toContain('#/two');
+    });
+
     test('should keep the selected tab when it is selected again while one tab is updating the view and another waits on its guards', async ({
       page,
     }) => {
@@ -182,6 +217,191 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       });
 
       expect(results).toEqual([true, false, true]);
+      await expect(page.locator('ion-tab[tab="tab-two"]')).toBeVisible();
+      expect(page.url()).toContain('#/two');
+    });
+
+    test('should keep the selected tab when it is selected again after a guard blocks a newer selection', async ({
+      page,
+    }) => {
+      await page.goto('/src/components/router/test/guards/tabs', config);
+      await page.locator('ion-tab-button[tab="tab-two"]').click();
+      await expect(page.locator('ion-tab[tab="tab-two"]')).toBeVisible();
+      await holdTabSelectionWrite(page, 'tab-one');
+
+      const results = await page.evaluate(async () => {
+        const win = window as any;
+        const tabs = document.querySelector('ion-tabs')!;
+        document.querySelector<HTMLIonRouteElement>('ion-route[component="tab-three"]')!.beforeEnter = () => false;
+        const selectedThree = await tabs.select('tab-three');
+        const selectedTwo = tabs.select('tab-two');
+        win.releaseWrite();
+        return Promise.all([win.heldSelection, selectedThree, selectedTwo]);
+      });
+
+      expect(results).toEqual([true, false, true]);
+      await expect(page.locator('ion-tab[tab="tab-two"]')).toBeVisible();
+      expect(page.url()).toContain('#/two');
+    });
+
+    test('should keep the selected tab when it is selected again after a guard blocks a Back navigation', async ({
+      page,
+    }) => {
+      await page.goto('/src/components/router/test/guards/tabs#/three', config);
+      await expect(page.locator('ion-tab[tab="tab-three"]')).toBeVisible();
+      await page.locator('ion-tab-button[tab="tab-two"]').click();
+      await expect(page.locator('ion-tab[tab="tab-two"]')).toBeVisible();
+      await holdTabSelectionWrite(page, 'tab-one');
+
+      const results = await page.evaluate(async () => {
+        const win = window as any;
+        document.querySelector<HTMLIonRouteElement>('ion-route[component="tab-three"]')!.beforeEnter = () => false;
+        // The history is tab three, tab two, tab one, so this goes back to tab three.
+        const popped = new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }));
+        history.go(-2);
+        await popped;
+        // The guard blocks in microtasks, so waiting one task lets it finish.
+        await new Promise((resolve) => setTimeout(resolve));
+        const selectedTwo = document.querySelector('ion-tabs')!.select('tab-two');
+        win.releaseWrite();
+        return Promise.all([win.heldSelection, selectedTwo]);
+      });
+
+      expect(results).toEqual([true, true]);
+      await expect(page.locator('ion-tab[tab="tab-two"]')).toBeVisible();
+      expect(page.url()).toContain('#/two');
+    });
+
+    test('should keep the selected tab when it is selected again twice while one tab is updating the view and another waits on its guards', async ({
+      page,
+    }) => {
+      await page.goto('/src/components/router/test/guards/tabs', config);
+      await page.locator('ion-tab-button[tab="tab-two"]').click();
+      await expect(page.locator('ion-tab[tab="tab-two"]')).toBeVisible();
+      await holdTabSelectionWrite(page, 'tab-one');
+      await parkTabSelection(page, 'tab-three', 'tab-three');
+
+      const results = await page.evaluate(async () => {
+        const win = window as any;
+        const tabs = document.querySelector('ion-tabs')!;
+        const first = tabs.select('tab-two');
+        const second = tabs.select('tab-two');
+        win.releaseWrite();
+        win.releaseGuard(true);
+        return Promise.all([win.heldSelection, win.parkedSelection, first, second]);
+      });
+
+      // The second selection of tab two takes over from the first one.
+      expect(results).toEqual([true, false, false, true]);
+      await expect(page.locator('ion-tab[tab="tab-two"]')).toBeVisible();
+      expect(page.url()).toContain('#/two');
+    });
+
+    test('should not undo a Back navigation past its guards when a guard blocks a newer navigation', async ({
+      page,
+    }) => {
+      await page.goto('/src/components/router/test/guards/tabs#/three', config);
+      await expect(page.locator('ion-tab[tab="tab-three"]')).toBeVisible();
+      await page.locator('ion-tab-button[tab="tab-two"]').click();
+      await expect(page.locator('ion-tab[tab="tab-two"]')).toBeVisible();
+      await holdTabSelectionWrite(page, 'tab-one');
+
+      const results = await page.evaluate(async () => {
+        const win = window as any;
+        const router = document.querySelector('ion-router')!;
+        // Back to tab three passes its guards and waits for the tab one selection to finish updating the view.
+        const popped = new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }));
+        history.go(-2);
+        await popped;
+        await new Promise((resolve) => setTimeout(resolve));
+        document.querySelector<HTMLIonRouteElement>('ion-route[component="tab-one"]')!.beforeEnter = () => false;
+        const pushed = await router.push('/');
+        const selectedTwo = document.querySelector('ion-tabs')!.select('tab-two');
+        win.releaseWrite();
+        return Promise.all([win.heldSelection, pushed, selectedTwo]);
+      });
+
+      expect(results).toEqual([true, false, false]);
+      await expect(page.locator('ion-tab[tab="tab-three"]')).toBeVisible();
+      expect(page.url()).toContain('#/three');
+    });
+
+    test('should cancel a pending tab selection when an earlier selection shows its tab and that tab is selected again', async ({
+      page,
+    }) => {
+      await page.goto('/src/components/router/test/guards/tabs', config);
+      await page.locator('ion-tab-button[tab="tab-two"]').click();
+      await expect(page.locator('ion-tab[tab="tab-two"]')).toBeVisible();
+      await holdTabSelectionWrite(page, 'tab-three');
+      await parkTabSelection(page, 'tab-one', 'tab-one');
+      await page.evaluate(() => {
+        const win = window as any;
+        win.releaseWrite();
+        return win.heldSelection;
+      });
+      await expect(page.locator('ion-tab[tab="tab-three"]')).toBeVisible();
+
+      const selectedThree = await page.evaluate(() => document.querySelector('ion-tabs')!.select('tab-three'));
+      const selectedOne = await releaseTabSelection(page);
+
+      expect([selectedThree, selectedOne]).toEqual([false, false]);
+      await expect(page.locator('ion-tab[tab="tab-three"]')).toBeVisible();
+      expect(page.url()).toContain('#/three');
+    });
+
+    test('should cancel the newer selection of a tab after an earlier cancelled one finishes its guards', async ({
+      page,
+    }) => {
+      await page.goto('/src/components/router/test/guards/tabs', config);
+      await page.locator('ion-tab-button[tab="tab-two"]').click();
+      await expect(page.locator('ion-tab[tab="tab-two"]')).toBeVisible();
+      await cancelAndParkTabSelection(page, 'tab-one', 'tab-one', 'tab-two');
+
+      const selectedTwo = await page.evaluate(() => document.querySelector('ion-tabs')!.select('tab-two'));
+      const selectedOne = await releaseTabSelection(page);
+
+      expect([selectedTwo, selectedOne]).toEqual([false, false]);
+      await expect(page.locator('ion-tab[tab="tab-two"]')).toBeVisible();
+      expect(page.url()).toContain('#/two');
+    });
+
+    test('should drop a repeated selection of a tab after an earlier cancelled one finishes its guards', async ({
+      page,
+    }) => {
+      await page.goto('/src/components/router/test/guards/tabs', config);
+      await page.locator('ion-tab-button[tab="tab-two"]').click();
+      await expect(page.locator('ion-tab[tab="tab-two"]')).toBeVisible();
+      await cancelAndParkTabSelection(page, 'tab-one', 'tab-one', 'tab-two');
+      // Any guard that runs from here on belongs to the repeated selection.
+      const repeated = await page.evaluate(async () => {
+        let guardRan = false;
+        document.querySelector<HTMLIonRouteElement>('ion-route[component="tab-one"]')!.beforeEnter = () => {
+          guardRan = true;
+          return true;
+        };
+        const selected = await document.querySelector('ion-tabs')!.select('tab-one');
+        return { selected, guardRan };
+      });
+
+      expect(repeated).toEqual({ selected: false, guardRan: false });
+      expect(await releaseTabSelection(page)).toBe(true);
+      await expect(page.locator('ion-tab[tab="tab-one"]')).toBeVisible();
+    });
+
+    test('should select a tab again after its pending selection was cancelled', async ({ page }) => {
+      await page.goto('/src/components/router/test/guards/tabs', config);
+      await expect(page.locator('ion-tab[tab="tab-one"]')).toBeVisible();
+      await parkTabSelection(page, 'tab-two', 'tab-two');
+
+      const selectedOne = await page.evaluate(() => document.querySelector('ion-tabs')!.select('tab-one'));
+      // The cancelled selection is still parked in its guard when tab two is selected again.
+      const selectedTwoAgain = await page.evaluate(() => {
+        document.querySelector<HTMLIonRouteElement>('ion-route[component="tab-two"]')!.beforeEnter = () => true;
+        return document.querySelector('ion-tabs')!.select('tab-two');
+      });
+      const selectedTwo = await releaseTabSelection(page);
+
+      expect([selectedTwo, selectedOne, selectedTwoAgain]).toEqual([false, false, true]);
       await expect(page.locator('ion-tab[tab="tab-two"]')).toBeVisible();
       expect(page.url()).toContain('#/two');
     });
@@ -240,6 +460,32 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       expect(results).toEqual([true, true, false]);
       await expect(page.locator('ion-tab[tab="tab-three"]')).toBeVisible();
       expect(page.url()).toContain('#/three');
+    });
+
+    test('should not undo a router.push() that is updating the view when the selected tab is selected again', async ({
+      page,
+    }) => {
+      await page.goto('/src/components/router/test/guards/tabs', config);
+      await page.locator('ion-tab-button[tab="tab-two"]').click();
+      await expect(page.locator('ion-tab[tab="tab-two"]')).toBeVisible();
+      await holdPushWrite(page, '/');
+      // Tab three waits on its guard, so selecting tab two again cancels it while the push updates the view.
+      await parkTabSelection(page, 'tab-three', 'tab-three');
+      await page.evaluate(() => {
+        (window as any).selectedTwo = document.querySelector('ion-tabs')!.select('tab-two');
+      });
+
+      const results = await page.evaluate(async () => {
+        const win = window as any;
+        win.releaseWrite();
+        win.releaseGuard(true);
+        return Promise.all([win.pushed, win.parkedSelection, win.selectedTwo]);
+      });
+
+      expect(results).toEqual([true, false, false]);
+      await expect(page.locator('ion-tab[tab="tab-one"]')).toBeVisible();
+      await expect(page.locator('ion-tab[tab="tab-two"]')).toBeHidden();
+      expect(page.url()).not.toContain('#/two');
     });
 
     test('should not cancel router.push() when the selected tab is selected again', async ({ page }) => {

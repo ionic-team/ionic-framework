@@ -31,14 +31,16 @@ export class Router implements ComponentInterface {
   private fragmentScrollToken = 0;
   /** Bumped by push(), popstate and cancelNavigation(), so a navigation waiting on its guards can tell it was superseded. */
   private navigationToken = 0;
-  /** Incremented by every `navigateToRouteId()` call, so a selection that started earlier can tell it was superseded. */
+  /** The `navigationToken` of the latest navigation that a guard blocked or `cancelNavigation()` cancelled. */
+  private stoppedToken?: number;
+  /** Bumped by navigateToRouteId() and cancelNavigation(), so a selection still reading its route can tell it was superseded or cancelled. */
   private routeIdToken = 0;
   /** The guards of the latest navigation, so a superseded one can wait for it to finish. */
   private latestGuards?: Promise<unknown>;
   /** The outlet of the latest `navigateToRouteId()` call. */
   private routeIdOutlet?: HTMLElement;
-  /** The outlet and navigation token of the latest `navigateToRouteId()` call that reached `push()`, until it settles. */
-  private routeIdNavigation?: { outlet: HTMLElement; token: number };
+  /** The outlet, route id and navigation token of the latest `navigateToRouteId()` call that reached `push()`, until it settles. */
+  private routeIdNavigation?: { outlet: HTMLElement; id: string; token: number };
   /** The `push()` navigation that is past its guards and updating the outlets, and the outlet that started it. */
   private writing?: { token: number; done: Promise<boolean>; outlet?: HTMLElement };
 
@@ -121,9 +123,12 @@ export class Router implements ComponentInterface {
       if (typeof canProceed === 'object') {
         segments = parsePath(canProceed.redirect).segments;
       } else {
+        this.stoppedToken = token;
         return false;
       }
     }
+    // This navigation is newer than the `push()` updating the outlets, so an outlet can no longer select its view again after it.
+    this.writing = undefined;
     const result = await this.writeNavStateRoot(segments, direction);
     if (result) {
       this.maybeScrollToFragment();
@@ -180,6 +185,7 @@ export class Router implements ComponentInterface {
       return false;
     }
     if (canProceed !== true && typeof canProceed !== 'object') {
+      this.stoppedToken = token;
       return false;
     }
     if (typeof canProceed === 'object') {
@@ -216,8 +222,7 @@ export class Router implements ComponentInterface {
   /**
    * Cancels the pending selection of `outlet` when it is still reading its route or waiting on its guards.
    * A selection of `outlet` already past its guards cannot be stopped, so this waits for it and resolves
-   * to `true` when it changed the view and no newer navigation or selection started, so the outlet selects
-   * its view again.
+   * to `true` when no newer navigation or selection started, so the outlet selects its view again.
    * Never cancels a newer `push()` or history navigation.
    *
    * @internal
@@ -228,21 +233,25 @@ export class Router implements ComponentInterface {
     if (this.routeIdOutlet === outlet) {
       this.routeIdToken++;
     }
-    const latest = this.routeIdNavigation;
-    if (latest?.outlet !== outlet || latest.token !== this.navigationToken) {
-      return false;
-    }
     const writing = this.writing?.outlet === outlet ? this.writing : undefined;
-    if (writing?.token !== latest.token) {
-      this.navigationToken++;
+    // When the latest navigation was blocked or cancelled, a selection still updating the view is the one to wait for.
+    if (this.stoppedToken !== this.navigationToken) {
+      const latest = this.routeIdNavigation;
+      if (latest?.outlet !== outlet || latest.token !== this.navigationToken) {
+        return false;
+      }
+      if (writing?.token !== latest.token) {
+        this.stoppedToken = ++this.navigationToken;
+      }
     }
     if (!writing) {
       return false;
     }
     const token = this.navigationToken;
     const routeIdToken = this.routeIdToken;
-    const changed = await writing.done;
-    return changed && token === this.navigationToken && routeIdToken === this.routeIdToken;
+    // The result is not checked: an earlier selection of the same view may have changed it already.
+    await writing.done;
+    return token === this.navigationToken && routeIdToken === this.routeIdToken;
   }
 
   /** Go back to previous page in the window.history. */
@@ -267,9 +276,10 @@ export class Router implements ComponentInterface {
    * through `setRouteId`.
    *
    * Resolves to `false` when the outlet is not part of the routed tree, when no route matches,
-   * when a required param of the matching route is missing, when the navigation is blocked or
-   * cancelled, when a guard or `ion-route-redirect` redirects to the page that is already showing,
-   * or when a newer navigation starts before this one finishes running its guards.
+   * when a required param of the matching route is missing, when the same selection is already
+   * waiting on its guards, when the navigation is blocked or cancelled, when a guard or
+   * `ion-route-redirect` redirects to the page that is already showing, or when a newer navigation
+   * starts before this one finishes running its guards.
    *
    * @internal
    */
@@ -283,6 +293,16 @@ export class Router implements ComponentInterface {
     // navigationToken is only bumped once push() runs, so a selection that cannot build a URL leaves a navigation waiting on its guards running.
     const navigationToken = this.navigationToken;
     this.routeIdOutlet = outlet;
+    // Drop a repeated selection while the first one is still waiting on its guards, so they don't run twice.
+    const latest = this.routeIdNavigation;
+    if (
+      latest?.outlet === outlet &&
+      latest.id === routeId.id &&
+      latest.token === navigationToken &&
+      this.writing?.token !== latest.token
+    ) {
+      return false;
+    }
     const { ids, overrideIndex } = await readNavState(window.document.body, { outlet, routeId });
     // Reading the outlets takes longer for some views, so a navigation requested later may already have started.
     if (routeIdToken !== this.routeIdToken || navigationToken !== this.navigationToken) {
@@ -322,7 +342,7 @@ export class Router implements ComponentInterface {
 
     const navigation = this.push(generatePath(chainToSegments(chain)!), direction);
     // push() bumps navigationToken before it awaits the guards.
-    const routeIdNavigation = { outlet, token: this.navigationToken };
+    const routeIdNavigation = { outlet, id: routeId.id, token: this.navigationToken };
     this.routeIdNavigation = routeIdNavigation;
     // A settled selection has nothing left to cancel.
     const settle = () => {
