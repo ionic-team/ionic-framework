@@ -2324,10 +2324,9 @@ describe('Routing', () => {
     ]);
   });
 
-  // Verifies fix for https://github.com/ionic-team/ionic-framework/issues/31999
-  const mountAfterRefresh = async (paths: string[]) => {
+  const mountAfterRefresh = async (paths: string[], customRoutes?: any[]) => {
     let navManager: any;
-    const routes = paths.map((path, index) => {
+    const routes = customRoutes ?? paths.map((path, index) => {
       const id = path.slice(1);
       const base = createPage(id);
       const component =
@@ -2439,6 +2438,7 @@ describe('Routing', () => {
     await navigateTo(router, '/home', () => router.back());
     await navigateTo(router, '/second', () => router.forward());
     expect(navManager.canGoBack()).toBe(true);
+    expect(navManager.getPreviousRouteInfos().map((r: any) => r.pathname)).toEqual(['/home']);
 
     await navigateTo(router, '/home', () => router.back());
     expect(currentRoute(navManager)).toEqual({
@@ -2456,5 +2456,113 @@ describe('Routing', () => {
       routerDirection: 'none'
     });
     expect(viewStack(wrapper)).toEqual([{ id: 'second', hidden: false }]);
+  });
+
+  // Verifies fix for https://github.com/ionic-team/ionic-framework/issues/31999
+  it('should keep location history aligned when jumping forward several pages after refresh and back', async () => {
+    const { router, navManager, wrapper } = await mountAfterRefresh(['/home', '/second', '/third']);
+
+    await navigateTo(router, '/home', () => router.go(-2));
+    await navigateTo(router, '/third', () => router.go(2));
+
+    // A leftover pushedByRoute would allow a swipe back that goes nowhere.
+    expect(navManager.canGoBack()).toBe(false);
+    expect(navManager.getCurrentRouteInfo().pushedByRoute).toBeUndefined();
+
+    await navigateTo(router, '/second', () => router.back());
+
+    expect(currentRoute(navManager)).toEqual({
+      pathname: '/second',
+      routerAction: 'pop',
+      routerDirection: 'none'
+    });
+    expect(viewStack(wrapper).filter(({ hidden }) => !hidden)).toEqual([
+      { id: 'second', hidden: false }
+    ]);
+
+    await navigateTo(router, '/home', () => router.back());
+    expect(navManager.getCurrentRouteInfo().pathname).toBe('/home');
+    expect(viewStack(wrapper).filter(({ hidden }) => !hidden)).toEqual([
+      { id: 'home', hidden: false }
+    ]);
+  });
+
+  // Verifies fix for https://github.com/ionic-team/ionic-framework/issues/31999
+  it('should show the page for the URL when going back past a forward jump after a refresh', async () => {
+    const { router, navManager, wrapper } = await mountAfterRefresh(['/home', '/second', '/third']);
+
+    await navigateTo(router, '/home', () => router.go(-2));
+    await navigateTo(router, '/third', () => router.go(2));
+    await navigateTo(router, '/home', () => router.push('/home'));
+    await navigateTo(router, '/second', () => router.push('/second'));
+    await navigateTo(router, '/home', () => router.back());
+    await navigateTo(router, '/third', () => router.back());
+    await navigateTo(router, '/second', () => router.back());
+
+    expect(navManager.getCurrentRouteInfo().pathname).toBe('/second');
+    expect(viewStack(wrapper).filter(({ hidden }) => !hidden)).toEqual([
+      { id: 'second', hidden: false }
+    ]);
+  });
+
+  // Removing a hash moves the position without adding an entry.
+  it('should keep location history when a hash is removed several times', async () => {
+    const { router, navManager } = await mountAfterRefresh(['/home', '/second', '/third']);
+
+    await navigateTo(router, '/home', () => router.go(-2));
+    await navigateTo(router, '/second', () => router.push('/second'));
+    for (let i = 0; i < 3; i++) {
+      await router.push('/second#details');
+      await router.push('/second');
+    }
+    await waitForRouter();
+    await navigateTo(router, '/third', () => router.push('/third'));
+    expect(navManager.canGoBack()).toBe(true);
+
+    await navigateTo(router, '/second', () => navManager.handleNavigateBack('/home'));
+    expect(navManager.getCurrentRouteInfo().pathname).toBe('/second');
+    expect(navManager.canGoBack()).toBe(true);
+  });
+
+  // Verifies fix for https://github.com/ionic-team/ionic-framework/issues/31999
+  it('should reset a tab to its root after a refresh and browser back', async () => {
+    const Tabs = {
+      components: { IonPage, IonTabs, IonTabBar, IonTabButton, IonRouterOutlet },
+      template: `
+        <IonPage data-pageid="tabs">
+          <IonTabs>
+            <IonRouterOutlet />
+            <IonTabBar slot="bottom">
+              <IonTabButton tab="tab1" href="/tabs/tab1">Tab 1</IonTabButton>
+            </IonTabBar>
+          </IonTabs>
+        </IonPage>
+      `
+    };
+
+    const { router, wrapper } = await mountAfterRefresh(
+      ['/home', '/tabs/tab1'],
+      [
+        { path: '/home', component: createPage('home') },
+        {
+          path: '/tabs/',
+          component: Tabs,
+          children: [
+            { path: 'tab1', component: createPage('tab1') },
+            { path: 'tab1/child', component: createPage('tab1-child') }
+          ]
+        }
+      ]
+    );
+
+    await navigateTo(router, '/home', () => router.back());
+    await navigateTo(router, '/tabs/tab1/child', () => router.push('/tabs/tab1/child'));
+
+    // Tapping the active tab resets it to its root.
+    await navigateTo(router, '/tabs/tab1', () =>
+      wrapper.findComponent(IonTabButton).trigger('click')
+    );
+
+    expect(viewStack(wrapper)).toContainEqual({ id: 'tab1', hidden: false });
   });
 });
