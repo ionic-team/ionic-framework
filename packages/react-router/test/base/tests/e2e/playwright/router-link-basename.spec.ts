@@ -8,7 +8,12 @@ import { ionPageVisible, withTestingMode } from './utils/test-utils';
  * under its own basename.
  */
 test.describe('Router Link Basename', () => {
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page }, testInfo) => {
+    testInfo.annotations.push({
+      type: 'issue',
+      description: 'https://github.com/ionic-team/ionic-framework/issues/32000',
+    });
+
     await page.goto(withTestingMode('/root-splat-sibling/feed'));
     await ionPageVisible(page, 'root-splat-sibling-feed');
   });
