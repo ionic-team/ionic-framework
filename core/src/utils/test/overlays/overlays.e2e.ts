@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import type { E2EPage } from '@utils/test/playwright';
 import { configs, test } from '@utils/test/playwright';
 
 /**
@@ -758,6 +759,280 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
 
       // Focus is restored to the input after the popover is dismissed
       await expect(input).toBeFocused();
+    });
+
+    const presentModal = async (page: E2EPage) => {
+      const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+      await page.locator('ion-modal').evaluate((el: HTMLIonModalElement) => el.present());
+      await ionModalDidPresent.next();
+    };
+
+    [
+      { name: 'link button', content: '<ion-button href="#" id="link">Link</ion-button>' },
+      { name: 'link item', content: '<ion-item href="#" id="link">Link</ion-item>' },
+    ].forEach(({ name, content }) => {
+      test(`should wrap focus into a ${name} at the end of the modal`, async ({ page, pageUtils }, testInfo) => {
+        testInfo.annotations.push({
+          type: 'issue',
+          description: 'FW-8188',
+        });
+
+        await page.setContent(
+          `
+          <ion-modal>
+            <button id="first">First</button>
+            ${content}
+          </ion-modal>
+        `,
+          config
+        );
+
+        const firstButton = page.locator('#first');
+        const link = page.locator('#link a');
+
+        await presentModal(page);
+        await firstButton.focus();
+
+        await pageUtils.pressKeys('Shift+Tab');
+        await expect(link).toBeFocused();
+
+        await pageUtils.pressKeys('Tab');
+        await expect(firstButton).toBeFocused();
+      });
+    });
+
+    [
+      {
+        name: 'a collapsed accordion',
+        content: `
+          <ion-accordion-group>
+            <ion-accordion>
+              <ion-item slot="header" id="last">Header</ion-item>
+              <div slot="content"><button>Hidden</button></div>
+            </ion-accordion>
+          </ion-accordion-group>
+        `,
+      },
+      {
+        name: 'a closed inline modal',
+        content: `
+          <button id="last">Last</button>
+          <ion-modal><button>Hidden</button></ion-modal>
+        `,
+      },
+    ].forEach(({ name, content }) => {
+      test(`should skip the content of ${name} when wrapping focus`, async ({ page, pageUtils }, testInfo) => {
+        testInfo.annotations.push({
+          type: 'issue',
+          description: 'FW-8187',
+        });
+
+        await page.setContent(
+          `
+          <ion-modal id="modal">
+            <button id="first">First</button>
+            ${content}
+          </ion-modal>
+        `,
+          config
+        );
+
+        const firstButton = page.locator('#first');
+        const lastButton = page.locator('#last button, button#last');
+
+        const ionModalDidPresent = await page.spyOnEvent('ionModalDidPresent');
+        await page.locator('#modal').evaluate((el: HTMLIonModalElement) => el.present());
+        await ionModalDidPresent.next();
+        await firstButton.focus();
+
+        await pageUtils.pressKeys('Shift+Tab');
+        await expect(lastButton).toBeFocused();
+
+        await pageUtils.pressKeys('Tab');
+        await expect(firstButton).toBeFocused();
+      });
+    });
+
+    test('should restore focus to a link button that opened the modal', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8188',
+      });
+
+      await page.setContent(
+        `
+        <ion-button href="#" id="open">Open</ion-button>
+        <ion-modal>
+          <button id="inside">Inside</button>
+        </ion-modal>
+      `,
+        config
+      );
+
+      const ionModalDidDismiss = await page.spyOnEvent('ionModalDidDismiss');
+
+      await page.locator('#open a').focus();
+      await presentModal(page);
+
+      await page.locator('ion-modal').evaluate((el: HTMLIonModalElement) => el.dismiss());
+      await ionModalDidDismiss.next();
+
+      await expect(page.locator('#open a')).toBeFocused();
+    });
+
+    test('should restore focus to a checkbox that opened the modal', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8187',
+      });
+
+      await page.setContent(
+        `
+        <ion-checkbox id="open">Open</ion-checkbox>
+        <ion-modal>
+          <button id="inside">Inside</button>
+        </ion-modal>
+      `,
+        config
+      );
+
+      const ionModalDidDismiss = await page.spyOnEvent('ionModalDidDismiss');
+      const checkbox = page.locator('#open');
+
+      await checkbox.focus();
+      await presentModal(page);
+
+      await page.locator('ion-modal').evaluate((el: HTMLIonModalElement) => el.dismiss());
+      await ionModalDidDismiss.next();
+
+      await expect(checkbox).toBeFocused();
+    });
+
+    test('should return focus to a checkbox in the modal when a toast is focused', async ({ page }, testInfo) => {
+      testInfo.annotations.push({
+        type: 'issue',
+        description: 'FW-8187',
+      });
+
+      await page.setContent(
+        `
+        <ion-modal>
+          <ion-checkbox id="show-toast">Show toast</ion-checkbox>
+          <ion-toast trigger="show-toast"></ion-toast>
+        </ion-modal>
+
+        <script>
+          document.querySelector('ion-toast').buttons = ['Ok'];
+        </script>
+      `,
+        config
+      );
+
+      const checkbox = page.locator('#show-toast');
+      const toastButton = page.locator('ion-toast button');
+      const ionToastDidPresent = await page.spyOnEvent('ionToastDidPresent');
+
+      await presentModal(page);
+
+      await checkbox.click();
+      await ionToastDidPresent.next();
+      await expect(checkbox).toBeFocused();
+
+      // Focusing the toast returns focus to the last focused element in the modal
+      await toastButton.click();
+      await expect(checkbox).toBeFocused();
+    });
+
+    test.describe('ion-item that cannot take focus but draws the indicator for a slotted control', () => {
+      test('should skip the item and wrap to the select with Tab', async ({ page, pageUtils }, testInfo) => {
+        testInfo.annotations.push({
+          type: 'issue',
+          description: 'FW-8187',
+        });
+
+        await page.setContent(
+          `
+          <ion-modal>
+            <ion-item>
+              <ion-select label="Fruit"><ion-select-option value="apple">Apple</ion-select-option></ion-select>
+            </ion-item>
+            <button id="last">Last</button>
+          </ion-modal>
+        `,
+          config
+        );
+
+        const select = page.locator('ion-select button');
+        const lastButton = page.locator('#last');
+
+        await presentModal(page);
+        await lastButton.focus();
+
+        await pageUtils.pressKeys('Tab');
+        await expect(select).toBeFocused();
+
+        await pageUtils.pressKeys('Shift+Tab');
+        await expect(lastButton).toBeFocused();
+      });
+
+      test('should wrap past both ends when the first and last content are items', async ({
+        page,
+        pageUtils,
+      }, testInfo) => {
+        testInfo.annotations.push({
+          type: 'issue',
+          description: 'FW-8187',
+        });
+
+        await page.setContent(
+          `
+          <ion-modal>
+            <ion-item><ion-checkbox id="first">First</ion-checkbox></ion-item>
+            <ion-item><ion-checkbox id="last">Last</ion-checkbox></ion-item>
+          </ion-modal>
+        `,
+          config
+        );
+
+        const firstCheckbox = page.locator('#first');
+        const lastCheckbox = page.locator('#last');
+
+        await presentModal(page);
+
+        // present() focuses the modal wrapper, so the first Tab goes to the first descendant
+        await pageUtils.pressKeys('Tab');
+        await expect(firstCheckbox).toBeFocused();
+
+        await pageUtils.pressKeys('Shift+Tab');
+        await expect(lastCheckbox).toBeFocused();
+
+        await pageUtils.pressKeys('Tab');
+        await expect(firstCheckbox).toBeFocused();
+      });
+
+      test('should keep a clickable item and an item with a tabindex as tab stops', async ({ page, pageUtils }) => {
+        await page.setContent(
+          `
+          <ion-modal>
+            <ion-item tabindex="0" id="tabbable"><ion-checkbox>Agree</ion-checkbox></ion-item>
+            <ion-item button id="clickable">Clickable</ion-item>
+          </ion-modal>
+        `,
+          config
+        );
+
+        const tabbableItem = page.locator('#tabbable');
+        const clickableItem = page.locator('#clickable button');
+
+        await presentModal(page);
+        await clickableItem.focus();
+
+        await pageUtils.pressKeys('Tab');
+        await expect(tabbableItem).toBeFocused();
+
+        await pageUtils.pressKeys('Shift+Tab');
+        await expect(clickableItem).toBeFocused();
+      });
     });
   });
 });
