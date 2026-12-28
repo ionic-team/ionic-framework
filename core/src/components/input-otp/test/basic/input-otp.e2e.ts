@@ -829,6 +829,20 @@ configs({ modes: ['ios'] }).forEach(({ title, config }) => {
       await expect(inputBoxes.nth(2)).toBeFocused();
     });
 
+    test('should shift the values to the right when typing in the 1st box after pasting 2 digits', async ({ page }) => {
+      await page.setContent(`<ion-input-otp>Description</ion-input-otp>`, config);
+
+      const firstInput = page.locator('ion-input-otp input').first();
+      await firstInput.focus();
+      await simulatePaste(firstInput, '12');
+
+      await firstInput.focus();
+      await page.keyboard.type('9');
+
+      const inputOtp = page.locator('ion-input-otp');
+      await verifyInputValues(inputOtp, ['9', '1', '2', '']);
+    });
+
     test('should paste text into all input boxes when pasting 4 digits', async ({ page }) => {
       await page.setContent(`<ion-input-otp>Description</ion-input-otp>`, config);
 

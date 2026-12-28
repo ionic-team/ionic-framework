@@ -153,10 +153,10 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
   /** Whether this outlet was previously in scope. */
   private wasInScope = true;
   /**
-   * Track the last transition's entering and leaving view IDs to prevent
-   * duplicate transitions during rapid navigation (e.g., Navigate redirects)
+   * Track the last transition's entering and leaving view IDs, plus the entering IonPage, to
+   * prevent duplicate transitions during rapid navigation (e.g., Navigate redirects)
    */
-  private lastTransition?: { enteringId: string; leavingId?: string };
+  private lastTransition?: { enteringId: string; leavingId?: string; enteringEl?: HTMLElement };
   /**
    * Views that have been explicitly kept alive by the pop-preserve logic
    * (shouldPreserveLeavingView) so a future forward-pop can restore their React
@@ -184,6 +184,12 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
    * by a stale animated commit that raced with a newer non-animated transition.
    */
   private transitionEnteringElement?: HTMLElement;
+  /** A swapped-in page waiting for its deferred enter events. */
+  private pendingSwappedInPage?: { element: HTMLElement; timeout: ReturnType<typeof setTimeout> };
+  /** The page whose `commit()` is running. */
+  private committingElement?: HTMLElement;
+  /** A back button state that arrived for the committing page while its commit was running. */
+  private pendingCanGoBack?: { element: HTMLElement; canGoBack: boolean };
 
   constructor(props: StackManagerProps) {
     super(props);
@@ -487,6 +493,28 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
   }
 
   /**
+   * Fires the enter events for a page swapped into a view without a transition.
+   * Deferred because the page registers before it attaches its listeners, and
+   * `useIonViewWillEnter` callbacks register in an effect after that.
+   */
+  private fireSwappedInPageEnterEvents(enteringEl: HTMLElement): void {
+    if (this.pendingSwappedInPage) {
+      clearTimeout(this.pendingSwappedInPage.timeout);
+    }
+    const timeout = setTimeout(() => {
+      if (this.pendingSwappedInPage?.timeout === timeout) {
+        this.pendingSwappedInPage = undefined;
+      }
+      if (!enteringEl.isConnected) {
+        return;
+      }
+      dispatchLifecycleEvent(enteringEl, LIFECYCLE_WILL_ENTER);
+      dispatchLifecycleEvent(enteringEl, LIFECYCLE_DID_ENTER);
+    });
+    this.pendingSwappedInPage = { element: enteringEl, timeout };
+  }
+
+  /**
    * Handles transition when entering view has ion-page element ready.
    */
   private handleReadyEnteringView(
@@ -498,11 +526,13 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
     const routePath = enteringViewItem.reactElement?.props?.path as string | undefined;
     const isParameterizedRoute = routePath ? routePath.includes(':') : false;
     const isWildcardContainerRoute = routePath ? routePath.endsWith('/*') : false;
+    const isBareSplatRoute = routePath === '*';
 
-    // Handle same-view transitions (parameterized routes like /user/:id or container routes like /tabs/*)
-    // When entering === leaving, the view is already visible - skip transition to prevent flash
+    // Handle same-view transitions (parameterized routes like /user/:id, container routes like /tabs/*,
+    // or a bare * catch-all). When entering === leaving, skip the transition to prevent a flash, and
+    // reveal the page directly in case it was just swapped into the view.
     if (enteringViewItem === leavingViewItem) {
-      if (isParameterizedRoute || isWildcardContainerRoute) {
+      if (isParameterizedRoute || isWildcardContainerRoute || isBareSplatRoute) {
         const updatedMatch = matchComponent(
           enteringViewItem.reactElement,
           routeInfo.pathname,
@@ -515,8 +545,20 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
 
         const enteringEl = enteringViewItem.ionPageElement;
         if (enteringEl) {
+          /**
+           * A page that is still invisible was just swapped into this view (e.g. a splat route
+           * rendering <Routes>), so it has not had its enter events. Skip it if a transitionPage
+           * call already owns it, since that commit fires them.
+           */
+          const isSwappedInPage =
+            enteringEl.classList.contains('ion-page-invisible') && enteringEl !== this.transitionEnteringElement;
+
           showIonPageElement(enteringEl);
           enteringEl.classList.remove('ion-page-invisible');
+
+          if (isSwappedInPage) {
+            this.fireSwappedInPageEnterEvents(enteringEl);
+          }
 
           // Maintain can-go-back state since we skip transitionPage/commit.
           // Without this, the back button disappears on re-navigation to a
@@ -525,6 +567,12 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
             enteringEl.classList.add('can-go-back');
           } else {
             enteringEl.classList.remove('can-go-back');
+          }
+
+          // A commit still running for this page was started with older route info, and its
+          // transition may set the back button after this, so re-apply this one once it resolves.
+          if (enteringEl === this.committingElement) {
+            this.pendingCanGoBack = { element: enteringEl, canGoBack: !!routeInfo.pushedByRoute };
           }
         }
 
@@ -582,14 +630,18 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
     const currentTransition = {
       enteringId: enteringViewItem.id,
       leavingId: leavingViewItem?.id,
+      enteringEl: enteringViewItem.ionPageElement,
     };
 
+    // A view can swap in a new IonPage while keeping its id (e.g. a splat route rendering
+    // <Routes>), so compare the element too or the new page is skipped and stays invisible.
     const isDuplicateTransition =
       leavingViewItem &&
       this.lastTransition &&
       this.lastTransition.leavingId &&
       this.lastTransition.enteringId === currentTransition.enteringId &&
-      this.lastTransition.leavingId === currentTransition.leavingId;
+      this.lastTransition.leavingId === currentTransition.leavingId &&
+      this.lastTransition.enteringEl === currentTransition.enteringEl;
 
     // Skip if transition already performed (e.g., via swipe gesture)
     if (enteringWasVisible && leavingIsHidden && isDuplicateTransition) {
@@ -1210,6 +1262,10 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
       clearTimeout(this.outOfScopeUnmountTimeout);
       this.outOfScopeUnmountTimeout = undefined;
     }
+    if (this.pendingSwappedInPage) {
+      clearTimeout(this.pendingSwappedInPage.timeout);
+      this.pendingSwappedInPage = undefined;
+    }
     this.waitingForIonPage = false;
     this.preservedViewItems.clear();
     this.clearSwipeRevealedView();
@@ -1758,7 +1814,15 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
 
       const timeoutMs = 5000;
       const timeoutPromise = new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), timeoutMs));
+      this.committingElement = enteringEl;
       const result = await Promise.race([commitPromise.then(() => 'done' as const), timeoutPromise]);
+      if (this.committingElement === enteringEl) {
+        this.committingElement = undefined;
+      }
+      if (this.pendingCanGoBack?.element === enteringEl) {
+        enteringEl.classList.toggle('can-go-back', this.pendingCanGoBack.canGoBack);
+        this.pendingCanGoBack = undefined;
+      }
 
       // Bail out if the component unmounted during the commit animation
       if (!this._isMounted) return;
@@ -1794,6 +1858,12 @@ export class StackManager extends React.PureComponent<StackManagerProps> {
 
     if (enteringViewItem && enteringViewItem.ionPageElement && this.routerOutletElement) {
       this.transitionEnteringElement = enteringViewItem.ionPageElement;
+
+      // This commit fires the enter events, so a deferred dispatch for the same page would repeat them.
+      if (this.pendingSwappedInPage?.element === enteringViewItem.ionPageElement) {
+        clearTimeout(this.pendingSwappedInPage.timeout);
+        this.pendingSwappedInPage = undefined;
+      }
 
       if (leavingViewItem && leavingViewItem.ionPageElement && enteringViewItem === leavingViewItem) {
         // Clone page for same-view transitions (e.g., /user/1 → /user/2)

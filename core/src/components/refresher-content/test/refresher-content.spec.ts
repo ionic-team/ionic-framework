@@ -3,6 +3,7 @@ import { newSpecPage } from '@stencil/core/testing';
 import { caretBackSharp } from 'ionicons/icons';
 
 import { config } from '../../../global/config';
+import { initialize } from '../../../global/ionic-global';
 import { RefresherContent } from '../refresher-content';
 
 describe('refresher-content: custom html', () => {
@@ -84,5 +85,24 @@ describe('refresher-content: arrow icon', () => {
     const arrowIcon = await newArrowIcon();
 
     expect(arrowIcon.getAttribute('icon')).toBe('custom-arrow-icon');
+  });
+});
+
+describe('refresher-content: pulling icon', () => {
+  afterEach(() => {
+    // Restore the default mode so later tests do not run in ios.
+    initialize();
+  });
+  it('should show an arrow when the ios native refresher is not supported', async () => {
+    // The spec environment has no rubber band scrolling support.
+    initialize({ mode: 'ios' });
+    const page = await newSpecPage({
+      components: [RefresherContent],
+      html: `<ion-refresher-content></ion-refresher-content>`,
+    });
+
+    const pullingIcon = page.body.querySelector('.refresher-pulling-icon')!;
+    expect(pullingIcon.querySelector('ion-icon')).not.toBe(null);
+    expect(pullingIcon.querySelector('ion-spinner')).toBe(null);
   });
 });

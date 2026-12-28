@@ -26,7 +26,11 @@ describe('Click Controller', () => {
   let nativeInput: HTMLInputElement;
   let controller: ClickController;
 
-  // The target of every click that was allowed to reach the document.
+  /**
+   * The original target of every click that was allowed to reach the document.
+   * A click from inside a shadow root reaches the document with the host as its
+   * `target`, so the original target is read from `composedPath()`.
+   */
   let propagated: string[];
 
   const click = (target: Element) => target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -60,7 +64,7 @@ describe('Click Controller', () => {
     host.append(slotted, nativeInput);
     document.body.appendChild(host);
 
-    document.addEventListener('click', (ev) => propagated.push((ev.target as Element).id));
+    document.addEventListener('click', (ev) => propagated.push((ev.composedPath()[0] as Element).id));
   });
 
   afterEach(() => {

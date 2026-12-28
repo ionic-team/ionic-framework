@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from '@ionic/vue-router';
 import { RouteRecordRaw } from 'vue-router';
 import Home from '@/views/Home.vue'
+import LateRenderDelayed from '@/views/late-render/LateRenderDelayed.vue';
 import { DelayGuard } from '@/guards/Delay';
 
 const routes: Array<RouteRecordRaw> = [
@@ -257,6 +258,23 @@ const routes: Array<RouteRecordRaw> = [
         ]
       }
     ]
+  },
+  {
+    path: '/late-render/a',
+    component: () => import('@/views/late-render/LateRenderPage.vue')
+  },
+  {
+    path: '/late-render/b',
+    component: () => import('@/views/late-render/LateRenderPage.vue')
+  },
+  {
+    path: '/late-render/c',
+    component: () => import('@/views/late-render/LateRenderPage.vue')
+  },
+  {
+    path: '/late-render/delayed',
+    // Loaded up front so a quick second push can't cancel this navigation.
+    component: LateRenderDelayed
   },
   {
     path: '/tab-lifecycle-outside',

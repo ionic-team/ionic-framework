@@ -10,6 +10,7 @@
     <link href="../../../../../css/ionic.bundle.css" rel="stylesheet" />
     <link href="../../../../../scripts/testing/styles.css" rel="stylesheet" />
     <script src="../../../../../scripts/testing/scripts.js"></script>
+    <script src="../../../../../scripts/testing/emulate-legacy-safari.js"></script>
     <script nomodule src="../../../../../dist/ionic/ionic.js"></script>
     <script type="module" src="../../../../../dist/ionic/ionic.esm.js"></script>
     <style>
@@ -75,37 +76,6 @@
     </ion-app>
 
     <script type="module">
-      /**
-       * Replaces the item's shadow styles with a copy that has every `:dir()`
-       * and `:host-context()` rule removed, so only this instance is affected.
-       */
-      const emulateLegacySafari = (item) => {
-        const shadowRoot = item.shadowRoot;
-        const styleEls = [...shadowRoot.querySelectorAll('style')];
-        const sources = [...shadowRoot.adoptedStyleSheets, ...styleEls.map((el) => el.sheet)];
-        const text = sources.map((sheet) => [...sheet.cssRules].map((rule) => rule.cssText).join('\n')).join('\n');
-
-        const sheet = new CSSStyleSheet();
-        sheet.replaceSync(text);
-
-        const dropDirRules = (list) => {
-          for (let i = list.cssRules.length - 1; i >= 0; i--) {
-            const rule = list.cssRules[i];
-            if (rule instanceof CSSSupportsRule && rule.conditionText.includes(':dir(')) {
-              list.deleteRule(i);
-            } else if (rule instanceof CSSStyleRule && /:dir\(|:host-context\(/.test(rule.selectorText)) {
-              list.deleteRule(i);
-            } else if (rule.cssRules) {
-              dropDirRules(rule);
-            }
-          }
-        };
-        dropDirRules(sheet);
-
-        styleEls.forEach((el) => el.remove());
-        shadowRoot.adoptedStyleSheets = [sheet];
-      };
-
       const measure = (item) => {
         const shadowRoot = item.shadowRoot;
         const native = getComputedStyle(shadowRoot.querySelector('.item-native'));

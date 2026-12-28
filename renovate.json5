@@ -30,6 +30,20 @@
       allowedVersions: ["<=0.5.3"]
     },
     {
+      /**
+       * typescript-eslint 8.x only supports TypeScript below 6.1.0, so npm
+       * cannot install TypeScript 7 in core alongside the linter. This keeps
+       * core on TypeScript 6 until typescript-eslint supports TypeScript 7.
+       * Other packages, such as migrate, do not use typescript-eslint and
+       * can still update.
+       */
+      matchPackageNames: ["typescript"],
+      matchFileNames: [
+        "core/package.json"
+      ],
+      allowedVersions: "<6.1.0"
+    },
+    {
       matchPackagePatterns: ["@capacitor/core", "@capacitor/keyboard", "@capacitor/haptics", "@capacitor/status-bar"],
       groupName: "capacitor",
       matchFileNames: [
