@@ -1,9 +1,11 @@
 import { doc } from '@utils/browser';
 import {
+  isFocusableAndRendered,
   expandShadowFormControls,
   focusFirstDescendant,
   focusLastDescendant,
   focusableQueryString,
+  getElementToFocus,
 } from '@utils/focus-trap';
 import type { BackButtonEvent } from '@utils/hardware-back-button';
 import { addCloseWatcherCondition, shouldUseCloseWatcher, updateCloseWatcher } from '@utils/hardware-back-button';
@@ -63,8 +65,11 @@ const OVERLAY_FOCUS_TRAP_SELECTOR = 'ion-alert,ion-action-sheet,ion-loading,ion-
  * inside an overlay. Components mark their elements with these `data-*`
  * attributes, which the trap reads, to control how Tab moves through them.
  * This keeps private component class names (e.g. `.modal-handle`,
- * `.action-sheet-button`) out of the trap, so changing a component does
- *  not silently break Tab order.
+ * `.action-sheet-button`) out of the trap. The one exception is
+ * `isFocusableAndRendered`, which skips a shadow host with no `tabindex`
+ * and nothing focusable in its shadow root, and any match that is not
+ * rendered, so changing a component's shadow DOM or layout can change
+ * whether it is a tab stop.
  *
  * - `data-focus-ignore`: skip this element as a tab stop.
  * - `data-focus-order`: explicit numeric placement in the tab sequence.
@@ -302,13 +307,7 @@ const isOverlayHidden = (overlay: Element) => overlay.classList.contains('overla
  * the host element itself.
  */
 const focusElementInOverlay = (hostToFocus: HTMLElement | null | undefined, overlay: HTMLIonOverlayElement) => {
-  let elementToFocus = hostToFocus;
-
-  const shadowRoot = hostToFocus?.shadowRoot;
-  if (shadowRoot) {
-    // If there are no inner focusable elements, just focus the host element.
-    elementToFocus = shadowRoot.querySelector<HTMLElement>(focusableQueryString) || hostToFocus;
-  }
+  const elementToFocus = hostToFocus ? getElementToFocus(hostToFocus) : null;
 
   if (elementToFocus) {
     focusRedirectedElement(elementToFocus);
@@ -556,11 +555,9 @@ const connectListeners = (doc: Document) => {
         ];
 
         /**
-         * Some elements match `focusableQueryString` but are not
-         * intended tab stops (e.g. the `ion-item` wrappers a select
-         * modal renders around its options). Components opt these out
-         * with `data-focus-ignore` so Tab can move between the real
-         * controls.
+         * Some elements can take focus but are not intended tab stops.
+         * Components opt these out with `data-focus-ignore` so Tab can
+         * move between the real controls.
          */
         allFocusable = allFocusable.filter((el) => !el.matches(FOCUS_IGNORE_SELECTOR));
 
@@ -573,13 +570,20 @@ const connectListeners = (doc: Document) => {
         allFocusable = expandShadowFormControls(allFocusable);
 
         /**
+         * Drop elements that cannot take focus or are not rendered, such
+         * as an `ion-item` that carries `ion-focusable` on behalf of its
+         * control, a button inside a collapsed accordion, or a slotted
+         * button with `display: none`. This runs after the expansion
+         * above, which re-lists a control's shadow and slotted tab stops.
+         */
+        allFocusable = allFocusable.filter(isFocusableAndRendered);
+
+        /**
          * A roving-focus group is a single tab stop: only its currently
          * tabbable member (`tabIndex >= 0`) participates. Other
-         * focusables inside the group are not independent tab stops —
-         * this includes inactive members and focusable wrappers such as
-         * the `ion-item` that carries `ion-focusable` on behalf of a
-         * radio. Drop them so Tab moves between the group and the
-         * surrounding controls (e.g. the handle), not into the wrappers.
+         * matches inside the group are not independent tab stops. Drop
+         * them so Tab moves between the group and the surrounding
+         * controls (e.g. the handle).
          */
         allFocusable = allFocusable.filter((el) => !isRovingFocusItem(el) || el.tabIndex >= 0);
 
@@ -634,19 +638,6 @@ const connectListeners = (doc: Document) => {
 
         ev.preventDefault();
 
-        // Helper to focus an element, handling shadow DOM properly
-        const focusElement = (element: HTMLElement) => {
-          const shadowRoot = element.shadowRoot;
-          if (shadowRoot) {
-            const innerFocusable = shadowRoot.querySelector<HTMLElement>(focusableQueryString);
-            if (innerFocusable && typeof (element as any).setFocus !== 'function') {
-              focusVisibleElement(innerFocusable);
-              return;
-            }
-          }
-          focusVisibleElement(element);
-        };
-
         let nextIndex: number;
         if (ev.shiftKey) {
           // Shift+Tab: previous element, wrap to last if at first
@@ -684,7 +675,7 @@ const connectListeners = (doc: Document) => {
           }
         }
 
-        focusElement(focusTarget);
+        focusVisibleElement(getElementToFocus(focusTarget));
       },
       true
     );
@@ -1037,11 +1028,7 @@ const restoreElementFocus = async (overlayEl: any, keyboardClose?: boolean) => {
     previousElement.blur();
   }
 
-  const shadowRoot = previousElement?.shadowRoot;
-  if (shadowRoot) {
-    // If there are no inner focusable elements, just focus the host element.
-    previousElement = shadowRoot.querySelector(focusableQueryString) || previousElement;
-  }
+  previousElement = getElementToFocus(previousElement);
 
   await overlayEl.onDidDismiss();
 
