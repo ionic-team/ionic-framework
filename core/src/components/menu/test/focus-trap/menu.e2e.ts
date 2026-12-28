@@ -98,7 +98,8 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
     });
 
     const openMenu = async (page: E2EPage, content: string, { withBefore = true } = {}) => {
-      // Focusable elements around the menu (the one before it is optional), so Tab and Shift+Tab leave it and trigger the trap.
+      // #outside lets Tab leave the menu and run the trap.
+      // #before is optional, so Shift+Tab is tested with and without an element before the menu.
       await page.setContent(
         `
         <ion-app>
@@ -135,6 +136,28 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await expect(page.locator('#first')).toBeFocused();
     });
 
+    [
+      { name: 'something', withBefore: true },
+      { name: 'nothing', withBefore: false },
+    ].forEach(({ name, withBefore }) => {
+      test(`should wrap Shift+Tab from the menu to the last element when ${name} comes before the menu`, async ({
+        page,
+        pageUtils,
+      }, testInfo) => {
+        testInfo.annotations.push({
+          type: 'issue',
+          description: 'FW-8187',
+        });
+
+        await openMenu(page, '<button id="first">First</button><button id="last">Last</button>', { withBefore });
+        await expect(page.locator('ion-menu')).toBeFocused();
+
+        await pageUtils.pressKeys('Shift+Tab');
+
+        await expect(page.locator('#last')).toBeFocused();
+      });
+    });
+
     test('should wrap Shift+Tab from the start of the menu to the last element', async ({ page, pageUtils }) => {
       await openMenu(page, '<button id="first">First</button><button id="last">Last</button>');
 
@@ -144,23 +167,6 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
       await expect(page.locator('ion-menu')).toBeFocused();
 
       await pageUtils.pressKeys('Shift+Tab');
-      await expect(page.locator('#last')).toBeFocused();
-    });
-
-    test('should wrap Shift+Tab to the last element when nothing comes before the menu', async ({
-      page,
-      pageUtils,
-    }, testInfo) => {
-      testInfo.annotations.push({
-        type: 'issue',
-        description: 'FW-8187',
-      });
-
-      await openMenu(page, '<button id="first">First</button><button id="last">Last</button>', { withBefore: false });
-      await expect(page.locator('ion-menu')).toBeFocused();
-
-      await pageUtils.pressKeys('Shift+Tab');
-
       await expect(page.locator('#last')).toBeFocused();
     });
 
@@ -204,14 +210,14 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, config }) => 
         description: 'FW-8187',
       });
 
-      // Neither the item nor the chip can take focus, so both are skipped.
+      // The disabled checkbox is not matched by the focusable query, so its item is the last match.
       await openMenu(
         page,
         `
         <button id="first">First</button>
         <button id="last">Last</button>
         <ion-item>
-          <ion-chip>Chip</ion-chip>
+          <ion-checkbox disabled>Agree</ion-checkbox>
         </ion-item>
       `
       );

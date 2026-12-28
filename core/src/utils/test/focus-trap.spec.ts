@@ -125,6 +125,22 @@ describe('focusFirstDescendant and focusLastDescendant', () => {
     expect(buttons[1].focus).toHaveBeenCalled();
   });
 
+  it('should focus the fallback when no descendant is rendered', () => {
+    const container = document.createElement('div');
+    const fallback = document.createElement('div');
+    fallback.focus = jest.fn();
+    const button = document.createElement('button');
+    button.focus = jest.fn();
+    button.checkVisibility = () => false;
+    container.appendChild(button);
+
+    focusFirstDescendant(container, fallback);
+    focusLastDescendant(container, fallback);
+
+    expect(button.focus).not.toHaveBeenCalled();
+    expect(fallback.focus).toHaveBeenCalledTimes(2);
+  });
+
   it('should keep a descendant when checkVisibility is not supported', () => {
     const container = document.createElement('div');
     const button = document.createElement('button');
