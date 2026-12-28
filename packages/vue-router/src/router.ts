@@ -759,7 +759,27 @@ export const createIonRouter = (
        */
       const isReplacing =
         historySize === historyDiff && historySize > 0 && action === "replace";
-      if (historySize > historyDiff || isReplacing) {
+
+      /**
+       * Removing a hash moves the position without adding an entry, so
+       * `historySize` can't be used here and pushes (no delta) are skipped.
+       */
+      const lastPosition = locationHistory.last()?.position;
+      const isPastLastEntry =
+        delta !== undefined &&
+        lastPosition !== undefined &&
+        currentHistoryPosition > lastPosition + 1;
+
+      if (historyDiff < 0 || isPastLastEntry) {
+        /**
+         * We don't track what's around this entry (e.g. it's from before a
+         * page refresh), so start over from here. `add` alone would leave
+         * stale tab stacks, which sends `resetTab` to the wrong page.
+         */
+        routeInfo.pushedByRoute = undefined;
+        locationHistory.clearHistory();
+        locationHistory.add(routeInfo);
+      } else if (historySize > historyDiff || isReplacing) {
         /**
          * When navigating back through the history,
          * if users then push a new route the future
