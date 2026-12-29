@@ -770,6 +770,7 @@ export class Range implements ComponentInterface {
       ratioLower,
       ratioUpper,
       pinFormatter,
+      hasLabel,
       inheritedAttributes,
     } = this;
 
@@ -923,6 +924,7 @@ export class Range implements ComponentInterface {
           handleKeyboard,
           min,
           max,
+          hasLabel,
           inheritedAttributes,
           onKnobFocus: this.onKnobFocus,
           onKnobBlur: this.onKnobBlur,
@@ -947,6 +949,7 @@ export class Range implements ComponentInterface {
             handleKeyboard,
             min,
             max,
+            hasLabel,
             inheritedAttributes,
             onKnobFocus: this.onKnobFocus,
             onKnobBlur: this.onKnobBlur,
@@ -1019,8 +1022,9 @@ export class Range implements ComponentInterface {
           'range-value-max': valueAtMax,
         })}
       >
-        <label class="range-wrapper" id="range-label">
+        <label class="range-wrapper">
           <div
+            id="range-label"
             class={{
               'label-text-wrapper': true,
               'label-text-wrapper-hidden': !hasLabel,
@@ -1030,9 +1034,10 @@ export class Range implements ComponentInterface {
             {label !== undefined ? <div class="label-text">{label}</div> : <slot name="label"></slot>}
           </div>
           <div class="native-wrapper">
-            <slot name="start"></slot>
+            {/* Spread because Stencil's types don't allow `id` on a slot */}
+            <slot name="start" {...{ id: 'range-start' }}></slot>
             {this.renderRangeSlider()}
-            <slot name="end"></slot>
+            <slot name="end" {...{ id: 'range-end' }}></slot>
           </div>
         </label>
       </Host>
@@ -1055,6 +1060,7 @@ interface RangeKnob {
   activated: boolean;
   pin: boolean;
   pinFormatter: PinFormatter;
+  hasLabel: boolean;
   inheritedAttributes: Attributes;
   handleKeyboard: (name: RangeKnobName, isIncrease: boolean) => void;
   onKnobFocus: (knob: RangeKnobName) => void;
@@ -1081,6 +1087,7 @@ const renderKnob = (
     pin,
     handleKeyboard,
     pinFormatter,
+    hasLabel,
     inheritedAttributes,
     onKnobFocus,
     onKnobBlur,
@@ -1100,6 +1107,9 @@ const renderKnob = (
 
   // The aria label should be preferred over visible text if both are specified
   const ariaLabel = inheritedAttributes['aria-label'];
+
+  // The `<label>` also contains the knobs, so referencing it would add their values to the name
+  const labelledBy = hasLabel ? 'range-label' : 'range-start range-end';
 
   return (
     <div
@@ -1147,7 +1157,7 @@ const renderKnob = (
       role="slider"
       tabindex={disabled ? -1 : 0}
       aria-label={ariaLabel !== undefined ? ariaLabel : null}
-      aria-labelledby={ariaLabel === undefined ? 'range-label' : null}
+      aria-labelledby={ariaLabel === undefined ? labelledBy : null}
       aria-valuemin={min}
       aria-valuemax={max}
       aria-disabled={disabled ? 'true' : null}
