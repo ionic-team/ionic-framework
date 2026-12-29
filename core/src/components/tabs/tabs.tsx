@@ -137,11 +137,7 @@ export class Tabs implements NavOutlet {
         .cancelNavigation(this.el)
         .then((replaced) => replaced && this.selectedTab !== selectedTab && this.select(selectedTab));
       // While the router is still showing this tab, a page that awaits this call would block the update it waits for.
-      if (this.transitioning) {
-        reselected.catch(() => undefined);
-        return false;
-      }
-      return reselected;
+      return this.transitioning ? false : reselected;
     }
     if (!this.shouldSwitch(selectedTab)) {
       return false;
