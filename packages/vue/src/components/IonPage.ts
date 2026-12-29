@@ -1,16 +1,12 @@
-import {
-  h,
-  defineComponent,
-  normalizeClass,
-  onMounted,
-  onUpdated,
-  ref,
-} from "vue";
+import { h, defineComponent, onMounted } from "vue";
 
-const parseClasses = (value: unknown): string[] => {
-  const normalized = normalizeClass(value);
-  return normalized ? normalized.split(/\s+/).filter(Boolean) : [];
-};
+/**
+ * Skips `ion-page` so a class change never removes it.
+ */
+const parseClasses = (value: unknown): string[] =>
+  typeof value === "string"
+    ? value.split(/\s+/).filter((cls) => cls && cls !== "ion-page")
+    : [];
 
 export const IonPage = /*@__PURE__*/ defineComponent({
   name: "IonPage",
@@ -19,44 +15,54 @@ export const IonPage = /*@__PURE__*/ defineComponent({
     registerIonPage: { type: Function, default: () => {} },
   },
   setup(props, { attrs, slots }) {
-    const ionPage = ref<HTMLElement>();
-    const initialUserClasses = parseClasses(attrs.class);
-    const initialClass = [
-      "ion-page",
-      ...initialUserClasses.filter((cls) => cls !== "ion-page"),
-    ].join(" ");
-    let currentUserClasses = initialUserClasses;
-    let pendingUserClasses = initialUserClasses;
+    let ionPage: HTMLElement | undefined;
+    let currentUserClasses = parseClasses(attrs.class);
 
-    onMounted(() => props.registerIonPage(ionPage.value));
+    /**
+     * This can't change after the first render, or Vue rewrites `className` and
+     * wipes the classes Ionic adds to the element, like `can-go-back`.
+     * That's also why `inheritAttrs` is off.
+     */
+    const initialClass = ["ion-page", ...currentUserClasses].join(" ");
 
-    onUpdated(() => {
-      const el = ionPage.value;
+    /**
+     * Runs as a function ref because `onUpdated` is too late: post-flush
+     * watchers and child `updated` hooks would still see the old classes.
+     */
+    const syncUserClasses = (el: unknown) => {
       if (!el) {
         return;
       }
 
+      ionPage = el as HTMLElement;
+      const userClasses = parseClasses(attrs.class);
+
+      /**
+       * Only touch classes that changed, so one removed from the element
+       * directly doesn't come back.
+       */
       for (const cls of currentUserClasses) {
-        if (cls !== "ion-page" && !pendingUserClasses.includes(cls)) {
-          el.classList.remove(cls);
+        if (!userClasses.includes(cls)) {
+          ionPage.classList.remove(cls);
         }
       }
-      if (pendingUserClasses.length) {
-        el.classList.add(...pendingUserClasses);
+      for (const cls of userClasses) {
+        if (!currentUserClasses.includes(cls)) {
+          ionPage.classList.add(cls);
+        }
       }
-      currentUserClasses = pendingUserClasses;
-    });
+      currentUserClasses = userClasses;
+    };
+
+    onMounted(() => props.registerIonPage(ionPage));
 
     return () => {
-      const { class: userClass, ...restAttrs } = attrs;
-      pendingUserClasses = parseClasses(userClass);
-
       return h(
         "div",
         {
-          ...restAttrs,
+          ...attrs,
           class: initialClass,
-          ref: ionPage,
+          ref: syncUserClasses,
         },
         slots.default && slots.default()
       );
