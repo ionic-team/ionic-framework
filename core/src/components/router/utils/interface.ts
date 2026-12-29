@@ -39,6 +39,13 @@ export interface RouteID {
   params?: { [key: string]: any };
 }
 
+export interface NavStateOverride {
+  /** Outlet whose current route id is replaced while reading. */
+  outlet: HTMLElement;
+  /** Route id reported for `outlet`; reading continues from its `element`. */
+  routeId: RouteID;
+}
+
 export interface RouteEntry {
   /** Component tag name or tab name. */
   id: string;
