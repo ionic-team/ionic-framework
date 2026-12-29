@@ -89,7 +89,8 @@ export const createRoutingComponent = <PropType, ElementType>(tagName: string, c
       };
 
       if (this.props.routerLink && !this.props.href) {
-        newProps.href = this.props.routerLink;
+        const { routerLink } = this.props;
+        newProps.href = this.context.createHref?.(routerLink) ?? routerLink;
       }
       if (newProps.onClick) {
         const oldClick = newProps.onClick;

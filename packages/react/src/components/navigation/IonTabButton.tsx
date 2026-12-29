@@ -1,6 +1,7 @@
 import type { JSX as LocalJSX } from '@ionic/core/components';
 import React from 'react';
 
+import { NavContext } from '../../contexts/NavContext';
 import type { RouterOptions } from '../../models';
 import type { IonicReactProps } from '../IonicReactProps';
 import { IonTabButtonInner } from '../inner-proxies';
@@ -17,6 +18,8 @@ type Props = LocalJSX.IonTabButton &
   };
 
 export class IonTabButton extends React.Component<Props> {
+  declare context: React.ContextType<typeof NavContext>;
+
   shouldComponentUpdate(): boolean {
     return true;
   }
@@ -48,10 +51,22 @@ export class IonTabButton extends React.Component<Props> {
      */
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { onClick, ...rest } = this.props;
+
+    /**
+     * Only the rendered href is converted. The click handler and IonTabBar
+     * read the original href from the props to navigate and match tabs.
+     */
+    if (rest.href !== undefined) {
+      rest.href = this.context.createHref?.(rest.href) ?? rest.href;
+    }
     return <IonTabButtonInner onIonTabButtonClick={this.handleIonTabButtonClick} {...rest}></IonTabButtonInner>;
   }
 
   static get displayName() {
     return 'IonTabButton';
+  }
+
+  static get contextType() {
+    return NavContext;
   }
 }
