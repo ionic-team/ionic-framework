@@ -93,6 +93,35 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
         await expect(selectModalPage.modal).not.toBeVisible();
       });
 
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      test('should be able to scroll to the last option', async ({ page: _page }, testInfo) => {
+        testInfo.annotations.push({
+          type: 'issue',
+          description: 'https://github.com/ionic-team/ionic-framework/issues/30139',
+        });
+
+        const manyOptions = Array.from({ length: 30 }, (_, i) => ({
+          value: `option-${i}`,
+          text: `Option ${i}`,
+          disabled: false,
+          checked: false,
+        }));
+
+        await selectModalPage.setup(config, manyOptions, false);
+
+        const content = selectModalPage.selectModal.locator('ion-content');
+        await content.evaluate((el: HTMLIonContentElement) => el.scrollToBottom());
+
+        const lastOption = selectModalPage.selectModal.locator('ion-item').last();
+        await expect(lastOption).toBeInViewport({ ratio: 1 });
+
+        // A modal sized to its content should scroll the same way
+        await selectModalPage.modal.evaluate((el: HTMLIonModalElement) => el.style.setProperty('--height', 'auto'));
+        await expect(content).toHaveClass(/content-sizing/);
+        await content.evaluate((el: HTMLIonContentElement) => el.scrollToBottom());
+        await expect(lastOption).toBeInViewport({ ratio: 1 });
+      });
+
       test('clicking the close button should dismiss the modal', async () => {
         await selectModalPage.setup(config, options, false);
 
