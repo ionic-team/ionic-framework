@@ -155,10 +155,7 @@ configs({ directions: ['ltr'] }).forEach(({ config, title }) => {
       const colors = await page.locator('ion-toast').evaluate((el: any) => {
         const button = el.shadowRoot?.querySelector('.toast-button:not(.toast-button-cancel)') as HTMLElement | null;
         const cancel = el.shadowRoot?.querySelector('.toast-button-cancel') as HTMLElement | null;
-        return [
-          button ? getComputedStyle(button).color : null,
-          cancel ? getComputedStyle(cancel).color : null,
-        ];
+        return [button ? getComputedStyle(button).color : null, cancel ? getComputedStyle(cancel).color : null];
       });
 
       expect(colors).toEqual(['rgb(255, 0, 0)', 'rgb(255, 0, 0)']);
