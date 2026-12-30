@@ -35,6 +35,7 @@ const SELECT_INPUTS = [
   'name',
   'okText',
   'placeholder',
+  'required',
   'selectedText',
   'shape',
   'toggleIcon',

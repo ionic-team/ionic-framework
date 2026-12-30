@@ -18,6 +18,7 @@ import { ProxyCmp, proxyOutputs } from './angular-component-lib/utils';
 
 const SEARCHBAR_INPUTS = [
   'animated',
+  'autocapitalize',
   'autocomplete',
   'autocorrect',
   'cancelButtonIcon',
@@ -28,6 +29,8 @@ const SEARCHBAR_INPUTS = [
   'disabled',
   'enterkeyhint',
   'inputmode',
+  'maxlength',
+  'minlength',
   'mode',
   'name',
   'placeholder',

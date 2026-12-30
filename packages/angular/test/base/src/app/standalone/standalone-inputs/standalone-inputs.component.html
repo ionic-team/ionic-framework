@@ -1,0 +1,54 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>
+      Standalone Inputs
+    </ion-title>
+  </ion-toolbar>
+</ion-header>
+<ion-content>
+  <ion-list>
+    <ion-item>
+      <ion-input
+        id="input-clear-input-icon"
+        label="Input"
+        value="abc"
+        [clearInput]="true"
+        [clearInputIcon]="clearIcon">
+      </ion-input>
+    </ion-item>
+
+    <ion-item>
+      <ion-checkbox
+        id="checkbox-required"
+        [alignment]="checkboxAlignment"
+        [required]="checkboxRequired">
+        Checkbox
+      </ion-checkbox>
+    </ion-item>
+
+    <ion-item>
+      <ion-toggle
+        id="toggle-required"
+        [alignment]="toggleAlignment"
+        [required]="toggleRequired">
+        Toggle
+      </ion-toggle>
+    </ion-item>
+
+    <ion-item>
+      <ion-select id="select-required" label="Select" [required]="selectRequired">
+        <ion-select-option value="nes">NES</ion-select-option>
+        <ion-select-option value="n64">Nintendo64</ion-select-option>
+      </ion-select>
+    </ion-item>
+
+    <ion-item>
+      <ion-searchbar
+        id="searchbar-inputs"
+        [autocapitalize]="searchbarAutocapitalize"
+        [maxlength]="searchbarMaxlength"
+        [minlength]="searchbarMinlength">
+      </ion-searchbar>
+    </ion-item>
+  </ion-list>
+</ion-content>

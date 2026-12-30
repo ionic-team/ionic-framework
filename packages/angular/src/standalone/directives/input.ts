@@ -27,6 +27,7 @@ const INPUT_INPUTS = [
   'autocorrect',
   'autofocus',
   'clearInput',
+  'clearInputIcon',
   'clearOnEdit',
   'color',
   'counter',

@@ -17,6 +17,7 @@ import { defineCustomElement } from '@ionic/core/components/ion-checkbox.js';
 import { ProxyCmp, proxyOutputs } from './angular-component-lib/utils';
 
 const CHECKBOX_INPUTS = [
+  'alignment',
   'checked',
   'color',
   'disabled',
@@ -27,6 +28,7 @@ const CHECKBOX_INPUTS = [
   'labelPlacement',
   'mode',
   'name',
+  'required',
   'value',
 ];
 
