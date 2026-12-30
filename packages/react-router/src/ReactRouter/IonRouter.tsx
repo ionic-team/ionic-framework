@@ -25,6 +25,7 @@ import { ReactRouterViewStack } from './ReactRouterViewStack';
 import StackManager from './StackManager';
 import { areParamsEqual } from './utils/areParamsEqual';
 import type { RouteParams } from './utils/areParamsEqual';
+import type { BrowserForwardRouteInfo } from './utils/viewItemUtils';
 
 export interface LocationState {
   direction?: RouterDirection;
@@ -167,6 +168,7 @@ export const IonRouter = ({ children, registerHistoryListener }: PropsWithChildr
      * the replace destination matched the entry two slots back in history.
      */
     const leavingLocationInfo = locationHistory.current.current();
+    let isBrowserForwardNavigation = false;
 
     const leavingUrl = leavingLocationInfo.pathname + leavingLocationInfo.search;
     if (leavingUrl !== location.pathname + location.search) {
@@ -209,6 +211,7 @@ export const IonRouter = ({ children, registerHistoryListener }: PropsWithChildr
 
           if (isForwardNavigation) {
             forwardStack.current.pop();
+            isBrowserForwardNavigation = true;
             incomingRouteParams.current = {
               routeAction: 'push',
               routeDirection: 'forward',
@@ -384,6 +387,8 @@ export const IonRouter = ({ children, registerHistoryListener }: PropsWithChildr
 
         locationHistory.current.add(routeInfo);
       }
+      // Set on every navigation: a route info re-activated from history must not keep the mark.
+      (routeInfo as BrowserForwardRouteInfo).isBrowserForward = isBrowserForwardNavigation;
       setRouteInfo(routeInfo);
     }
 

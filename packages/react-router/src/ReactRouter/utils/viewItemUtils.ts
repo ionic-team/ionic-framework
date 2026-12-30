@@ -55,6 +55,17 @@ export const isOverMatchingRoute = (route: { path?: string; index?: boolean }): 
 export const isForwardPush = (routeInfo: Pick<RouteInfo, 'routeAction' | 'routeDirection'>): boolean =>
   routeInfo.routeAction === 'push' && routeInfo.routeDirection === 'forward';
 
+/**
+ * A `RouteInfo` that IonRouter marks when it comes from the browser's forward button. IonRouter
+ * reports that as a forward push, the same as a new push, but only a browser forward may restore a
+ * view preserved on pop: a new push starts a fresh history entry, so the preserved state is stale.
+ */
+export type BrowserForwardRouteInfo = RouteInfo & { isBrowserForward?: boolean };
+
+/** True when the navigation came from the browser's forward button. */
+export const isBrowserForward = (routeInfo: RouteInfo): boolean =>
+  (routeInfo as BrowserForwardRouteInfo).isBrowserForward === true;
+
 const swipeRevealed = new WeakSet<ViewItem>();
 
 /**
