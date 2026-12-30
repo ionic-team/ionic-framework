@@ -147,7 +147,8 @@
       enabled: false
     },
     {
-      // Update the output targets together with core/package.json.
+      // Exception to the rule above, so it must come after it: update the output
+      // targets together with core/package.json.
       matchPackageNames: ["@stencil/react-output-target", "@stencil/vue-output-target"],
       matchFileNames: [
         "packages/react/package.json",
