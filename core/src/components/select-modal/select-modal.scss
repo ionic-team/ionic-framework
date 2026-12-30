@@ -1,3 +1,13 @@
 :host {
+  /**
+   * The modal can render this inside of a wrapper element, so it
+   * cannot rely on `ion-page` to stack its children and to shrink
+   * when the modal is sized to its content.
+   */
+  display: flex;
+
+  flex-direction: column;
+
   height: 100%;
+  min-height: 0;
 }
