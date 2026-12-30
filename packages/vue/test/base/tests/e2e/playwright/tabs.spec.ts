@@ -1,4 +1,4 @@
-import { test, expect } from './utils/test-base';
+import { test, expect, withAnimations } from './utils/test-base';
 import { ionPageVisible, ionPageHidden, ionPageDoesNotExist, tabClick } from './utils/test-utils';
 
 test.describe('Tabs', () => {
@@ -34,6 +34,27 @@ test.describe('Tabs', () => {
     await ionPageVisible(page, 'tab2');
 
     await tabClick(page, 'tab1');
+    await ionPageVisible(page, 'tab1');
+  });
+});
+
+test.describe('Tabs: returning before the leave transition ends', () => {
+  test('should keep the tabs page when pushing it again while going back', async ({ page }) => {
+    await page.goto(withAnimations('/?ionic:mode=ios'));
+    await ionPageVisible(page, 'home');
+    await page.evaluate(() => (window as any).debugRouter.push('/tabs/tab1'));
+    // The home page is hidden once the tabs page has finished transitioning in.
+    await ionPageHidden(page, 'home');
+
+    await page.evaluate(async () => {
+      const router = (window as any).debugRouter;
+      router.back();
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      router.push('/tabs/tab1');
+    });
+
+    await ionPageHidden(page, 'home');
+    await ionPageVisible(page, 'tabs');
     await ionPageVisible(page, 'tab1');
   });
 });

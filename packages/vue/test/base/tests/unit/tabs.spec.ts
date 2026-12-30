@@ -348,7 +348,14 @@ describe('ion-tabs with pages outside the tabs', () => {
 
 // Verifies fix for https://github.com/ionic-team/ionic-framework/issues/30435
 describe('ion-tabs in a parameterized route', () => {
-  it('should hide the tabs page after visiting three tabs and leaving', async () => {
+  const LateTabsPage = {
+    components: { IonPage, IonTabs, IonRouterOutlet },
+    data: () => ({ loaded: false }),
+    template:
+      '<ion-page v-if="loaded" data-pageid="tabs"><ion-tabs><IonRouterOutlet /></ion-tabs></ion-page>',
+  };
+
+  const mountParamTabs = async (paths: string[]) => {
     const router = createRouter({
       history: createWebHistory(process.env.BASE_URL),
       routes: [
@@ -362,20 +369,42 @@ describe('ion-tabs in a parameterized route', () => {
             { path: 'c', component: createPage('c') },
           ],
         },
+        {
+          path: '/late/:id/',
+          component: LateTabsPage,
+          children: [
+            { path: 'a', component: createPage('a') },
+            { path: 'b', component: createPage('b') },
+          ],
+        },
+        {
+          path: '/files/:path+/view/',
+          component: TabsPage,
+          children: [
+            { path: 'a', name: 'files-a', component: createPage('a') },
+            { path: 'b', component: createPage('b') },
+          ],
+        },
       ],
     });
 
-    router.push('/');
+    router.push(paths[0]);
     await router.isReady();
     const wrapper = mount(IonRouterOutlet, {
       global: { plugins: [router, IonicVue] },
     });
     await waitForRouter();
 
-    for (const path of ['/dynamic/123/a', '/dynamic/123/b', '/dynamic/123/c', '/']) {
+    for (const path of paths.slice(1)) {
       await router.push(path);
       await waitForRouter();
     }
+
+    return { router, wrapper };
+  };
+
+  it('should hide the tabs page after visiting three tabs and leaving', async () => {
+    const { wrapper } = await mountParamTabs(['/', '/dynamic/123/a', '/dynamic/123/b', '/dynamic/123/c', '/']);
 
     // The active tab stays shown inside the tabs page, so check the top-level pages.
     const tabsPage = wrapper.find('[data-pageid="tabs"]');
@@ -384,5 +413,76 @@ describe('ion-tabs in a parameterized route', () => {
     const homePage = wrapper.find('[data-pageid="home"]');
     expect(homePage.classes()).not.toContain('ion-page-hidden');
     expect(homePage.classes()).not.toContain('ion-page-invisible');
+  });
+
+  it('should return to the same tabs page after visiting three tabs, leaving and going back', async () => {
+    const { router, wrapper } = await mountParamTabs(['/', '/dynamic/123/a', '/dynamic/123/b', '/dynamic/123/c']);
+    const tabsPage = wrapper.find('[data-pageid="tabs"]').element;
+
+    await router.push('/');
+    await waitForRouter();
+    router.back();
+    await waitForRouter();
+
+    expect(visiblePages(wrapper)).toEqual(['tabs', 'c']);
+    expect(wrapper.findAll('[data-pageid="tabs"]').length).toBe(1);
+    expect(wrapper.find('[data-pageid="tabs"]').element).toBe(tabsPage);
+  });
+
+  it('should not add a second tabs page when returning to another tab', async () => {
+    const { wrapper } = await mountParamTabs(['/dynamic/123/a', '/', '/dynamic/123/b']);
+
+    expect(visiblePages(wrapper)).toEqual(['tabs', 'b']);
+    expect(wrapper.findAll('[data-pageid="tabs"]').length).toBe(1);
+  });
+
+  it('should not add a second tabs page when switching tabs after loading one directly', async () => {
+    const { wrapper } = await mountParamTabs(['/dynamic/123/a', '/dynamic/123/b']);
+
+    expect(visiblePages(wrapper)).toEqual(['tabs', 'b']);
+    expect(wrapper.findAll('[data-pageid="tabs"]').length).toBe(1);
+  });
+
+  it('should add a separate tabs page for a different parameter', async () => {
+    const { wrapper } = await mountParamTabs(['/dynamic/123/a', '/', '/dynamic/456/a']);
+
+    const tabsPages = wrapper.findAll('[data-pageid="tabs"]');
+    expect(tabsPages.length).toBe(2);
+    expect(tabsPages[0].classes()).toContain('ion-page-hidden');
+    expect(tabsPages[1].classes()).not.toContain('ion-page-hidden');
+  });
+
+  it('should compare every segment of a repeatable parameter', async () => {
+    const { router, wrapper } = await mountParamTabs(['/files/x/y/view/a', '/', '/files/x/y/view/b']);
+    expect(wrapper.findAll('[data-pageid="tabs"]').length).toBe(1);
+
+    await router.push('/');
+    await waitForRouter();
+    await router.push('/files/x/z/view/a');
+    await waitForRouter();
+    expect(wrapper.findAll('[data-pageid="tabs"]').length).toBe(2);
+  });
+
+  it('should match a repeatable parameter passed as a string', async () => {
+    const { router, wrapper } = await mountParamTabs(['/']);
+
+    await router.push({ name: 'files-a', params: { path: 'x' } });
+    await waitForRouter();
+    await router.push('/');
+    await waitForRouter();
+    await router.push('/files/x/view/b');
+    await waitForRouter();
+
+    expect(wrapper.findAll('[data-pageid="tabs"]').length).toBe(1);
+  });
+
+  it('should show a tabs page that renders after the tab changed', async () => {
+    const { wrapper } = await mountParamTabs(['/', '/late/123/a', '/late/123/b']);
+
+    await wrapper.findComponent(LateTabsPage).setData({ loaded: true });
+    await waitForRouter();
+
+    expect(visiblePages(wrapper)).toEqual(['tabs', 'b']);
+    expect(wrapper.find('[data-pageid="home"]').classes()).toContain('ion-page-hidden');
   });
 });

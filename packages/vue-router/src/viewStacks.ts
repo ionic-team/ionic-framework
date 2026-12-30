@@ -2,7 +2,7 @@ import { shallowRef } from "vue";
 import type { RouteLocationMatched, Router } from "vue-router";
 
 import type { RouteInfo, ViewItem, ViewStacks } from "./types";
-import { generateId } from "./utils";
+import { generateId, isSameParam } from "./utils";
 
 export const createViewStacks = (router: Router) => {
   const viewStacks: ViewStacks = {};
@@ -95,6 +95,25 @@ export const createViewStacks = (router: Router) => {
     });
   };
 
+  /**
+   * Whether two paths matching the same route have the same
+   * values for the parameters in that route's own path.
+   */
+  const hasSameOwnParams = (
+    matchedRoute: RouteLocationMatched,
+    pathA: string,
+    pathB: string
+  ) => {
+    const paramsA = router.resolve(pathA).params;
+    const paramsB = router.resolve(pathB).params;
+    const ownParams = matchedRoute.path.match(/:\w+/g) ?? [];
+
+    return ownParams.every((param) => {
+      const name = param.slice(1);
+      return isSameParam(paramsA[name], paramsB[name]);
+    });
+  };
+
   const findViewItemByPath = (
     path: string | undefined,
     outletId?: number,
@@ -126,9 +145,18 @@ export const createViewStacks = (router: Router) => {
          * explicitly clear out parameters from page 1
          * so the page 2 params are properly passed
          * to the developer's app.
+         *
+         * Compare only the parameters in the route's own path, since
+         * a page stays the same while its child routes change. So
+         * /user/1/tab1 and /user/1/tab2 should match to the same
+         * /user/:id view item.
          */
         const hasParameter = findMatchedRoute.path.includes(":");
-        if (hasParameter && path !== viewItem.pathname) {
+        if (
+          hasParameter &&
+          path !== viewItem.pathname &&
+          !hasSameOwnParams(findMatchedRoute, path, viewItem.pathname)
+        ) {
           return false;
         }
 

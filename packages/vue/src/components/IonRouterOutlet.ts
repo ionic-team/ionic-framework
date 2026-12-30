@@ -355,7 +355,16 @@ export const IonRouterOutlet = /*@__PURE__*/ defineComponent({
         enteringViewItem.matchedRoute.instances.default = enteringInstance;
       }
 
-      if (enteringViewItem === leavingViewItem) return;
+      /**
+       * A page with child routes can render its <ion-page> after
+       * the child route changed. It still needs to transition in.
+       */
+      if (
+        enteringViewItem === leavingViewItem &&
+        enteringViewItem === lastEnteredViewItem
+      ) {
+        return;
+      }
 
       if (!leavingViewItem && prevRouteLastPathname) {
         leavingViewItem = viewStacks.findViewItemByPathname(
@@ -488,11 +497,19 @@ export const IonRouterOutlet = /*@__PURE__*/ defineComponent({
           animationBuilder
         );
 
-        hidePage(leavingEl);
+        /**
+         * The user can return to the leaving page before it finishes
+         * leaving. The newer transition shows it, so don't hide or
+         * unmount it here.
+         */
+        const isReentering = leavingViewItem === lastEnteredViewItem;
+        if (!isReentering) {
+          hidePage(leavingEl);
+        }
 
         const usingLinearNavigation = viewStacks.size() === 1;
 
-        if (!leavingOnlyOnScreen) {
+        if (!leavingOnlyOnScreen && !isReentering) {
           if (routerAction === "replace") {
             leavingViewItem.mount = false;
             leavingViewItem.ionPageElement = undefined;
