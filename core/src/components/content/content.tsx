@@ -14,6 +14,7 @@ import {
   h,
   readTask,
 } from '@stencil/core';
+import { focusableQueryString, isFocusableAndRendered } from '@utils/focus-trap';
 import { componentOnReady, hasLazyBuild, inheritAriaAttributes } from '@utils/helpers';
 import type { Attributes } from '@utils/helpers';
 import { getOverlaySizeType } from '@utils/overlays';
@@ -58,6 +59,9 @@ export class Content implements ComponentInterface {
   private isMainContent = true;
   private resizeTimeout: ReturnType<typeof setTimeout> | null = null;
   private fullscreenResizeObserver?: ResizeObserver;
+  private scrollSizeObserver?: ResizeObserver;
+  private contentMutationObserver?: MutationObserver;
+  private keyboardScrollCheckQueued = false;
   private inheritedAttributes: Attributes = {};
 
   private tabsElement: HTMLElement | null = null;
@@ -91,6 +95,12 @@ export class Content implements ComponentInterface {
    * Whether the host is sized to its content.
    */
   @State() sizeToContent = false;
+
+  /**
+   * Whether the scroll element is in the tab order. See
+   * `updateKeyboardScrollable` for when it is.
+   */
+  @State() isKeyboardScrollable = false;
 
   /**
    * The color to use from your application's color palette.
@@ -136,6 +146,12 @@ export class Content implements ComponentInterface {
    * If you want to disable the content scrolling in the Y axis, set this property to `false`.
    */
   @Prop() scrollY = true;
+
+  @Watch('scrollX')
+  @Watch('scrollY')
+  scrollDirectionChanged() {
+    this.queueKeyboardScrollableCheck();
+  }
 
   /**
    * Because of performance reasons, ionScroll events are disabled by default, in order to enable them
@@ -206,12 +222,15 @@ export class Content implements ComponentInterface {
 
     // Re-observe on reattach, since componentDidLoad only fires once.
     this.setupFullscreenResizeObserver();
+    this.setupKeyboardScrollObservers();
     this.updateSizeToContent();
   }
 
   componentDidLoad() {
     // The custom elements build assigns fullscreen after connectedCallback.
     this.setupFullscreenResizeObserver();
+    // The scroll element only exists after the first render.
+    this.setupKeyboardScrollObservers();
   }
 
   disconnectedCallback() {
@@ -239,6 +258,136 @@ export class Content implements ComponentInterface {
     }
 
     this.destroyFullscreenResizeObserver();
+    this.destroyKeyboardScrollObservers();
+  }
+
+  /**
+   * Watches what decides whether the scroll element must be in the tab
+   * order: the size of the scroll element, the size of each element in it,
+   * and the elements added, removed, enabled or disabled in it.
+   */
+  private setupKeyboardScrollObservers() {
+    const { scrollEl } = this;
+    if (!Build.isBrowser || scrollEl === undefined) {
+      return;
+    }
+
+    if (typeof ResizeObserver === 'undefined' || typeof MutationObserver === 'undefined') {
+      return;
+    }
+
+    if (this.scrollSizeObserver !== undefined) {
+      return;
+    }
+
+    this.scrollSizeObserver = new ResizeObserver(() => this.queueKeyboardScrollableCheck());
+    this.scrollSizeObserver.observe(scrollEl);
+    this.observeContentChildrenSizes();
+
+    this.contentMutationObserver = new MutationObserver(() => {
+      this.observeContentChildrenSizes();
+      this.queueKeyboardScrollableCheck();
+    });
+    this.contentMutationObserver.observe(this.el, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['tabindex', 'disabled', 'hidden', 'href', 'slot'],
+    });
+
+    this.queueKeyboardScrollableCheck();
+  }
+
+  /**
+   * The content scrolls inside the scroll element but is slotted from the
+   * light DOM, so the scroll element's own size does not change when the
+   * content grows. Watching each child of the host catches that.
+   * Observing an element twice has no effect.
+   */
+  private observeContentChildrenSizes() {
+    const { scrollSizeObserver } = this;
+    if (scrollSizeObserver === undefined) {
+      return;
+    }
+
+    for (const child of Array.from(this.el.children)) {
+      scrollSizeObserver.observe(child);
+    }
+  }
+
+  private destroyKeyboardScrollObservers() {
+    if (this.scrollSizeObserver !== undefined) {
+      this.scrollSizeObserver.disconnect();
+      this.scrollSizeObserver = undefined;
+    }
+
+    if (this.contentMutationObserver !== undefined) {
+      this.contentMutationObserver.disconnect();
+      this.contentMutationObserver = undefined;
+    }
+  }
+
+  /**
+   * Many changes can arrive in the same frame, e.g. a list being rendered,
+   * so they are checked once, in a `readTask`, because reading the scroll
+   * size forces a layout.
+   */
+  private queueKeyboardScrollableCheck() {
+    if (this.keyboardScrollCheckQueued) {
+      return;
+    }
+
+    this.keyboardScrollCheckQueued = true;
+    readTask(() => {
+      this.keyboardScrollCheckQueued = false;
+      this.updateKeyboardScrollable();
+    });
+  }
+
+  /**
+   * A keyboard user can only scroll an element that can take focus, or that
+   * holds something that can. So the scroll element is in the tab order only
+   * when its content overflows and has nothing focusable in it, which is
+   * when Chrome and Firefox make a scrollable element focusable on their own.
+   * Safari never does. In every other case it would only add an extra stop
+   * when tabbing through a page, a menu or an overlay.
+   */
+  private updateKeyboardScrollable() {
+    const { scrollEl } = this;
+    if (scrollEl === undefined) {
+      return;
+    }
+
+    const overflows = this.contentOverflows(scrollEl);
+    const isKeyboardScrollable = overflows && !this.hasFocusableContent();
+
+    if (this.isKeyboardScrollable !== isKeyboardScrollable) {
+      this.isKeyboardScrollable = isKeyboardScrollable;
+    }
+  }
+
+  private contentOverflows(scrollEl: HTMLElement): boolean {
+    const overflowsVertically = this.scrollY && scrollEl.scrollHeight > scrollEl.clientHeight;
+    const overflowsHorizontally = this.scrollX && scrollEl.scrollWidth > scrollEl.clientWidth;
+
+    return overflowsVertically || overflowsHorizontally;
+  }
+
+  /**
+   * Whether the scrolling content has an element that can take focus.
+   * Elements in the `fixed` slot are skipped, because they are rendered
+   * outside the scroll element and do not scroll with it.
+   */
+  private hasFocusableContent(): boolean {
+    const candidates = Array.from(this.el.querySelectorAll<HTMLElement>(focusableQueryString));
+
+    return candidates.some((candidate) => !this.isInFixedSlot(candidate) && isFocusableAndRendered(candidate));
+  }
+
+  private isInFixedSlot(element: HTMLElement): boolean {
+    const fixedSlotChild = element.closest('[slot="fixed"]');
+
+    return fixedSlotChild !== null && fixedSlotChild.parentElement === this.el;
   }
 
   /**
@@ -594,6 +743,7 @@ export class Content implements ComponentInterface {
     const mode = getIonMode(this, theme);
     const forceOverscroll = this.shouldForceOverscroll(mode);
     const transitionShadow = theme === 'ios';
+    const { isKeyboardScrollable } = this;
 
     this.resize();
 
@@ -624,6 +774,7 @@ export class Content implements ComponentInterface {
             'scroll-y': scrollY,
             overscroll: (scrollX || scrollY) && forceOverscroll,
           }}
+          tabindex={isKeyboardScrollable ? 0 : undefined}
           ref={(scrollEl) => (this.scrollEl = scrollEl)}
           onScroll={this.scrollEvents ? (ev: UIEvent) => this.onScroll(ev) : undefined}
           part="scroll"
