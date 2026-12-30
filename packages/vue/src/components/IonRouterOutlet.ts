@@ -435,7 +435,7 @@ export const IonRouterOutlet = /*@__PURE__*/ defineComponent({
       if (
         isViewVisible(enteringEl) &&
         leavingViewItem?.ionPageElement !== undefined &&
-        !isViewVisible(leavingViewItem.ionPageElement)
+        leavingViewItem.ionPageElement.classList.contains("ion-page-hidden")
       ) {
         return;
       }
