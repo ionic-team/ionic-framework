@@ -140,3 +140,79 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
     });
   });
 });
+
+configs({ directions: ['ltr'], modes: ['md'] }).forEach(({ title, config }) => {
+  test.describe(title('textarea: aria attribute sync'), () => {
+    test.beforeEach(() => {
+      test.info().annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/27477',
+      });
+    });
+
+    for (const attr of ['aria-invalid', 'aria-label', 'aria-required']) {
+      test(`should update ${attr} on the native textarea after load`, async ({ page }) => {
+        await page.setContent(`<ion-textarea label="Email" ${attr}="false"></ion-textarea>`, config);
+
+        const host = page.locator('ion-textarea');
+        const native = host.locator('textarea');
+        await expect(native).toHaveAttribute(attr, 'false');
+
+        await host.evaluate((el, attr) => el.setAttribute(attr, 'true'), attr);
+        await expect(native).toHaveAttribute(attr, 'true');
+      });
+    }
+
+    test('should use its own aria-describedby and aria-invalid again when the host attributes are removed', async ({
+      page,
+    }) => {
+      await page.setContent(
+        `
+          <p id="description">Description</p>
+          <ion-textarea class="ion-touched ion-invalid" label="Email" error-text="Error"></ion-textarea>
+        `,
+        config
+      );
+
+      const host = page.locator('ion-textarea');
+      const native = host.locator('textarea');
+      const errorTextId = (await host.locator('.error-text').getAttribute('id'))!;
+      await expect(native).toHaveAttribute('aria-describedby', errorTextId);
+      await expect(native).toHaveAttribute('aria-invalid', 'true');
+
+      await host.evaluate((el) => {
+        el.setAttribute('aria-describedby', 'description');
+        el.setAttribute('aria-invalid', 'false');
+      });
+      await expect(native).toHaveAttribute('aria-describedby', 'description');
+      await expect(native).toHaveAttribute('aria-invalid', 'false');
+
+      await host.evaluate((el) => {
+        el.removeAttribute('aria-describedby');
+        el.removeAttribute('aria-invalid');
+      });
+      await expect(native).toHaveAttribute('aria-describedby', errorTextId);
+      await expect(native).toHaveAttribute('aria-invalid', 'true');
+    });
+
+    test('should keep updating after the textarea is moved', async ({ page }) => {
+      await page.setContent(
+        `<ion-textarea label="Email" aria-invalid="false"></ion-textarea><div id="target"></div>`,
+        config
+      );
+
+      const host = page.locator('ion-textarea');
+      const native = host.locator('textarea');
+
+      await host.evaluate((el) => {
+        el.remove();
+        el.setAttribute('aria-invalid', 'true');
+        document.querySelector('#target')!.appendChild(el);
+      });
+      await expect(native).toHaveAttribute('aria-invalid', 'true');
+
+      await host.evaluate((el) => el.setAttribute('aria-invalid', 'false'));
+      await expect(native).toHaveAttribute('aria-invalid', 'false');
+    });
+  });
+});
