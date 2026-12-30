@@ -60,5 +60,50 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
 
       await expect(goToPageOneButton).toBeFocused();
     });
+
+    test('should return focus to the most recently focused element when going back', async ({ page, browserName }) => {
+      test.skip(browserName === 'webkit', 'Desktop Safari does not consider buttons to be focusable');
+
+      const goToPageOneButton = page.locator('page-root button.page-one');
+      const goToPageThreeButton = page.locator('page-root button.page-three');
+      const nav = page.locator('ion-nav') as E2ELocator;
+      const ionNavDidChange = await (nav as any).spyOnEvent('ionNavDidChange');
+
+      await goToPageOneButton.click();
+      await ionNavDidChange.next();
+      await page.locator('page-one ion-back-button').click();
+      await ionNavDidChange.next();
+
+      await goToPageThreeButton.click();
+      await ionNavDidChange.next();
+      await page.locator('page-three ion-back-button').click();
+      await ionNavDidChange.next();
+
+      await expect(goToPageThreeButton).toBeFocused();
+    });
+
+    test('should keep the last focused element when leaving the view from outside of it', async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(browserName === 'webkit', 'Desktop Safari does not consider buttons to be focusable');
+
+      const goToPageOneButton = page.locator('page-root button.page-one');
+      const nav = page.locator('ion-nav') as E2ELocator;
+      const ionNavDidChange = await (nav as any).spyOnEvent('ionNavDidChange');
+
+      await goToPageOneButton.click();
+      await ionNavDidChange.next();
+      await page.locator('page-one ion-back-button').click();
+      await ionNavDidChange.next();
+
+      // Focus is outside of the root view when it is left, so its mark from the previous visit stays.
+      await page.locator('button.outside-nav').click();
+      await ionNavDidChange.next();
+      await page.locator('page-one ion-back-button').click();
+      await ionNavDidChange.next();
+
+      await expect(goToPageOneButton).toBeFocused();
+    });
   });
 });
