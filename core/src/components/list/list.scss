@@ -19,3 +19,61 @@ ion-list.list-inset {
 
   overflow: hidden;
 }
+
+
+// Inset List Borders
+// --------------------------------------------------
+
+@mixin list-inset-default-borders {
+  ion-item:only-child,
+  ion-item:not(:only-of-type):last-of-type,
+  ion-item-sliding:last-of-type ion-item {
+    --border-width: 0;
+    --inner-border-width: 0;
+  }
+}
+
+@mixin list-inset-borders {
+  // An item inside a sliding row does not count as a separate plain row.
+  $mixed: ":has(ion-item-sliding):has(ion-item:not(ion-item-sliding > ion-item))";
+
+  // Keep the existing selectors when we cannot count different row types
+  // together. Using :last-child alone would count trailing templates.
+  @supports not selector(:nth-last-child(1 of :has(ion-item))) {
+    @include list-inset-default-borders;
+  }
+
+  @supports selector(:nth-last-child(1 of :has(ion-item))) {
+    &:not(:where(#{$mixed})) {
+      @include list-inset-default-borders;
+    }
+
+    &:where(#{$mixed}) {
+      // Count items and their wrappers together, ignoring non-row helpers.
+      $rows: "ion-item, :not([hidden]):has(ion-item)";
+      $last-row: ":nth-last-child(1 of #{$rows})";
+
+      > ion-item#{$last-row},
+      > ion-item-sliding#{$last-row} > ion-item {
+        --border-width: 0;
+        --inner-border-width: 0;
+      }
+
+      // A terminal group may wrap its rows. Preserve the single-radio line
+      // next to the hidden form input appended by ion-radio-group.
+      > :not(ion-list, ion-item, ion-item-sliding)#{$last-row} {
+        // Inside this wrapper a row can end its own group while another
+        // group follows. Keep the separator on those earlier groups.
+        $earlier-group: "#{&} :nth-last-child(n + 2 of #{$rows})";
+
+        ion-item#{$last-row}:not(ion-item-sliding > ion-item, ion-radio-group > :only-of-type),
+        ion-item-sliding#{$last-row} > ion-item {
+          &:not(:where(#{$earlier-group} *)) {
+            --border-width: 0;
+            --inner-border-width: 0;
+          }
+        }
+      }
+    }
+  }
+}
