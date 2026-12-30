@@ -36,6 +36,92 @@ describe('Keyboard Controller', () => {
     expect(callbackMock).toHaveBeenCalledWith(false, undefined);
   });
 
+  describe('when the window size changes', () => {
+    let size: { width: number; height: number };
+    let resizeCallbacks: (() => void)[];
+
+    const setSize = (width: number, height: number) => {
+      size = { width, height };
+      resizeCallbacks.forEach((callback) => callback());
+    };
+
+    const flush = () => new Promise((resolve) => setTimeout(resolve));
+
+    beforeEach(() => {
+      size = { width: 400, height: 800 };
+      resizeCallbacks = [];
+
+      (window as any).Capacitor = {
+        isPluginAvailable: () => true,
+        Plugins: { Keyboard: { getResizeMode: () => Promise.resolve({ mode: 'ionic' }) } },
+      };
+      (global as any).ResizeObserver = class {
+        constructor(private callback: () => void) {}
+        observe() {
+          resizeCallbacks.push(this.callback);
+          this.callback();
+        }
+        disconnect() {
+          resizeCallbacks = resizeCallbacks.filter((callback) => callback !== this.callback);
+        }
+      };
+
+      // Without ion-app the controller measures body.
+      Object.defineProperty(document.body, 'clientWidth', { configurable: true, get: () => size.width });
+      Object.defineProperty(document.body, 'clientHeight', { configurable: true, get: () => size.height });
+      setActiveElement(document.createElement('input'));
+    });
+
+    afterEach(() => {
+      delete (document.body as any).clientWidth;
+      delete (document.body as any).clientHeight;
+      delete (window as any).Capacitor;
+      delete (global as any).ResizeObserver;
+    });
+
+    it('should wait for the new height when the size changed while the keyboard was closed', async () => {
+      const callbackMock = jest.fn();
+      const keyboardCtrl = await createKeyboardController(callbackMock);
+
+      window.dispatchEvent(new Event('keyboardWillShow'));
+      setSize(400, 500);
+      window.dispatchEvent(new Event('keyboardWillHide'));
+      setSize(400, 800);
+
+      // Rotate to landscape, then open and close the keyboard again.
+      setSize(800, 400);
+      window.dispatchEvent(new Event('keyboardWillShow'));
+      setSize(800, 100);
+      window.dispatchEvent(new Event('keyboardWillHide'));
+
+      const resizePromise = callbackMock.mock.calls[callbackMock.mock.calls.length - 1][1];
+      let resized = false;
+      resizePromise.then(() => (resized = true));
+
+      setSize(800, 400);
+      await flush();
+      expect(resized).toBe(true);
+
+      keyboardCtrl.destroy();
+    });
+
+    it('should not wait for a resize when the width changed while the keyboard was open', async () => {
+      const callbackMock = jest.fn();
+      const keyboardCtrl = await createKeyboardController(callbackMock);
+
+      window.dispatchEvent(new Event('keyboardWillShow'));
+      setSize(400, 500);
+
+      // Rotate to landscape with the keyboard open.
+      setSize(800, 100);
+      window.dispatchEvent(new Event('keyboardWillHide'));
+
+      expect(callbackMock).toHaveBeenLastCalledWith(false, undefined);
+
+      keyboardCtrl.destroy();
+    });
+  });
+
   it('should ignore keyboardWillShow when nothing editable is focused', async () => {
     const callbackMock = jest.fn();
     const keyboardCtrl = await createKeyboardController(callbackMock);
