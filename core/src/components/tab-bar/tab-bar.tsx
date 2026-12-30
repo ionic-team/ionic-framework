@@ -1,5 +1,5 @@
 import type { ComponentInterface, EventEmitter } from '@stencil/core';
-import { Component, Element, Event, Host, Prop, State, Watch, h } from '@stencil/core';
+import { Build, Component, Element, Event, Host, Prop, State, Watch, h } from '@stencil/core';
 import { findIonContent } from '@utils/content';
 import type { KeyboardController } from '@utils/keyboard/keyboard-controller';
 import { createKeyboardController } from '@utils/keyboard/keyboard-controller';
@@ -34,10 +34,17 @@ export class TabBar implements ComponentInterface {
   private scrollHideCtrl?: ScrollHideController;
   private scrollHideCtrlPromise: Promise<ScrollHideController> | null = null;
   private hasWarnedFooter = false;
+  private tabButtonsObserver?: MutationObserver;
 
   @Element() el!: HTMLElement;
 
   @State() keyboardVisible = false;
+
+  /**
+   * Whether the tab bar has at least one tab button. A `tablist` must
+   * contain tabs, so the role is only set when it does.
+   */
+  @State() hasTabButtons = false;
 
   /**
    * The color to use from your application's color palette.
@@ -119,6 +126,11 @@ export class TabBar implements ComponentInterface {
    */
   @Event() ionTabBarLoaded!: EventEmitter<void>;
 
+  componentWillLoad() {
+    // Read before the first render, so a tab bar with tabs never renders without its role.
+    this.updateHasTabButtons();
+  }
+
   componentDidLoad() {
     this.ionTabBarLoaded.emit();
     this.didLoad = true;
@@ -140,6 +152,8 @@ export class TabBar implements ComponentInterface {
   }
 
   async connectedCallback() {
+    this.setupTabButtonsObserver();
+
     const promise = createKeyboardController(async (keyboardOpen, waitForResize) => {
       /**
        * If the keyboard is hiding, then we need to wait
@@ -183,6 +197,7 @@ export class TabBar implements ComponentInterface {
 
   disconnectedCallback() {
     this.destroyScrollEffect();
+    this.destroyTabButtonsObserver();
 
     if (this.keyboardCtrlPromise) {
       this.keyboardCtrlPromise.then((ctrl) => ctrl.destroy());
@@ -192,6 +207,39 @@ export class TabBar implements ComponentInterface {
     if (this.keyboardCtrl) {
       this.keyboardCtrl.destroy();
       this.keyboardCtrl = null;
+    }
+  }
+
+  /**
+   * Tab buttons can be added or removed after load, e.g. when an app
+   * renders them conditionally, so the role follows them.
+   */
+  private setupTabButtonsObserver() {
+    if (!Build.isBrowser || typeof MutationObserver === 'undefined') {
+      return;
+    }
+
+    if (this.tabButtonsObserver !== undefined) {
+      return;
+    }
+
+    this.tabButtonsObserver = new MutationObserver(() => this.updateHasTabButtons());
+    this.tabButtonsObserver.observe(this.el, { childList: true, subtree: true });
+    this.updateHasTabButtons();
+  }
+
+  private destroyTabButtonsObserver() {
+    if (this.tabButtonsObserver !== undefined) {
+      this.tabButtonsObserver.disconnect();
+      this.tabButtonsObserver = undefined;
+    }
+  }
+
+  private updateHasTabButtons() {
+    const hasTabButtons = this.el.querySelector('ion-tab-button') !== null;
+
+    if (this.hasTabButtons !== hasTabButtons) {
+      this.hasTabButtons = hasTabButtons;
     }
   }
 
@@ -264,14 +312,14 @@ export class TabBar implements ComponentInterface {
   }
 
   render() {
-    const { color, translucent, keyboardVisible, scrollEffect, expand } = this;
+    const { color, translucent, keyboardVisible, scrollEffect, expand, hasTabButtons } = this;
     const theme = getIonTheme(this);
     const shape = this.getShape();
     const shouldHide = keyboardVisible && this.el.getAttribute('slot') !== 'top';
 
     return (
       <Host
-        role="tablist"
+        role={hasTabButtons ? 'tablist' : undefined}
         class={createColorClasses(color, {
           [theme]: true,
           'tab-bar-translucent': translucent,
