@@ -118,6 +118,8 @@ export class Modal implements ComponentInterface, OverlayInterface {
   private resizeTimeout?: any;
   private unsubscribeRootSafeAreaTop?: () => void;
   private unsubscribeHeightChange?: () => void;
+  // Watches for an ion-footer added or removed while the modal is presented
+  private footerObserver?: MutationObserver;
   // True from the first safe-area write in `present()` until the enter
   // animation settles. A position-based read in that window is not the rest position.
   private isPresenting = false;
@@ -337,10 +339,7 @@ export class Modal implements ComponentInterface, OverlayInterface {
       if (!context.isSheetModal && !context.isCardModal) {
         this.updateSafeAreaOverrides();
 
-        // Re-evaluate fullscreen safe-area padding: clear first, then re-apply.
-        const { contentEl, hasFooter } = this.findContentAndFooter();
-        this.clearContentSafeAreaPadding(contentEl);
-        this.applyFullscreenSafeAreaTo(contentEl, hasFooter);
+        this.applyFullscreenSafeArea();
       }
     }, 50); // Debounce to avoid excessive calls during active resizing
   }
@@ -1616,13 +1615,40 @@ export class Modal implements ComponentInterface, OverlayInterface {
    * fullscreen modals that have no ion-footer. This prevents content
    * from being hidden behind the system navigation bar while keeping
    * the modal background edge-to-edge (no visible gap).
+   *
+   * Runs again whenever the footer may have changed, so it clears the
+   * padding first.
    */
   private applyFullscreenSafeArea(): void {
     const context = this.getSafeAreaContext();
     if (context.isSheetModal || context.isCardModal) return;
 
     const { contentEl, hasFooter } = this.findContentAndFooter();
+    this.clearContentSafeAreaPadding(contentEl);
     this.applyFullscreenSafeAreaTo(contentEl, hasFooter);
+
+    this.watchForFooterChange();
+  }
+
+  /**
+   * Re-applies the fullscreen safe-area padding when the children of the
+   * modal or of its page change, e.g. a step that has no footer.
+   *
+   * Observes only the levels findContentAndFooter() searches instead of the
+   * whole subtree, so changes inside the content do not trigger it.
+   */
+  private watchForFooterChange(): void {
+    if (typeof MutationObserver === 'undefined') return;
+
+    this.footerObserver?.disconnect();
+    this.footerObserver = new MutationObserver(() => this.applyFullscreenSafeArea());
+
+    this.footerObserver.observe(this.el, { childList: true });
+    for (const child of Array.from(this.el.children)) {
+      if (child.tagName !== 'ION-CONTENT') {
+        this.footerObserver.observe(child, { childList: true });
+      }
+    }
   }
 
   /**
@@ -1692,6 +1718,9 @@ export class Modal implements ComponentInterface, OverlayInterface {
 
     this.unsubscribeHeightChange?.();
     this.unsubscribeHeightChange = undefined;
+
+    this.footerObserver?.disconnect();
+    this.footerObserver = undefined;
 
     // Remove internal sheet offset property
     this.el.style.removeProperty('--ion-modal-offset-top');
