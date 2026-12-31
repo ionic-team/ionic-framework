@@ -53,7 +53,18 @@ const calcScrollData = (
 
   // our calculations make some assumptions that aren't always true, like the keyboard being closed when an input
   // gets focus, so make sure we don't scroll the input above the visible area
-  const scrollAmount = Math.min(desiredScrollAmount, inputTop - visibleAreaTop);
+  let scrollAmount = Math.min(desiredScrollAmount, inputTop - visibleAreaTop);
+
+  /**
+   * An input that is taller than the safe area (such as a textarea
+   * with `autoGrow` and a long value) can not be fully scrolled into view.
+   * If the user already scrolled past its top, scrolling back to the top
+   * would move the text they are editing out of view.
+   */
+  const isTallerThanSafeArea = inputBottom - inputTop > safeAreaBottom - safeAreaTop;
+  if (isTallerThanSafeArea && inputTop < visibleAreaTop && inputBottom > safeAreaTop) {
+    scrollAmount = 0;
+  }
 
   const distance = Math.abs(scrollAmount);
   const duration = distance / SCROLL_ASSIST_SPEED;
