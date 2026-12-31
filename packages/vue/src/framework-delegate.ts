@@ -47,7 +47,16 @@ export const VueDelegate = (
 
   const removeViewFromDom = (_container: any, component: any) => {
     const hostComponent = refMap.get(component);
-    hostComponent && removeFn(hostComponent);
+    if (hostComponent) {
+      removeFn(hostComponent);
+
+      /**
+       * Vue only unmounts the teleported content, so the wrapper element
+       * created in `attachViewToDom` needs to be removed here. Otherwise,
+       * it stays in the DOM and can block interaction with the page below.
+       */
+      component.remove();
+    }
 
     return Promise.resolve();
   };
