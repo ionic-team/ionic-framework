@@ -162,6 +162,67 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       expect(tabindex).toBeNull();
     });
 
+    test('should keep the scroll area out of the tab order when a control in the content takes focus inside a shadow root', async ({
+      page,
+    }) => {
+      await page.setContent(
+        `
+        <script>
+          customElements.define(
+            'test-shadow-control',
+            class extends HTMLElement {
+              constructor() {
+                super();
+                const button = document.createElement('button');
+                button.textContent = 'Control';
+                this.attachShadow({ mode: 'open' }).appendChild(button);
+              }
+            }
+          );
+        </script>
+        <ion-content>
+          <p style="height: 2000px">Text taller than the viewport.</p>
+          <test-shadow-control></test-shadow-control>
+        </ion-content>
+      `,
+        config
+      );
+
+      const scrollEl = page.locator('ion-content [part="scroll"]');
+
+      // Let the first check run before asserting that nothing changed.
+      await page.waitForChanges();
+      const tabindex = await scrollEl.getAttribute('tabindex');
+      expect(tabindex).toBeNull();
+    });
+
+    test('should keep the scroll area out of the tab order when the content overflows by 2px or less', async ({
+      page,
+    }) => {
+      await page.setContent(
+        `
+        <ion-content>
+          <div id="content"></div>
+        </ion-content>
+      `,
+        config
+      );
+
+      const scrollEl = page.locator('ion-content [part="scroll"]');
+
+      // An overflow this small is rounding, not content to scroll to.
+      const scrollHeight = await scrollEl.evaluate((el) => el.clientHeight);
+      await page.locator('#content').evaluate((content, height) => {
+        content.style.height = `${height + 2}px`;
+      }, scrollHeight);
+      await expect.poll(() => scrollEl.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(2);
+
+      // Let the check run before asserting that nothing changed.
+      await page.waitForChanges();
+      const tabindex = await scrollEl.getAttribute('tabindex');
+      expect(tabindex).toBeNull();
+    });
+
     test('should remove the scroll area from the tab order when something focusable is added', async ({ page }) => {
       await page.setContent(
         `
