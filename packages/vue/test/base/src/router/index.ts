@@ -63,6 +63,14 @@ const routes: Array<RouteRecordRaw> = [
     component: () => import('@/views/DirectionNoneBackFallback.vue')
   },
   {
+    path: '/dynamic-class/a',
+    component: () => import('@/views/DynamicClass.vue')
+  },
+  {
+    path: '/dynamic-class/b',
+    component: () => import('@/views/DynamicClass.vue')
+  },
+  {
     path: '/routing',
     component: () => import('@/views/Routing.vue')
   },
