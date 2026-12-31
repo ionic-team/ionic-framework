@@ -97,7 +97,7 @@ export const IonTabBar = defineComponent({
     };
   },
   updated() {
-    this.setupTabState(inject("navManager", null));
+    this.setupTabState(this.ionRouter);
   },
   methods: {
     setupTabState(ionRouter: any) {
@@ -113,17 +113,26 @@ export const IonTabBar = defineComponent({
       const tabs = (this.$data.tabVnodes = getTabs(
         (this.$.subTree.children || []) as VNode[]
       ));
+      const nextTabs: { [k: string]: Tab } = {};
       tabs.forEach((child) => {
         /**
          * `tab` may be undefined. `String()` keeps the key identical to the
          * one IonTabButton looks up.
          */
         const childProps = child.props ?? {};
-        tabState.tabs[String(childProps.tab)] = {
-          originalHref: childProps.href,
-          currentHref: childProps.href,
-          ref: child,
-        };
+        const tabKey = String(childProps.tab);
+        const existingTab = tabState.tabs[tabKey];
+        nextTabs[tabKey] =
+          existingTab && existingTab.originalHref === childProps.href
+            ? {
+                ...existingTab,
+                ref: child,
+              }
+            : {
+                originalHref: childProps.href,
+                currentHref: childProps.href,
+                ref: child,
+              };
 
         if (!child.component) {
           return;
@@ -154,6 +163,8 @@ export const IonTabBar = defineComponent({
           };
         }
       });
+
+      tabState.tabs = nextTabs;
 
       this.checkActiveTab(ionRouter);
     },
@@ -208,7 +219,7 @@ export const IonTabBar = defineComponent({
 
       if (activeTab && currentRoute?.pathname) {
         const prevHref = prevActiveTab
-          ? this.$data.tabState.tabs[prevActiveTab].currentHref
+          ? this.$data.tabState.tabs[prevActiveTab]?.currentHref
           : undefined;
         /**
          * If the tabs change or the url changes,
@@ -240,6 +251,7 @@ export const IonTabBar = defineComponent({
          */
         if (
           prevActiveTab &&
+          tabs[prevActiveTab] &&
           currentRoute.routerAction === "pop" &&
           activeTab !== prevActiveTab
         ) {
@@ -303,36 +315,40 @@ export const IonTabBar = defineComponent({
     },
   },
   mounted() {
-    const ionRouter: any = inject("navManager", null);
     /**
      * Tab bar can be used as a standalone component,
      * so it cannot be modified directly through
      * IonTabs. Instead, data will be passed through
      * the provide/inject.
      */
-    const tabBarData = inject<Ref<TabBarData> | null>("tabBarData", null);
-
-    if (tabBarData) {
-      this.$data.tabState.hasRouterOutlet = tabBarData.value.hasRouterOutlet;
-      this.$data._tabsWillChange = tabBarData.value._tabsWillChange;
-      this.$data._tabsDidChange = tabBarData.value._tabsDidChange;
+    if (this.tabBarData) {
+      this.$data.tabState.hasRouterOutlet = this.tabBarData.hasRouterOutlet;
+      this.$data._tabsWillChange = this.tabBarData._tabsWillChange;
+      this.$data._tabsDidChange = this.tabBarData._tabsDidChange;
     }
 
-    this.setupTabState(ionRouter);
+    this.setupTabState(this.ionRouter);
 
-    ionRouter?.registerHistoryChangeListener(() =>
-      this.checkActiveTab(ionRouter)
+    this.ionRouter?.registerHistoryChangeListener(() =>
+      this.checkActiveTab(this.ionRouter)
     );
   },
-  setup(_, { slots }) {
+  render() {
+    return h(
+      "ion-tab-bar",
+      { ref: "ionTabBar" },
+      this.$slots.default && this.$slots.default()
+    );
+  },
+  setup() {
     defineCustomElement();
 
-    return () => {
-      return h(
-        "ion-tab-bar",
-        { ref: "ionTabBar" },
-        slots.default && slots.default()
-      );
+    const ionRouter: any = inject("navManager", null);
+    const tabBarData = inject<Ref<TabBarData> | null>("tabBarData", null);
+
+    return {
+      ionRouter,
+      tabBarData,
     };
   },
 });
