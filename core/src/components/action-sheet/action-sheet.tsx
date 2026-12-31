@@ -525,7 +525,11 @@ export class ActionSheet implements ComponentInterface, OverlayInterface {
      * then we should open action sheet immediately.
      */
     if (this.isOpen === true) {
-      raf(() => this.present());
+      raf(() => {
+        if (this.isOpen === true) {
+          this.present();
+        }
+      });
     }
 
     /**

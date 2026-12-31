@@ -437,7 +437,11 @@ export class Alert implements ComponentInterface, OverlayInterface {
      * then we should open alert immediately.
      */
     if (this.isOpen === true) {
-      raf(() => this.present());
+      raf(() => {
+        if (this.isOpen === true) {
+          this.present();
+        }
+      });
     }
 
     /**

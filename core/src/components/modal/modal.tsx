@@ -569,7 +569,11 @@ export class Modal implements ComponentInterface, OverlayInterface {
      * then we should open modal immediately.
      */
     if (this.isOpen === true) {
-      raf(() => this.present());
+      raf(() => {
+        if (this.isOpen === true) {
+          this.present();
+        }
+      });
     }
     this.breakpointsChanged(this.breakpoints);
 
