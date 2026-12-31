@@ -77,4 +77,17 @@ describe('createPointerEvents', () => {
     expect(pointerMove).not.toHaveBeenCalled();
     expect(pointerUp).toHaveBeenCalledTimes(1);
   });
+
+  it('should not add listeners when enabled after being destroyed', () => {
+    const target = document.createElement('div');
+    const pointerEvents = createPointerEvents(target, () => true, undefined, undefined, { passive: true });
+
+    pointerEvents.enable(true);
+    pointerEvents.destroy();
+
+    const addEventListenerSpy = jest.spyOn(target, 'addEventListener');
+    pointerEvents.enable(true);
+
+    expect(addEventListenerSpy).not.toHaveBeenCalled();
+  });
 });
