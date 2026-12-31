@@ -46,6 +46,38 @@ describe('parseDate()', () => {
     expect((parseDate('2022-12-15T13:47:30-02:00') as any)?.tzOffset).toEqual(undefined);
   });
 
+  it('should parse fractional seconds of any length', () => {
+    const expected = {
+      ampm: 'pm',
+      day: 23,
+      hour: 20,
+      minute: 19,
+      month: 3,
+      year: 2023,
+    };
+
+    expect(parseDate('2023-03-23T20:19:33.5Z')).toEqual(expected);
+    expect(parseDate('2023-03-23T20:19:33.517384')).toEqual(expected);
+    expect(parseDate('2023-03-23T20:19:33.5173846+05:00')).toEqual(expected);
+    expect(parseDate('2023-03-23T20:19:33.517384629Z')).toEqual(expected);
+  });
+
+  it('should parse a time with fractional seconds of any length', () => {
+    expect(parseDate('20:19:33.517384')).toEqual({
+      ampm: 'pm',
+      day: undefined,
+      hour: 20,
+      minute: 19,
+      month: undefined,
+      year: undefined,
+    });
+  });
+
+  it('should not parse a fraction without digits', () => {
+    expect(parseDate('2023-03-23T20:19:33.')).toEqual(undefined);
+    expect(parseDate('20:19:33.')).toEqual(undefined);
+  });
+
   it('should parse an array of dates', () => {
     expect(parseDate(['2022-12-15T13:47', '2023-03-23T20:19:33.517Z'])).toEqual([
       {
