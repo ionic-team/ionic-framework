@@ -14,7 +14,6 @@ import {
   h,
   readTask,
 } from '@stencil/core';
-import { focusableQueryString, isFocusableAndRendered } from '@utils/focus-trap';
 import { componentOnReady, hasLazyBuild, inheritAriaAttributes } from '@utils/helpers';
 import type { Attributes } from '@utils/helpers';
 import { getOverlaySizeType } from '@utils/overlays';
@@ -29,21 +28,65 @@ import type { Color, Mode } from '../../interface';
 import type { ScrollBaseDetail, ScrollDetail } from './content-interface';
 
 /**
- * Elements in the content that a keyboard user can tab to. Ionic's
- * `focusableQueryString` leaves out links and other native elements that
- * take focus, because the focus trap handles links on their own, so they
- * are added here.
+ * An overflow of up to this many pixels is taken as rounding, not as
+ * content to scroll to.
  */
-const focusableContentQueryString = [
-  focusableQueryString,
-  'a[href]:not([tabindex^="-"]):not([hidden])',
-  'area[href]:not([tabindex^="-"])',
-  'iframe:not([tabindex^="-"])',
-  'audio[controls]:not([tabindex^="-"])',
-  'video[controls]:not([tabindex^="-"])',
-  'summary:not([tabindex^="-"])',
-  '[contenteditable]:not([contenteditable="false"]):not([tabindex^="-"])',
-].join(', ');
+const OVERFLOW_TOLERANCE_IN_PIXELS = 2;
+
+const isDisabled = (element: HTMLElement): boolean => {
+  if (element.matches(':disabled')) {
+    return true;
+  }
+
+  // Ionic components accept disabled="false" as "enabled".
+  const disabledValue = element.getAttribute('disabled');
+  return disabledValue !== null && disabledValue !== 'false';
+};
+
+/**
+ * Whether Tab can stop on the element. `tabIndex` is 0 or more for links,
+ * form controls and elements with a non-negative `tabindex`, so no list of
+ * element names is needed. Browsers without `checkVisibility()` keep every
+ * element, as the focus trap does.
+ */
+const isTabbable = (element: HTMLElement): boolean => {
+  if (element.tabIndex < 0 || element.hidden !== false || isDisabled(element)) {
+    return false;
+  }
+
+  return element.checkVisibility?.() ?? true;
+};
+
+/**
+ * Whether the element, or anything under it, can take focus. Components
+ * such as `ion-select` or `ion-input-otp` keep their focusable control in
+ * a shadow root, so open shadow roots are searched too.
+ */
+const containsTabbableElement = (element: HTMLElement): boolean => {
+  if (isTabbable(element)) {
+    return true;
+  }
+
+  const roots: (HTMLElement | ShadowRoot)[] = [element];
+  if (element.shadowRoot !== null) {
+    roots.push(element.shadowRoot);
+  }
+
+  for (const root of roots) {
+    const descendants = Array.from(root.querySelectorAll<HTMLElement>('*'));
+    for (const descendant of descendants) {
+      if (isTabbable(descendant)) {
+        return true;
+      }
+
+      if (descendant.shadowRoot !== null && containsTabbableElement(descendant)) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+};
 
 /**
  * @virtualProp {"ios" | "md"} mode - The mode determines the platform behaviors of the component.
@@ -281,7 +324,8 @@ export class Content implements ComponentInterface {
   /**
    * Watches what decides whether the scroll element must be in the tab
    * order: the size of the scroll element, the size of each element in it,
-   * and the elements added, removed, enabled or disabled in it.
+   * and the elements added, removed, enabled or disabled in it. `class` is
+   * watched because components become focusable once they hydrate.
    */
   private setupKeyboardScrollObservers() {
     const { scrollEl } = this;
@@ -309,7 +353,7 @@ export class Content implements ComponentInterface {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['tabindex', 'disabled', 'hidden', 'href', 'slot'],
+      attributeFilter: ['tabindex', 'disabled', 'hidden', 'href', 'slot', 'class'],
     });
 
     this.queueKeyboardScrollableCheck();
@@ -384,27 +428,23 @@ export class Content implements ComponentInterface {
   }
 
   private contentOverflows(scrollEl: HTMLElement): boolean {
-    const overflowsVertically = this.scrollY && scrollEl.scrollHeight > scrollEl.clientHeight;
-    const overflowsHorizontally = this.scrollX && scrollEl.scrollWidth > scrollEl.clientWidth;
+    const verticalOverflow = scrollEl.scrollHeight - scrollEl.clientHeight;
+    const horizontalOverflow = scrollEl.scrollWidth - scrollEl.clientWidth;
+    const overflowsVertically = this.scrollY && verticalOverflow > OVERFLOW_TOLERANCE_IN_PIXELS;
+    const overflowsHorizontally = this.scrollX && horizontalOverflow > OVERFLOW_TOLERANCE_IN_PIXELS;
 
     return overflowsVertically || overflowsHorizontally;
   }
 
   /**
    * Whether the scrolling content has an element that can take focus.
-   * Elements in the `fixed` slot are skipped, because they are rendered
+   * Children in the `fixed` slot are skipped, because they are rendered
    * outside the scroll element and do not scroll with it.
    */
   private hasFocusableContent(): boolean {
-    const candidates = Array.from(this.el.querySelectorAll<HTMLElement>(focusableContentQueryString));
+    const scrollingChildren = Array.from(this.el.children).filter((child) => child.getAttribute('slot') !== 'fixed');
 
-    return candidates.some((candidate) => !this.isInFixedSlot(candidate) && isFocusableAndRendered(candidate));
-  }
-
-  private isInFixedSlot(element: HTMLElement): boolean {
-    const fixedSlotChild = element.closest('[slot="fixed"]');
-
-    return fixedSlotChild !== null && fixedSlotChild.parentElement === this.el;
+    return scrollingChildren.some((child) => containsTabbableElement(child as HTMLElement));
   }
 
   /**
