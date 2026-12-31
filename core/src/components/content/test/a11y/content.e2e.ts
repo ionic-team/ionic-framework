@@ -143,6 +143,25 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       expect(tabindex).toBeNull();
     });
 
+    test('should keep the scroll area out of the tab order when the content has a link', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-content>
+          <p style="height: 2000px">Text taller than the viewport.</p>
+          <a href="#">Link</a>
+        </ion-content>
+      `,
+        config
+      );
+
+      const scrollEl = page.locator('ion-content [part="scroll"]');
+
+      // Let the first check run before asserting that nothing changed.
+      await page.waitForChanges();
+      const tabindex = await scrollEl.getAttribute('tabindex');
+      expect(tabindex).toBeNull();
+    });
+
     test('should remove the scroll area from the tab order when something focusable is added', async ({ page }) => {
       await page.setContent(
         `
