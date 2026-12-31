@@ -434,7 +434,11 @@ export class Popover implements ComponentInterface, PopoverInterface {
      * then we should open popover immediately.
      */
     if (isOpen === true) {
-      raf(() => this.present());
+      raf(() => {
+        if (this.isOpen === true) {
+          this.present();
+        }
+      });
     }
 
     if (parentPopover) {

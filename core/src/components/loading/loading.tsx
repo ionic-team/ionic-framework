@@ -233,7 +233,11 @@ export class Loading implements ComponentInterface, OverlayInterface {
      * then we should open loading indicator immediately.
      */
     if (this.isOpen === true) {
-      raf(() => this.present());
+      raf(() => {
+        if (this.isOpen === true) {
+          this.present();
+        }
+      });
     }
 
     /**

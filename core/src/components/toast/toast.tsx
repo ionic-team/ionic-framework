@@ -336,7 +336,11 @@ export class Toast implements ComponentInterface, OverlayInterface {
      * then we should open toast immediately.
      */
     if (this.isOpen === true) {
-      raf(() => this.present());
+      raf(() => {
+        if (this.isOpen === true) {
+          this.present();
+        }
+      });
     }
 
     /**
