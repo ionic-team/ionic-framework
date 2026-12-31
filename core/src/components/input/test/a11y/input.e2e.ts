@@ -243,3 +243,95 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
     });
   });
 });
+
+configs({ directions: ['ltr'], modes: ['md'] }).forEach(({ title, config }) => {
+  test.describe(title('input: aria attribute sync'), () => {
+    test.beforeEach(() => {
+      test.info().annotations.push({
+        type: 'issue',
+        description: 'https://github.com/ionic-team/ionic-framework/issues/27477',
+      });
+    });
+
+    for (const attr of ['aria-invalid', 'aria-label', 'aria-required']) {
+      test(`should update ${attr} on the native input after load`, async ({ page }) => {
+        await page.setContent(`<ion-input label="Email" ${attr}="false"></ion-input>`, config);
+
+        const host = page.locator('ion-input');
+        const native = host.locator('input');
+        await expect(native).toHaveAttribute(attr, 'false');
+
+        await host.evaluate((el, attr) => el.setAttribute(attr, 'true'), attr);
+        await expect(native).toHaveAttribute(attr, 'true');
+      });
+    }
+
+    test('should use its own aria-describedby and aria-invalid again when the host attributes are removed', async ({
+      page,
+    }) => {
+      await page.setContent(
+        `
+          <p id="description">Description</p>
+          <ion-input class="ion-touched ion-invalid" label="Email" error-text="Error"></ion-input>
+        `,
+        config
+      );
+
+      const host = page.locator('ion-input');
+      const native = host.locator('input');
+      const errorTextId = (await host.locator('.error-text').getAttribute('id'))!;
+      await expect(native).toHaveAttribute('aria-describedby', errorTextId);
+      await expect(native).toHaveAttribute('aria-invalid', 'true');
+
+      await host.evaluate((el) => {
+        el.setAttribute('aria-describedby', 'description');
+        el.setAttribute('aria-invalid', 'false');
+      });
+      await expect(native).toHaveAttribute('aria-describedby', 'description');
+      await expect(native).toHaveAttribute('aria-invalid', 'false');
+
+      await host.evaluate((el) => {
+        el.removeAttribute('aria-describedby');
+        el.removeAttribute('aria-invalid');
+      });
+      await expect(native).toHaveAttribute('aria-describedby', errorTextId);
+      await expect(native).toHaveAttribute('aria-invalid', 'true');
+    });
+
+    test('should be labelled by its label again when a later aria-label is removed', async ({ page }) => {
+      await page.setContent(`<ion-input label="Email"></ion-input>`, config);
+
+      const host = page.locator('ion-input');
+      const native = host.locator('input');
+      const labelId = (await native.getAttribute('aria-labelledby'))!;
+
+      await host.evaluate((el) => el.setAttribute('aria-label', 'Work email'));
+      await expect(native).toHaveAttribute('aria-label', 'Work email');
+      await expect(native).not.toHaveAttribute('aria-labelledby');
+
+      await host.evaluate((el) => el.removeAttribute('aria-label'));
+      await expect(native).not.toHaveAttribute('aria-label');
+      await expect(native).toHaveAttribute('aria-labelledby', labelId);
+    });
+
+    test('should keep updating after the input is moved', async ({ page }) => {
+      await page.setContent(
+        `<ion-input label="Email" aria-invalid="false"></ion-input><div id="target"></div>`,
+        config
+      );
+
+      const host = page.locator('ion-input');
+      const native = host.locator('input');
+
+      await host.evaluate((el) => {
+        el.remove();
+        el.setAttribute('aria-invalid', 'true');
+        document.querySelector('#target')!.appendChild(el);
+      });
+      await expect(native).toHaveAttribute('aria-invalid', 'true');
+
+      await host.evaluate((el) => el.setAttribute('aria-invalid', 'false'));
+      await expect(native).toHaveAttribute('aria-invalid', 'false');
+    });
+  });
+});

@@ -14,6 +14,8 @@ import {
   h,
   writeTask,
 } from '@stencil/core';
+import type { AttributeController } from '@utils/attribute-controller';
+import { createAriaAttributeController } from '@utils/attribute-controller';
 import type { ClickController, NotchController, StartEndContainerController } from '@utils/forms';
 import {
   createClickController,
@@ -22,7 +24,7 @@ import {
   checkInvalidState,
 } from '@utils/forms';
 import type { Attributes } from '@utils/helpers';
-import { inheritAriaAttributes, debounceEvent, inheritAttributes, componentOnReady } from '@utils/helpers';
+import { debounceEvent, inheritAttributes, componentOnReady } from '@utils/helpers';
 import { createSlotMutationController } from '@utils/slot-mutation-controller';
 import type { SlotMutationController } from '@utils/slot-mutation-controller';
 import { createColorClasses, hostContext } from '@utils/theme';
@@ -62,6 +64,7 @@ export class Textarea implements ComponentInterface {
   private didTextareaClearOnEdit = false;
   private textareaWrapper?: HTMLElement;
   private inheritedAttributes: Attributes = {};
+  private ariaController?: AttributeController;
   private originalIonInput?: EventEmitter<TextareaInputEventDetail>;
 
   private slotMutationController?: SlotMutationController;
@@ -343,6 +346,8 @@ export class Textarea implements ComponentInterface {
   connectedCallback() {
     const { el } = this;
 
+    this.ariaController?.init();
+
     this.slotMutationController = createSlotMutationController(el, ['label', 'start', 'end'], () => {
       this.startEndContainerController?.calculateContainerWidths();
 
@@ -399,6 +404,8 @@ export class Textarea implements ComponentInterface {
   }
 
   disconnectedCallback() {
+    this.ariaController?.destroy();
+
     if (Build.isBrowser) {
       document.dispatchEvent(
         new CustomEvent('ionInputDidUnload', {
@@ -430,10 +437,8 @@ export class Textarea implements ComponentInterface {
   }
 
   componentWillLoad() {
-    this.inheritedAttributes = {
-      ...inheritAriaAttributes(this.el),
-      ...inheritAttributes(this.el, ['data-form-type', 'title', 'tabindex', 'dir']),
-    };
+    this.inheritedAttributes = inheritAttributes(this.el, ['data-form-type', 'title', 'tabindex', 'dir']);
+    this.ariaController = createAriaAttributeController(this.el, () => forceUpdate(this));
   }
 
   componentDidLoad() {
@@ -743,6 +748,7 @@ export class Textarea implements ComponentInterface {
 
   render() {
     const { inputId, disabled, fill, shape, labelPlacement, hasFocus } = this;
+    const ariaAttributes = this.ariaController?.attributes ?? {};
     const mode = getIonMode(this);
     const value = this.getValue();
     const inItem = hostContext('ion-item', this.el);
@@ -809,9 +815,10 @@ export class Textarea implements ComponentInterface {
                 onBlur={this.onBlur}
                 onFocus={this.onFocus}
                 onKeyDown={this.onKeyDown}
-                aria-describedby={this.getHintTextID()}
-                aria-invalid={this.isInvalid ? 'true' : undefined}
                 {...this.inheritedAttributes}
+                {...ariaAttributes}
+                aria-describedby={ariaAttributes['aria-describedby'] ?? this.getHintTextID()}
+                aria-invalid={ariaAttributes['aria-invalid'] ?? (this.isInvalid ? 'true' : undefined)}
               >
                 {value}
               </textarea>
