@@ -288,3 +288,36 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, screenshot, co
     });
   });
 });
+
+configs({ modes: ['ios', 'md'], directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('textarea: bottom content layout'), () => {
+    test('should not change height when error text is shown without helper text', async ({ page }) => {
+      await page.setContent(`<ion-textarea label="Label" error-text="Error text"></ion-textarea>`, config);
+
+      const textarea = page.locator('ion-textarea');
+      const errorText = page.locator('ion-textarea .error-text');
+      const heightBefore = (await textarea.boundingBox())!.height;
+
+      await textarea.evaluate((el: HTMLElement) => el.classList.add('ion-invalid', 'ion-touched'));
+      await expect(errorText).toBeVisible();
+      await expect(errorText).toHaveText('Error text');
+
+      const heightAfter = (await textarea.boundingBox())!.height;
+      expect(heightAfter).toBe(heightBefore);
+    });
+
+    test('should not change height when helper text is hidden without error text', async ({ page }) => {
+      await page.setContent(`<ion-textarea label="Label" helper-text="Helper text"></ion-textarea>`, config);
+
+      const textarea = page.locator('ion-textarea');
+      const helperText = page.locator('ion-textarea .helper-text');
+      const heightBefore = (await textarea.boundingBox())!.height;
+
+      await textarea.evaluate((el: HTMLElement) => el.classList.add('ion-invalid', 'ion-touched'));
+      await expect(helperText).toBeHidden();
+
+      const heightAfter = (await textarea.boundingBox())!.height;
+      expect(heightAfter).toBe(heightBefore);
+    });
+  });
+});
