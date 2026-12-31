@@ -46,15 +46,21 @@ const isDisabled = (element: HTMLElement): boolean => {
 /**
  * Whether Tab can stop on the element. `tabIndex` is 0 or more for links,
  * form controls and elements with a non-negative `tabindex`, so no list of
- * element names is needed. Browsers without `checkVisibility()` keep every
- * element, as the focus trap does.
+ * element names is needed.
+ *
+ * Without options `checkVisibility()` only rejects `display: none`, so an
+ * element under `visibility: hidden`, which cannot take focus, would still
+ * count. `checkVisibilityCSS` is the older name of `visibilityProperty`,
+ * still the only one some browsers know, so both are passed. Browsers
+ * without `checkVisibility()` keep every element, as the focus trap does;
+ * there only the `hidden` check rejects a hidden element.
  */
 const isTabbable = (element: HTMLElement): boolean => {
   if (element.tabIndex < 0 || element.hidden !== false || isDisabled(element)) {
     return false;
   }
 
-  return element.checkVisibility?.() ?? true;
+  return element.checkVisibility?.({ checkVisibilityCSS: true, visibilityProperty: true }) ?? true;
 };
 
 /**

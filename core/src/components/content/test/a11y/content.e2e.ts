@@ -196,6 +196,26 @@ configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
       expect(tabindex).toBeNull();
     });
 
+    test('should put the scroll area in the tab order when the only control is under visibility: hidden', async ({
+      page,
+    }) => {
+      await page.setContent(
+        `
+        <ion-content>
+          <p style="height: 2000px">Text taller than the viewport.</p>
+          <div style="visibility: hidden">
+            <button>Hidden control</button>
+          </div>
+        </ion-content>
+      `,
+        config
+      );
+
+      const scrollEl = page.locator('ion-content [part="scroll"]');
+
+      await expect(scrollEl).toHaveAttribute('tabindex', '0');
+    });
+
     test('should keep the scroll area out of the tab order when the content overflows by 2px or less', async ({
       page,
     }) => {
