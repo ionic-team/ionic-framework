@@ -111,4 +111,34 @@ describe('picker-column', () => {
 
     expect(pickerOpts.getAttribute('aria-valuetext')).toBe('My Text');
   });
+
+  it('should focus the scrollable container when setFocus is called', async () => {
+    const page = await newSpecPage({
+      components: [PickerColumn],
+      template: () => <ion-picker-column></ion-picker-column>,
+    });
+
+    const pickerCol = page.body.querySelector('ion-picker-column')!;
+    const pickerOpts = pickerCol.shadowRoot!.querySelector<HTMLElement>('.picker-opts')!;
+    const focusSpy = jest.spyOn(pickerOpts, 'focus');
+
+    await pickerCol.setFocus();
+
+    expect(focusSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('should not focus the scrollable container when setFocus is called on a disabled column', async () => {
+    const page = await newSpecPage({
+      components: [PickerColumn],
+      template: () => <ion-picker-column disabled={true}></ion-picker-column>,
+    });
+
+    const pickerCol = page.body.querySelector('ion-picker-column')!;
+    const pickerOpts = pickerCol.shadowRoot!.querySelector<HTMLElement>('.picker-opts')!;
+    const focusSpy = jest.spyOn(pickerOpts, 'focus');
+
+    await pickerCol.setFocus();
+
+    expect(focusSpy).not.toHaveBeenCalled();
+  });
 });
