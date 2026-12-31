@@ -29,6 +29,23 @@ import type { Color, Mode } from '../../interface';
 import type { ScrollBaseDetail, ScrollDetail } from './content-interface';
 
 /**
+ * Elements in the content that a keyboard user can tab to. Ionic's
+ * `focusableQueryString` leaves out links and other native elements that
+ * take focus, because the focus trap handles links on their own, so they
+ * are added here.
+ */
+const focusableContentQueryString = [
+  focusableQueryString,
+  'a[href]:not([tabindex^="-"]):not([hidden])',
+  'area[href]:not([tabindex^="-"])',
+  'iframe:not([tabindex^="-"])',
+  'audio[controls]:not([tabindex^="-"])',
+  'video[controls]:not([tabindex^="-"])',
+  'summary:not([tabindex^="-"])',
+  '[contenteditable]:not([contenteditable="false"]):not([tabindex^="-"])',
+].join(', ');
+
+/**
  * @virtualProp {"ios" | "md"} mode - The mode determines the platform behaviors of the component.
  * @virtualProp {"ios" | "md" | "ionic"} theme - The theme determines the visual appearance of the component.
  *
@@ -379,7 +396,7 @@ export class Content implements ComponentInterface {
    * outside the scroll element and do not scroll with it.
    */
   private hasFocusableContent(): boolean {
-    const candidates = Array.from(this.el.querySelectorAll<HTMLElement>(focusableQueryString));
+    const candidates = Array.from(this.el.querySelectorAll<HTMLElement>(focusableContentQueryString));
 
     return candidates.some((candidate) => !this.isInFixedSlot(candidate) && isFocusableAndRendered(candidate));
   }
