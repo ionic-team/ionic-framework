@@ -10,7 +10,7 @@ import { caretDownSharp, caretUpSharp, chevronBack, chevronDown, chevronForward 
 
 import { config } from '../../global/config';
 import { getIonMode } from '../../global/ionic-global';
-import type { Color, Mode, StyleEventDetail } from '../../interface';
+import type { Color, FrameworkDelegate, Mode, StyleEventDetail } from '../../interface';
 
 import type {
   DatetimePresentation,
@@ -116,6 +116,30 @@ import { checkForPresentationFormatMismatch, warnIfTimeZoneProvided } from './ut
   shadow: true,
 })
 export class Datetime implements ComponentInterface {
+  private timePopoverPlaceholder?: Comment;
+  private timePopoverDelegate: FrameworkDelegate = {
+    attachViewToDom: async (container, _component, _componentProps, cssClasses = []) => {
+      const view = container.children[0] as HTMLElement;
+      view.classList.add('ion-delegate-host', ...cssClasses);
+      if (!this.timePopoverPlaceholder) {
+        const parent = container.parentNode;
+        if (!parent) {
+          throw new Error('The datetime time popover must be attached before it is presented');
+        }
+        this.timePopoverPlaceholder = container.ownerDocument.createComment('ionic teleport');
+        parent.insertBefore(this.timePopoverPlaceholder, container);
+      }
+      return view;
+    },
+    removeViewFromDom: async (container) => {
+      if (this.timePopoverPlaceholder?.parentNode) {
+        this.timePopoverPlaceholder.parentNode.insertBefore(container, this.timePopoverPlaceholder);
+        this.timePopoverPlaceholder.remove();
+      }
+      this.timePopoverPlaceholder = undefined;
+    },
+  };
+
   private inputId = `ion-dt-${datetimeIds++}`;
   private calendarBodyRef?: HTMLElement;
   private popoverRef?: HTMLIonPopoverElement;
@@ -2702,6 +2726,7 @@ export class Datetime implements ComponentInterface {
         {getLocalizedTime(locale, activePart, computedHourCycle, formatOptions?.time)}
       </button>,
       <ion-popover
+        delegate={this.timePopoverDelegate}
         alignment="center"
         translucent
         overlayIndex={1}
@@ -2728,7 +2753,7 @@ export class Datetime implements ComponentInterface {
         keyboardEvents
         ref={(el) => (this.popoverRef = el)}
       >
-        {this.renderWheelPicker('time')}
+        <div class="ion-delegate-host popover-viewport">{this.renderWheelPicker('time')}</div>
       </ion-popover>,
     ];
   }
