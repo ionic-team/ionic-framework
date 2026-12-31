@@ -45,3 +45,63 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
     });
   });
 });
+
+configs({ modes: ['md'], directions: ['ltr'] }).forEach(({ title, config }) => {
+  test.describe(title('tab-bar: role'), () => {
+    test('should not be a tablist when it has no tab buttons', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-tab-bar></ion-tab-bar>
+      `,
+        config
+      );
+
+      const tabBar = page.locator('ion-tab-bar');
+
+      /**
+       * Playwright can't do .not.toHaveAttribute() because a value is expected,
+       * and toHaveAttribute can't accept a value of type null.
+       */
+      const role = await tabBar.getAttribute('role');
+      expect(role).toBeNull();
+    });
+
+    test('should become a tablist when a tab button is added', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-tab-bar></ion-tab-bar>
+      `,
+        config
+      );
+
+      const tabBar = page.locator('ion-tab-bar');
+
+      await tabBar.evaluate((el) => {
+        const tabButton = document.createElement('ion-tab-button');
+        tabButton.tab = 'home';
+        tabButton.textContent = 'Home';
+        el.appendChild(tabButton);
+      });
+
+      await expect(tabBar).toHaveAttribute('role', 'tablist');
+    });
+
+    test('should stop being a tablist when its last tab button is removed', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-tab-bar>
+          <ion-tab-button tab="home">Home</ion-tab-button>
+        </ion-tab-bar>
+      `,
+        config
+      );
+
+      const tabBar = page.locator('ion-tab-bar');
+      await expect(tabBar).toHaveAttribute('role', 'tablist');
+
+      await page.locator('ion-tab-button').evaluate((el) => el.remove());
+
+      await expect.poll(() => tabBar.getAttribute('role')).toBeNull();
+    });
+  });
+});
