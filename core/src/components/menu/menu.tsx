@@ -212,7 +212,7 @@ export class Menu implements ComponentInterface, MenuI {
       return;
     }
 
-    const content = this.contentId !== undefined ? document.getElementById(this.contentId) : null;
+    const content = this.getContentElement();
 
     if (content === null) {
       printIonError('[ion-menu] - Must have a "content" element to listen for drag events on.');
@@ -250,6 +250,22 @@ export class Menu implements ComponentInterface, MenuI {
       onEnd: (ev) => this.onEnd(ev),
     });
     this.updateState();
+  }
+
+  /**
+   * `document.getElementById` cannot see into a shadow root, so look in the
+   * root that holds the menu first. The document is still searched for content
+   * that sits outside of that root.
+   */
+  private getContentElement(): HTMLElement | null {
+    const { contentId } = this;
+    if (contentId === undefined) {
+      return null;
+    }
+
+    const root = this.el.getRootNode() as Document | ShadowRoot;
+
+    return root.getElementById?.(contentId) ?? document.getElementById(contentId);
   }
 
   componentWillLoad() {
