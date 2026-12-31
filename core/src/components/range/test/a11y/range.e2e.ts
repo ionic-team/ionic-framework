@@ -124,6 +124,7 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
         `
         <main>
           <ion-range label="Volume" value="40"></ion-range>
+          <ion-range value="30"><span slot="label">Slotted</span></ion-range>
           <ion-range aria-label="Aria label" value="10"></ion-range>
           <ion-range label="Brightness" pin="true" ticks="true" snaps="true" step="10" value="50"></ion-range>
           <ion-range label="Price" dual-knobs="true"></ion-range>
@@ -133,22 +134,56 @@ configs({ directions: ['ltr'] }).forEach(({ title, config }) => {
         config
       );
 
-      // TODO(FW-8173): the slider names should not include the value, and each dual knob should have its own name
+      // TODO(FW-8173): each dual knob should have its own name
       // TODO(FW-7029): the label should not also be exposed as text
       await expect(page.locator('main')).toMatchAriaSnapshot(`
         - main:
           - /children: deep-equal
           - text: Volume
-          - slider "Volume 40"
+          - slider "Volume"
+          - text: Slotted
+          - slider "Slotted"
           - slider "Aria label"
           - text: Brightness
-          - slider "Brightness 50": "50"
+          - slider "Brightness": "50"
           - text: Price
-          - slider "Price 0 0"
-          - slider "Price 0 0"
+          - slider "Price"
+          - slider "Price"
           - text: Disabled
-          - slider "Disabled 20" [disabled]
+          - slider "Disabled" [disabled]
       `);
+    });
+
+    test('should be named by the start and end slots when it has no label', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-range id="single" value="40">
+          <span slot="start">Quiet</span>
+        </ion-range>
+        <ion-range id="dual" dual-knobs="true">
+          <span slot="start">Quiet</span>
+          <span slot="end">Loud</span>
+        </ion-range>
+      `,
+        config
+      );
+
+      await expect(page.locator('#single').getByRole('slider', { name: 'Quiet', exact: true })).toHaveCount(1);
+      await expect(page.locator('#dual').getByRole('slider', { name: 'Quiet Loud', exact: true })).toHaveCount(2);
+    });
+
+    test('should be named by only the label when it also has start and end slots', async ({ page }) => {
+      await page.setContent(
+        `
+        <ion-range label="Volume" value="40">
+          <span slot="start">Quiet</span>
+          <span slot="end">Loud</span>
+        </ion-range>
+      `,
+        config
+      );
+
+      await expect(page.getByRole('slider', { name: 'Volume', exact: true })).toHaveCount(1);
     });
   });
 });
