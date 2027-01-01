@@ -180,6 +180,11 @@
   z-index: 0;
 }
 
+// Text buttons can wrap, so they give up space before the icon-only buttons do
+.toast-button:not(.toast-button-icon-only) {
+  flex-shrink: 100000;
+}
+
 .toast-icon,
 .toast-button-icon {
   font-size: 1.4em;
