@@ -3,7 +3,14 @@ import { isSafeNumber } from '@utils/helpers';
 export function getDecimalPlaces(n: number) {
   if (!isSafeNumber(n)) return 0;
   if (n % 1 === 0) return 0;
-  return n.toString().split('.')[1].length;
+  const [mantissa, exponent] = n.toString().split('e');
+  const mantissaPlaces = mantissa.split('.')[1]?.length ?? 0;
+  if (exponent === undefined) return mantissaPlaces;
+  // Numbers below 1e-6 (and very large ones) stringify in exponential
+  // notation, e.g. (1e-7).toString() === '1e-7' has no '.' at all and
+  // (1.23e-7).toString() === '1.23e-7'. Shift the mantissa places by
+  // the exponent instead of counting characters after the '.'.
+  return Math.max(0, mantissaPlaces - parseInt(exponent, 10));
 }
 
 /**
