@@ -161,6 +161,37 @@ describe('ion-select: required', () => {
   });
 });
 
+describe('ion-select: disabled', () => {
+  it('should reflect the disabled property to the host', async () => {
+    const page = await newSpecPage({
+      components: [Select],
+      template: () => <ion-select></ion-select>,
+    });
+
+    const select = page.body.querySelector('ion-select')!;
+
+    select.disabled = true;
+    await page.waitForChanges();
+    expect(select.hasAttribute('disabled')).toBe(true);
+
+    select.disabled = false;
+    await page.waitForChanges();
+    expect(select.hasAttribute('disabled')).toBe(false);
+  });
+
+  it('should remove a disabled="false" attribute from the host', async () => {
+    const page = await newSpecPage({
+      components: [Select],
+      html: `<ion-select disabled="false"></ion-select>`,
+    });
+
+    const select = page.body.querySelector('ion-select')!;
+
+    expect(select.disabled).toBe(false);
+    expect(select.hasAttribute('disabled')).toBe(false);
+  });
+});
+
 describe('ion-select: option plain text', () => {
   it('should not insert a space between adjacent text nodes in an option', async () => {
     const page = await newSpecPage({

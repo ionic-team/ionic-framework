@@ -14,6 +14,7 @@ test.describe('Inputs', () => {
       await expect(page.locator('ion-input')).toHaveAttribute('disabled', '');
       await expect(page.locator('ion-input-otp')).toHaveAttribute('disabled', '');
       await expect(page.locator('ion-textarea')).toHaveAttribute('disabled', '');
+      await expect(page.locator('ion-select')).toHaveAttribute('disabled', '');
 
       // Reset disabled state and set readonly state
       await page.locator('#disable-button').click();
