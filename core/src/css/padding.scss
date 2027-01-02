@@ -13,7 +13,9 @@ $margin: var(--ion-margin, 16px);
 // Padding
 // --------------------------------------------------
 
-.ion-no-padding {
+// Repeat the class so component mode styles with the same specificity cannot
+// override the utility based on development-mode stylesheet order.
+.ion-no-padding.ion-no-padding {
   --padding-start: 0;
   --padding-end: 0;
   --padding-top: 0;
