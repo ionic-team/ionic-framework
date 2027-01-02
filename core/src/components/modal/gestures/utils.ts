@@ -18,7 +18,24 @@ export const canSwipeOnContent = (contentEl: HTMLElement) => {
   const scrollEl = isIonContent(contentEl) ? getElementRoot(contentEl).querySelector('.inner-scroll') : contentEl;
   const hasRefresherInContent = !!findRefresherInContent(contentEl);
 
-  return !hasRefresherInContent && scrollEl!.scrollTop === 0;
+  return !hasRefresherInContent && isScrolledToTop(scrollEl as HTMLElement);
+};
+
+/**
+ * Returns `true` if the scroll element is scrolled to the top of its content.
+ *
+ * In a `flex-direction: column-reverse` scroller (e.g. a bottom-up chat list),
+ * `scrollTop` is `0` at the bottom and becomes negative towards the top, so
+ * the top is at `-(scrollHeight - clientHeight)` instead of `0`.
+ */
+export const isScrolledToTop = (scrollEl: HTMLElement) => {
+  const { display, flexDirection } = window.getComputedStyle(scrollEl);
+  if (display.includes('flex') && flexDirection === 'column-reverse') {
+    const maxScroll = scrollEl.scrollHeight - scrollEl.clientHeight;
+    return scrollEl.scrollTop <= -maxScroll + 1;
+  }
+
+  return scrollEl.scrollTop === 0;
 };
 
 export const handleCanDismiss = async (el: HTMLIonModalElement, animation: Animation) => {
