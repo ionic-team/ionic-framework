@@ -61,6 +61,22 @@ describe('useIonModal', () => {
     cy.contains('Data: {"test":true}');
   });
 
+  it('should dismiss after canDismiss refuses an earlier dismiss', () => {
+    // https://github.com/ionic-team/ionic-framework/issues/28964
+    cy.get('#show-can-dismiss-modal').click();
+    cy.get('ion-modal ion-title').contains('My Can Dismiss Modal');
+
+    // canDismiss refuses the first dismiss
+    cy.get('ion-modal ion-button').contains('Close').click();
+    cy.contains('canDismiss calls: 1');
+    cy.get('ion-modal').should('be.visible');
+
+    // canDismiss allows the second dismiss
+    cy.get('ion-modal ion-button').contains('Close').click();
+    cy.contains('canDismiss calls: 2');
+    cy.get('ion-modal').should('not.exist');
+  });
+
   // This test should pass in v6, skipping until merged with v6
   it.skip('display modal with context', () => {
     //show modal
