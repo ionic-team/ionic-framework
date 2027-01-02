@@ -7,6 +7,7 @@ import { Alert } from '../../../components/alert/alert';
 import { Loading } from '../../../components/loading/loading';
 import { Modal } from '../../../components/modal/modal';
 import { Popover } from '../../../components/popover/popover';
+import { createAnimation } from '../../animation/animation';
 
 // A presented overlay locks the app root with `aria-hidden` on the view
 // container and `backdrop-no-scroll` on the body, and being taken out and put
@@ -176,5 +177,107 @@ describe('overlays: root locking across a move', () => {
     } finally {
       (global as any).MutationObserver = NativeMutationObserver;
     }
+  });
+});
+
+describe('overlays: root locking across overlapping dismissals', () => {
+  const setup = async () => {
+    const page = await newSpecPage({
+      components: [Modal, ActionSheet],
+      html: `
+        <div id="ion-view-container-root"></div>
+        <ion-modal></ion-modal>
+        <ion-action-sheet></ion-action-sheet>
+      `,
+    });
+
+    const modal = page.body.querySelector('ion-modal')!;
+    const actionSheet = page.body.querySelector('ion-action-sheet')!;
+
+    await modal.present();
+    await actionSheet.present();
+
+    return {
+      modal,
+      actionSheet,
+      viewContainer: page.body.querySelector('#ion-view-container-root')!,
+      body: page.doc.querySelector('body')!,
+    };
+  };
+
+  /**
+   * Animations finish right away in spec tests, so the leave animation is
+   * held open to keep the overlay leaving while the other one is dismissed.
+   */
+  const startLeaving = async (overlay: HTMLIonModalElement | HTMLIonActionSheetElement, willDismissEvent: string) => {
+    let finishLeaving!: () => void;
+    const leaving = new Promise<void>((resolve) => (finishLeaving = resolve));
+
+    overlay.leaveAnimation = () => {
+      const animation = createAnimation();
+      animation.play = () => leaving;
+      return animation;
+    };
+
+    const willDismiss = new Promise((resolve) => overlay.addEventListener(willDismissEvent, resolve, { once: true }));
+    const dismissed = overlay.dismiss();
+    await willDismiss;
+
+    return async () => {
+      finishLeaving();
+      await dismissed;
+    };
+  };
+
+  it('should release the app root when the modal is dismissed while the action sheet is leaving', async () => {
+    const { modal, actionSheet, viewContainer, body } = await setup();
+
+    const finishLeaving = await startLeaving(actionSheet, 'ionActionSheetWillDismiss');
+    await modal.dismiss();
+    await finishLeaving();
+
+    expect(viewContainer.hasAttribute('aria-hidden')).toBe(false);
+    expect(body).not.toHaveClass('backdrop-no-scroll');
+  });
+
+  it('should release the app root when the action sheet is dismissed while the modal is leaving', async () => {
+    const { modal, actionSheet, viewContainer, body } = await setup();
+
+    const finishLeaving = await startLeaving(modal, 'ionModalWillDismiss');
+    await actionSheet.dismiss();
+    await finishLeaving();
+
+    expect(viewContainer.hasAttribute('aria-hidden')).toBe(false);
+    expect(body).not.toHaveClass('backdrop-no-scroll');
+  });
+
+  it('should release the app root when the modal is removed while the action sheet is leaving', async () => {
+    const { modal, actionSheet, viewContainer, body } = await setup();
+
+    const finishLeaving = await startLeaving(actionSheet, 'ionActionSheetWillDismiss');
+    modal.remove();
+    await finishLeaving();
+
+    expect(viewContainer.hasAttribute('aria-hidden')).toBe(false);
+    expect(body).not.toHaveClass('backdrop-no-scroll');
+  });
+
+  it('should keep the app root locked while an overlay is leaving and another one is still presented', async () => {
+    const { modal, actionSheet, viewContainer, body } = await setup();
+
+    const finishLeaving = await startLeaving(actionSheet, 'ionActionSheetWillDismiss');
+
+    expect(viewContainer.getAttribute('aria-hidden')).toBe('true');
+    expect(body).toHaveClass('backdrop-no-scroll');
+
+    await finishLeaving();
+
+    expect(viewContainer.getAttribute('aria-hidden')).toBe('true');
+    expect(body).toHaveClass('backdrop-no-scroll');
+
+    await modal.dismiss();
+
+    expect(viewContainer.hasAttribute('aria-hidden')).toBe(false);
+    expect(body).not.toHaveClass('backdrop-no-scroll');
   });
 });
