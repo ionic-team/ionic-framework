@@ -83,6 +83,8 @@ export class Toast implements ComponentInterface, OverlayInterface {
 
   presented = false;
 
+  gestureLeaveAnimation?: Promise<void>;
+
   /**
    * When `true`, content inside of .toast-content
    * will have aria-hidden elements removed causing
@@ -575,12 +577,14 @@ export class Toast implements ComponentInterface, OverlayInterface {
    * can be swiped to dismiss.
    */
   private createSwipeGesture = (toastPosition: ToastAnimationPosition) => {
-    const gesture = (this.gesture = createSwipeToDismissGesture(this.el, toastPosition, () => {
+    const gesture = (this.gesture = createSwipeToDismissGesture(this.el, toastPosition, async (leaveAnimation) => {
       /**
        * If the gesture completed then
        * we should dismiss the toast.
        */
-      this.dismiss(undefined, GESTURE);
+      this.gestureLeaveAnimation = leaveAnimation;
+      await this.dismiss(undefined, GESTURE);
+      this.gestureLeaveAnimation = undefined;
     }));
 
     gesture.enable(true);

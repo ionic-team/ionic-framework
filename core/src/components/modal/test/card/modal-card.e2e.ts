@@ -70,6 +70,26 @@ configs({ modes: ['ios'], directions: ['ltr'] }).forEach(({ title, screenshot, c
         await cardModalPage.openModalByTrigger('#card');
         await cardModalPage.swipeToCloseModal('ion-modal ion-content');
       });
+      test('it should emit ionModalWillDismiss before the swipe animation finishes', async ({ page }) => {
+        test.info().annotations.push({
+          type: 'issue',
+          description: 'https://github.com/ionic-team/ionic-framework/issues/28540',
+        });
+
+        const modal = await cardModalPage.openModalByTrigger('#card');
+
+        await modal.evaluate((el: HTMLIonModalElement) => {
+          el.addEventListener('ionModalWillDismiss', () => {
+            const wrapper = el.shadowRoot!.querySelector('.modal-wrapper')!;
+            (window as any).wrapperPlayStates = wrapper.getAnimations().map((animation) => animation.playState);
+          });
+        });
+
+        await cardModalPage.swipeToCloseModal('ion-modal ion-header');
+
+        const playStates = await page.evaluate(() => (window as any).wrapperPlayStates);
+        expect(playStates).toContain('running');
+      });
       test('it should not swipe to close when swiped on the content but the content is scrolled', async ({ page }) => {
         const modal = await cardModalPage.openModalByTrigger('#card');
 

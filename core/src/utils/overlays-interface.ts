@@ -17,6 +17,13 @@ export interface OverlayInterface {
   enterAnimation?: AnimationBuilder;
   leaveAnimation?: AnimationBuilder;
 
+  /**
+   * Resolves when a swipe gesture finishes its own leave animation. A
+   * dismiss with the `gesture` role waits for it instead of playing the
+   * leave animation, so the gesture can dismiss on release.
+   */
+  gestureLeaveAnimation?: Promise<void>;
+
   didPresent: EventEmitter<void>;
   willPresent: EventEmitter<void>;
   willDismiss: EventEmitter<OverlayEventDetail>;
