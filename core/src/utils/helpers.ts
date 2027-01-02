@@ -125,6 +125,19 @@ export const inheritAttributes = (el: HTMLElement, attributes: string[] = []) =>
  *
  * @internal Exported for `attribute-controller.ts`, which needs the same set.
  */
+/**
+ * Returns a shallow copy of `attributes` without `keys`, so the
+ * caller's object is left untouched.
+ */
+export const omitAttributes = (attributes: { [key: string]: any } | undefined, keys: string[]) => {
+  if (attributes === undefined || keys.length === 0) {
+    return attributes;
+  }
+  const result = { ...attributes };
+  keys.forEach((key) => delete result[key]);
+  return result;
+};
+
 export const ariaAttributes = [
   'role',
   'aria-activedescendant',
